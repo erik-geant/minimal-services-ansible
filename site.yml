@@ -1,0 +1,18 @@
+---
+# Sets up the VMs. The first play is the base that every VM gets.
+# Each service adds one play of its own below it.
+
+- name: Base setup for every VM
+  hosts: all
+  become: true
+  roles:
+    - common
+    - docker
+
+# Add one play per service here. Copy this shape:
+#
+# - name: Inventory provider
+#   hosts: inprov
+#   become: true
+#   roles:
+#     - inprov
