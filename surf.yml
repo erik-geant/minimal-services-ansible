@@ -1,0 +1,33 @@
+# SURF VMs — source: ~/notes/work/ransomware-crisis/surf-vms.md
+
+surf:
+  hosts:
+    hpc-dashboard:
+      ansible_host: 194.171.167.70
+      # ansible_host: 2001:610:1:4975:194:171:167:70
+    gn-reporting-provider:
+      ansible_host: 194.171.167.71
+      # ansible_host: 2001:610:1:4975:194:171:167:71
+    inprov:
+      ansible_host: 194.171.167.72
+      # ansible_host: 2001:610:1:4975:194:171:167:72
+    brian-influx:
+      ansible_host: 194.171.167.73
+      # ansible_host: 2001:610:1:4975:194:171:167:73
+    churn-collector:
+      ansible_host: 194.171.167.74
+      # ansible_host: 2001:610:1:4975:194:171:167:74
+    churn-processor01:
+      ansible_host: 194.171.167.75
+      # ansible_host: 2001:610:1:4975:194:171:167:75
+    churn-processor02:
+      ansible_host: 194.171.167.76
+      # ansible_host: 2001:610:1:4975:194:171:167:76
+    churn-rmq:
+      ansible_host: 194.171.167.77
+      # ansible_host: 2001:610:1:4975:194:171:167:77
+  vars:
+    ansible_ssh_common_args: '-o StrictHostKeyChecking=accept-new'
+    ansible_user: geant
+    ansible_ssh_private_key_file: '~/.ssh/surf-tmp-infra'
+    ansible_become: true
