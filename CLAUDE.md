@@ -9,9 +9,9 @@ The repo is public on GitHub. `main` has no branch protection, so a push to `mai
 ## Layout
 
 ```
-inventory/surf.yml              the VMs and how to connect
+inventory/surf.yml              the VMs, how to connect, and the `docker` group
 inventory/group_vars/surf.yml   SSH public keys that may log in (surf_authorized_keys)
-site.yml                        base setup for every VM, then one play per service
+site.yml                        base setup for every VM, Docker on the `docker` group, then one play per service
 provision-authorized-keys.yml   writes the SSH keys to the VMs
 roles/common/                   base setup: security updates, UTC, chrony, key-only SSH
 roles/docker/                   Docker from Docker's apt repository

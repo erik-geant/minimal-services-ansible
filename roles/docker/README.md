@@ -2,6 +2,8 @@
 
 Installs Docker on Ubuntu 24.04 from Docker's own apt repository.
 
+`site.yml` applies this role only to the hosts in the `docker` group of `inventory/surf.yml`. To give a host Docker, add it to that group.
+
 ## What it does
 
 - Adds the Docker apt repository and its signing key.

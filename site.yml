@@ -1,5 +1,6 @@
 ---
 # Sets up the VMs. The first play is the base that every VM gets.
+# The second play installs Docker on the hosts in the `docker` group.
 # Each service adds one play of its own below it.
 
 - name: Base setup for every VM
@@ -7,6 +8,11 @@
   become: true
   roles:
     - common
+
+- name: Docker on the VMs that need it
+  hosts: docker
+  become: true
+  roles:
     - docker
 
 # Add one play per service here. Copy this shape:

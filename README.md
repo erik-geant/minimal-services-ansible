@@ -10,7 +10,7 @@ Each service gets one role. A role brings its service up on a new VM from nothin
 |---|---|
 | `inventory/surf.yml` | The list of VMs and how to connect to them |
 | `inventory/group_vars/surf.yml` | The list of SSH public keys that may log in |
-| `site.yml` | Sets up the VMs. The base comes first, then one play per service. |
+| `site.yml` | Sets up the VMs. The base comes first, then Docker on the hosts in the `docker` group, then one play per service. |
 | `provision-authorized-keys.yml` | Writes the SSH keys to the VMs |
 | `roles/common/` | Base setup for every VM |
 | `roles/docker/` | Installs Docker |
@@ -107,7 +107,7 @@ The playbook stops before it changes any VM when the list is empty, an entry has
    ansible-lint
    ```
 
-If the service runs in Docker, read `roles/docker/README.md` first. A published container port is open to the internet unless it is bound to a local address.
+If the service runs in Docker, add its host to the `docker` group in `inventory/surf.yml`. Only hosts in that group get Docker. Read `roles/docker/README.md` first. A published container port is open to the internet unless it is bound to a local address.
 
 If the role needs a secret, read the next section.
 
