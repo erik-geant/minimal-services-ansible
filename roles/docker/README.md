@@ -1,15 +1,31 @@
 # docker
 
-Installs Docker on Ubuntu 24.04 from Docker's own apt repository. It has no variables.
+Installs Docker on Ubuntu 24.04 from Docker's own apt repository.
 
 ## What it does
 
 - Adds the Docker apt repository and its signing key.
-- Installs `docker-ce`, `docker-ce-cli`, `containerd.io` and `docker-compose-plugin`. The newest version in the repository is installed. No version is pinned.
-- Writes `/etc/docker/daemon.json` and restarts Docker when that file changes. A restart stops and starts the running containers.
+- Installs `docker-ce` and `docker-ce-cli` at the version in `docker_version`. It puts both on hold, so `apt upgrade` does not move them.
+- Installs `containerd.io` and `docker-compose-plugin`. These two are not pinned.
+- Writes `/etc/docker/daemon.json`.
+- Restarts Docker when the Docker version or `daemon.json` changes. A restart stops and starts the running containers.
 - Starts Docker now and at boot.
 
 The `geant` user is not added to the `docker` group, because that group gives root rights. Use `sudo docker ...`.
+
+## Variables
+
+| Variable | Default | What it is |
+|---|---|---|
+| `docker_version` | `5:29.10.2-1~ubuntu.24.04~noble` | The Docker version to install, as the full apt version string |
+
+To move to a newer version, change `docker_version` in `defaults/main.yml` and run the playbook. This lists the versions that exist:
+
+```bash
+apt-cache madison docker-ce
+```
+
+The role does not go back to an older version. If `docker_version` is older than the installed version, the run stops with an error and changes nothing.
 
 ## Published ports are open to the internet
 
