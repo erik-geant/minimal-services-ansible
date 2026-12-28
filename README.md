@@ -51,7 +51,7 @@ Always keep Proxmox console access available as a last resort.
        key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI..."
    ```
 
-   The key may be pasted with or without its trailing comment; the role replaces any comment with the `description`. The playbook fails with a helpful message if an entry is malformed or missing its description.
+   The key may be pasted with or without its trailing comment; the role replaces any comment with the `description`. Before it changes any host, the playbook stops with an error if the list is empty, an entry has no description, a key is not a valid public key, or the same key appears twice.
 3. Commit/push (ideally via merge request). **Ask anyone who already has access** to run the playbook — they follow the safe-run procedure above:
 
    ```bash
