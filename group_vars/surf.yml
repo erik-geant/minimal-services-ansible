@@ -13,3 +13,5 @@ surf_authorized_keys:
     key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHy7anAZPIRT3SlzFIUUsKw/T71ywRkNUlmZKwltvhbH"
   - description: "Fariman Torkashvand - SURF tmp-infra access"
     key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOcT8zamBbd2QKCZlArduzoDz+CKY+y6/xiLsuB6qz8C"
+  - description: "Robert Latta - SURF tmp-infra access"
+    key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGgdGNHJalfo5JXstiNxZP8ph+FYNDbDjJnWxGKipyd/"
