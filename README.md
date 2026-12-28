@@ -38,6 +38,20 @@ The role fully rewrites `authorized_keys` from the list in `group_vars/surf.yml`
 
 Always keep Proxmox console access available as a last resort.
 
+## Creating your key
+
+Make a new key only for these VMs. Do not reuse a key you already have: after the security incident we cannot tell which older keys are still safe. If your own laptop may have been affected, make the key on a clean machine.
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/surf-tmp-infra -C "<you>@geant.org"
+```
+
+- Set a passphrase when `ssh-keygen` asks for one. To add one to a key you already made, run `ssh-keygen -p -f ~/.ssh/surf-tmp-infra`.
+- If you have a hardware security key such as a YubiKey, use `-t ed25519-sk` instead. The private key then never leaves the device.
+- Keep one key per person. Never share a key, and never copy the private key to another machine.
+- Do not forward your SSH agent to these VMs. Leave `ForwardAgent` off.
+- Send only the `.pub` file, and only through a merge request.
+
 ## Adding a new key
 
 1. Ask the contributor for their **public** key (never a private key) and a one-line description of who they are and what the access is for.
