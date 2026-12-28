@@ -26,6 +26,16 @@ surf:
     churn-rmq:
       ansible_host: 194.171.167.77
       # ansible_host: 2001:610:1:4975:194:171:167:77
+    brian-clickhouse:
+      ansible_host: 194.171.167.78
+      # ansible_host: 2001:610:1:4975:194:171:167:78
+    idp:
+      ansible_host: 194.171.167.79
+      # ansible_host: 2001:610:1:4975:194:171:167:79
+    dashboard:
+      ansible_host: 194.171.167.80
+      # ansible_host: 2001:610:1:4975:194:171:167:80
+
   vars:
     ansible_ssh_common_args: '-o StrictHostKeyChecking=accept-new'
     ansible_user: geant
