@@ -53,13 +53,15 @@ They are live. A person runs the playbooks. Test on a throwaway local target, su
 
 Never write any of these into it:
 
-- secrets, even encrypted ones
-- private keys or passwords
+- secrets, private keys or passwords in plain text
+- the vault password
 - internal hostnames, IPs or URLs that are not already in `inventory/surf.yml`
 - values copied from the old Puppet or Hiera setup, unless they are plainly not sensitive, such as a package name
 - names of colleagues
 
-When a role needs a secret, give the variable a clear name and an empty value. Say in the role's `README.md` how the value is supplied.
+A secret may be in the repo only when it is encrypted with Ansible Vault. Before a commit, check that every `vault.yml` starts with `$ANSIBLE_VAULT`.
+
+When a role needs a secret, give the variable a clear name and an empty value in `defaults/main.yml`. The real value goes into `inventory/host_vars/<host>/vault.yml`, encrypted with `ansible-vault encrypt`. The README has the steps.
 
 ### Do not lock anyone out
 

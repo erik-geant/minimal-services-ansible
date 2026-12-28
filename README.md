@@ -107,6 +107,23 @@ The playbook stops before it changes any VM when the list is empty, an entry has
    ansible-lint
    ```
 
-This repo is public. Never put a secret, a private key or a password into it, not even an encrypted one. When a role needs a secret, give the variable a clear name and an empty value in `defaults/main.yml`. Say in the role's `README.md` how the value is supplied when the playbook runs.
-
 If the service runs in Docker, read `roles/docker/README.md` first. A published container port is open to the internet unless it is bound to a local address.
+
+If the role needs a secret, read the next section.
+
+## Secrets
+
+This repo is public. A secret goes into it only when it is encrypted with Ansible Vault. Never commit a secret, a private key or a password in plain text. The vault password never goes into the repo.
+
+When a role needs a secret:
+
+1. Give the variable a clear name and an empty value in the role's `defaults/main.yml`. Say in the role's `README.md` that it is a secret.
+2. Write the real value into `inventory/host_vars/<host>/vault.yml` and encrypt that file before you commit it.
+
+   ```bash
+   ansible-vault encrypt inventory/host_vars/<host>/vault.yml
+   ```
+
+3. Run the playbook with `--ask-vault-pass`.
+
+`ansible-vault view` shows an encrypted file, and `ansible-vault edit` changes it.
