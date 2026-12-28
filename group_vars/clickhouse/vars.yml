@@ -1,0 +1,59 @@
+---
+# ClickHouse: replaces prod swd-clickhouse-data (26.3 + Keeper). No SURF host
+# yet; add one to the clickhouse group in surf.yml.
+# Databases, roles and users from clickhouse-management-tools
+# configuration.production.json. Table schemas are applied by
+# clickhouse-management-tools afterwards.
+# Passwords: vault.yml (see vault.yml.example).
+
+clickhouse_databases:
+  - churn
+  - brian
+  - brian_jobs
+  - eurohpc
+  - netdiag
+
+clickhouse_roles:
+  - name: churn_writer
+    privileges:
+      - object: "churn.*"
+        privs: { SELECT: false, INSERT: false }
+  - name: brian_reader
+    privileges:
+      - object: "brian.*"
+        privs: { SELECT: false }
+      - object: "brian_jobs.*"
+        privs: { SELECT: false }
+      - object: "system.view_refreshes"
+        privs: { SELECT: false }
+      - object: "eurohpc.*"
+        privs: { SELECT: false }
+  - name: dashboard_reader
+    privileges:
+      - object: "churn.*"
+        privs: { SELECT: false }
+      - object: "brian.*"
+        privs: { SELECT: false }
+  - name: eurohpc_writer
+    privileges:
+      - object: "eurohpc.*"
+        privs: { SELECT: false, INSERT: false }
+  - name: netdiag_writer
+    privileges:
+      - object: "netdiag.*"
+        privs: { SELECT: false, INSERT: false }
+  - name: rate_job_writer
+    privileges:
+      - object: "brian.scid_counters"
+        privs: { SELECT: false }
+      - object: "brian.scid_rates"
+        privs: { INSERT: false }
+
+clickhouse_users:
+  - { name: churn_svc, role: churn_writer }
+  - { name: brian_svc, role: brian_reader }
+  - { name: dashboard, role: dashboard_reader }
+  - { name: brian_ch_reporting_ro, role: brian_reader }
+  - { name: eurohpc_svc, role: eurohpc_writer }
+  - { name: netdiag_svc, role: netdiag_writer }
+  - { name: rate_job, role: rate_job_writer }

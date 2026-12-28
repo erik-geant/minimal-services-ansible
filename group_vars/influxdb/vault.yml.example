@@ -1,0 +1,10 @@
+---
+# Copy to vault.yml, fill in NEW credentials, then encrypt before committing:
+#   ansible-vault encrypt group_vars/influxdb/vault.yml
+# churn_brian / churn must match churn_processor_brian_influx_password and
+# churn_processor_influx_cluster_password in group_vars/churn_processor/vault.yml.
+
+influxdb_admin_password: "CHANGE_ME"
+influxdb_user_passwords:
+  churn_brian: "CHANGE_ME"
+  churn: "CHANGE_ME"

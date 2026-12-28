@@ -1,0 +1,39 @@
+---
+# ClickHouse server from the official ClickHouse apt repository.
+# Prod ran clickhouse/clickhouse-server:26.3 (docker) with Keeper; this is a
+# single node without Keeper/replication.
+
+# apt version pattern, e.g. "26.3.*"; "" = latest in the suite
+clickhouse_version: "26.3.*"
+# "lts" or "stable" (26.3 is an LTS release)
+clickhouse_repo_suite: lts
+clickhouse_repo_key_url: https://packages.clickhouse.com/rpm/lts/repodata/repomd.xml.key
+# Key ID from the ClickHouse install docs; the fingerprint must end with it.
+clickhouse_repo_key_id: 8919F6BD2B48D754
+clickhouse_repo_uri: https://packages.clickhouse.com/deb
+
+clickhouse_listen_host: "::"
+clickhouse_http_port: 8123
+clickhouse_tcp_port: 9000
+
+# Admin user created in users.d with access management; the role logs in as it.
+clickhouse_admin_user: admin
+# clickhouse_admin_password: from vault
+# Networks allowed to log in as admin (the role itself uses localhost).
+clickhouse_admin_networks:
+  - "::1"
+  - 127.0.0.1
+
+# Python venv with clickhouse-driver for community.clickhouse modules.
+clickhouse_ansible_venv: /opt/ansible-clickhouse
+
+# Objects, in community.clickhouse module format.
+clickhouse_databases: []
+# - name: brian_reader
+#   privileges:
+#     - object: "brian.*"
+#       privs: { SELECT: false }
+clickhouse_roles: []
+# - { name: brian_svc, role: brian_reader }
+clickhouse_users: []
+clickhouse_user_passwords: {}

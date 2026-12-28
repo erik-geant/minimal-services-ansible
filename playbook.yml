@@ -8,3 +8,15 @@
   become: true
   roles:
     - churn-processor
+
+- name: InfluxDB
+  hosts: influxdb
+  become: true
+  roles:
+    - influxdb
+
+- name: ClickHouse
+  hosts: clickhouse
+  become: true
+  roles:
+    - clickhouse

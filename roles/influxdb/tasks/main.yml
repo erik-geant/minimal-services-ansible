@@ -1,0 +1,136 @@
+---
+# Install InfluxDB 1.x, bootstrap an admin user, turn on auth, then manage
+# databases, retention policies and users with community.general.influxdb_*.
+
+- name: Check that required secrets are set
+  ansible.builtin.assert:
+    that:
+      - influxdb_admin_password is defined
+      - influxdb_admin_password | length > 0
+      - influxdb_users | map(attribute='name') | difference(influxdb_user_passwords.keys()) | length == 0
+    fail_msg: >-
+      Set influxdb_admin_password and a password for every user in
+      influxdb_user_passwords (group_vars/influxdb/vault.yml).
+    quiet: true
+  run_once: true
+
+- name: Install apt prerequisites and python libs for the influxdb modules
+  ansible.builtin.apt:
+    name:
+      - gnupg
+      - python3-debian
+      - python3-influxdb
+      - python3-requests
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Download InfluxData signing key
+  ansible.builtin.get_url:
+    url: "{{ influxdb_repo_key_url }}"
+    dest: /etc/apt/keyrings/influxdata-archive.asc
+    mode: "0644"
+
+- name: Verify InfluxData key fingerprint
+  ansible.builtin.command:
+    cmd: gpg --show-keys --with-fingerprint --with-colons /etc/apt/keyrings/influxdata-archive.asc
+  register: influxdb_key
+  changed_when: false
+  failed_when: ("fpr:::::::::" ~ influxdb_repo_key_fingerprint ~ ":") not in influxdb_key.stdout
+
+- name: Add InfluxData apt repository
+  ansible.builtin.deb822_repository:
+    name: influxdata
+    types: deb
+    uris: "{{ influxdb_repo_uri }}"
+    suites: stable
+    components: main
+    signed_by: /etc/apt/keyrings/influxdata-archive.asc
+
+- name: Install influxdb
+  ansible.builtin.apt:
+    name: "influxdb{{ ('=' ~ influxdb_version) if influxdb_version else '' }}"
+    state: present
+    update_cache: true
+
+- name: Start influxdb
+  ansible.builtin.systemd_service:
+    name: influxdb
+    enabled: true
+    masked: false
+    state: started
+
+- name: Wait for the HTTP API
+  ansible.builtin.wait_for:
+    port: "{{ influxdb_http_port }}"
+    timeout: 60
+
+# Works while auth is still off (fresh install); later runs log in as admin.
+- name: Ensure admin user
+  community.general.influxdb_user:
+    hostname: localhost
+    port: "{{ influxdb_http_port }}"
+    username: "{{ influxdb_admin_user }}"
+    password: "{{ influxdb_admin_password }}"
+    user_name: "{{ influxdb_admin_user }}"
+    user_password: "{{ influxdb_admin_password }}"
+    admin: true
+  no_log: true
+
+- name: Turn on authentication
+  community.general.ini_file:
+    path: /etc/influxdb/influxdb.conf
+    section: http
+    option: auth-enabled
+    value: "true"
+    mode: "0644"
+  notify: Restart influxdb
+
+- name: Apply config changes now
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait for the HTTP API after restart
+  ansible.builtin.wait_for:
+    port: "{{ influxdb_http_port }}"
+    timeout: 60
+
+- name: Ensure databases
+  community.general.influxdb_database:
+    hostname: localhost
+    port: "{{ influxdb_http_port }}"
+    username: "{{ influxdb_admin_user }}"
+    password: "{{ influxdb_admin_password }}"
+    database_name: "{{ item.name }}"
+  loop: "{{ influxdb_databases }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Ensure retention policies
+  community.general.influxdb_retention_policy:
+    hostname: localhost
+    port: "{{ influxdb_http_port }}"
+    username: "{{ influxdb_admin_user }}"
+    password: "{{ influxdb_admin_password }}"
+    database_name: "{{ item.0.name }}"
+    policy_name: "{{ item.1.name }}"
+    duration: "{{ item.1.duration }}"
+    replication: 1
+    default: "{{ item.1.default | default(false) }}"
+  loop: "{{ influxdb_databases | subelements('retention_policies', skip_missing=true) }}"
+  loop_control:
+    label: "{{ item.0.name }}.{{ item.1.name }}"
+
+- name: Ensure users and grants
+  community.general.influxdb_user:
+    hostname: localhost
+    port: "{{ influxdb_http_port }}"
+    username: "{{ influxdb_admin_user }}"
+    password: "{{ influxdb_admin_password }}"
+    user_name: "{{ item.name }}"
+    user_password: "{{ influxdb_user_passwords[item.name] }}"
+    admin: "{{ item.admin | default(false) }}"
+    grants: "{{ item.grants | default(omit) }}"
+  loop: "{{ influxdb_users }}"
+  loop_control:
+    label: "{{ item.name }}"
+  no_log: true

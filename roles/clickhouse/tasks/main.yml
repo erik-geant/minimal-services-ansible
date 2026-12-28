@@ -1,0 +1,136 @@
+---
+# Install ClickHouse, add an admin user with access management, then manage
+# databases, roles, grants and users with community.clickhouse.
+# Table schemas are applied separately by clickhouse-management-tools.
+
+- name: Check that required secrets are set
+  ansible.builtin.assert:
+    that:
+      - clickhouse_admin_password is defined
+      - clickhouse_admin_password | length > 0
+      - clickhouse_users | map(attribute='name') | difference(clickhouse_user_passwords.keys()) | length == 0
+    fail_msg: >-
+      Set clickhouse_admin_password and a password for every user in
+      clickhouse_user_passwords (group_vars/clickhouse/vault.yml).
+    quiet: true
+  run_once: true
+
+- name: Install apt prerequisites
+  ansible.builtin.apt:
+    name:
+      - gnupg
+      - python3-debian
+      - python3-venv
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Download ClickHouse signing key
+  ansible.builtin.get_url:
+    url: "{{ clickhouse_repo_key_url }}"
+    dest: /etc/apt/keyrings/clickhouse.asc
+    mode: "0644"
+
+- name: Verify ClickHouse key ID
+  ansible.builtin.command:
+    cmd: gpg --show-keys --with-colons /etc/apt/keyrings/clickhouse.asc
+  register: clickhouse_key
+  changed_when: false
+  failed_when: >-
+    clickhouse_key.stdout_lines | select('match', '^fpr:') | map('split', ':')
+    | map(attribute=9) | select('match', '.*' ~ clickhouse_repo_key_id ~ '$') | list | length == 0
+
+- name: Add ClickHouse apt repository
+  ansible.builtin.deb822_repository:
+    name: clickhouse
+    types: deb
+    uris: "{{ clickhouse_repo_uri }}"
+    suites: "{{ clickhouse_repo_suite }}"
+    components: main
+    signed_by: /etc/apt/keyrings/clickhouse.asc
+
+- name: Install clickhouse-server and clickhouse-client
+  ansible.builtin.apt:
+    name:
+      - "clickhouse-common-static{{ ('=' ~ clickhouse_version) if clickhouse_version else '' }}"
+      - "clickhouse-server{{ ('=' ~ clickhouse_version) if clickhouse_version else '' }}"
+      - "clickhouse-client{{ ('=' ~ clickhouse_version) if clickhouse_version else '' }}"
+    state: present
+    update_cache: true
+  environment:
+    DEBIAN_FRONTEND: noninteractive
+
+- name: Listen address and ports
+  ansible.builtin.copy:
+    dest: /etc/clickhouse-server/config.d/listen.xml
+    owner: clickhouse
+    group: clickhouse
+    mode: "0640"
+    content: |
+      <!-- Managed by the clickhouse role (minimal-services-ansible). -->
+      <clickhouse>
+          <listen_host>{{ clickhouse_listen_host }}</listen_host>
+          <http_port>{{ clickhouse_http_port }}</http_port>
+          <tcp_port>{{ clickhouse_tcp_port }}</tcp_port>
+      </clickhouse>
+  notify: Restart clickhouse-server
+
+- name: Admin user; default user limited to localhost
+  ansible.builtin.copy:
+    dest: /etc/clickhouse-server/users.d/admin.xml
+    owner: clickhouse
+    group: clickhouse
+    mode: "0640"
+    content: |
+      <!-- Managed by the clickhouse role (minimal-services-ansible). -->
+      <clickhouse>
+          <users>
+              <default>
+                  <networks replace="replace">
+                      <ip>::1</ip>
+                      <ip>127.0.0.1</ip>
+                  </networks>
+              </default>
+              <{{ clickhouse_admin_user }}>
+                  <password_sha256_hex>{{ clickhouse_admin_password | hash('sha256') }}</password_sha256_hex>
+                  <networks>
+      {% for net in clickhouse_admin_networks %}
+                      <ip>{{ net }}</ip>
+      {% endfor %}
+                  </networks>
+                  <profile>default</profile>
+                  <quota>default</quota>
+                  <access_management>1</access_management>
+                  <named_collection_control>1</named_collection_control>
+                  <show_named_collections>1</show_named_collections>
+                  <show_named_collections_secrets>1</show_named_collections_secrets>
+              </{{ clickhouse_admin_user }}>
+          </users>
+      </clickhouse>
+  no_log: true
+  notify: Restart clickhouse-server
+
+- name: Start clickhouse-server
+  ansible.builtin.systemd_service:
+    name: clickhouse-server
+    enabled: true
+    state: started
+
+- name: Apply config changes now
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait for the native port
+  ansible.builtin.wait_for:
+    port: "{{ clickhouse_tcp_port }}"
+    timeout: 120
+
+- name: Install clickhouse-driver for the community.clickhouse modules
+  ansible.builtin.pip:
+    name: clickhouse-driver
+    virtualenv: "{{ clickhouse_ansible_venv }}"
+    virtualenv_command: python3 -m venv
+
+- name: Manage databases, roles, grants and users
+  ansible.builtin.import_tasks: objects.yml
+  vars:
+    ansible_python_interpreter: "{{ clickhouse_ansible_venv }}/bin/python"

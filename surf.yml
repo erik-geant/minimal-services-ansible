@@ -37,3 +37,10 @@ churn_processor:
   hosts:
     churn-processor01:
     churn-processor02:
+influxdb:
+  hosts:
+    brian-influx:
+# Placeholder: no SURF ClickHouse VM yet. Add it to the surf group (with
+# ansible_host) and list it here.
+clickhouse:
+  hosts: {}
