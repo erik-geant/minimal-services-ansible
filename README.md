@@ -1,88 +1,112 @@
 # minimal-services-ansible
 
-Ansible configuration for the SURF tmp-infrastructure VMs (Proxmox, `ubuntu2404-small` template).
+Ansible setup for the SURF VMs. The VMs run Ubuntu 24.04 and come from the Proxmox template `ubuntu2404-small`. Ansible logs in as the `geant` user and uses sudo.
 
-Currently manages: **authorized SSH public keys** for the `geant` user on all SURF VMs.
+Each service gets one role. A role brings its service up on a new VM from nothing.
 
 ## Layout
 
-| Path | Purpose |
+| Path | What it is |
 |---|---|
-| `surf.yml` | Inventory: the 8 SURF VMs (`surf` group) with connection settings |
-| `provision-authorized-keys.yml` | Playbook that provisions SSH keys |
-| `group_vars/surf.yml` | **The list of authorized public keys** — append new keys here |
-| `roles/authorized-keys/` | Role that validates and writes `~geant/.ssh/authorized_keys` |
+| `inventory/surf.yml` | The list of VMs and how to connect to them |
+| `inventory/group_vars/surf.yml` | The list of SSH public keys that may log in |
+| `site.yml` | Sets up the VMs. The base comes first, then one play per service. |
+| `provision-authorized-keys.yml` | Writes the SSH keys to the VMs |
+| `roles/common/` | Base setup for every VM |
+| `roles/docker/` | Installs Docker |
+| `roles/authorized_keys/` | Checks the key list and writes `authorized_keys` for `geant` |
+| `roles/<service>/` | One role per service |
+| `requirements.txt` | The Ansible tools and their versions |
 
-## Requirements
+Each role has a `README.md` that says what it does.
 
-- Ansible from the shared virtualenv: `source ~/.virtualenvs/minimal-services-ansible/bin/activate`
-- Network/VPN access to the VMs
-- Your own public key must already be in `group_vars/surf.yml` (otherwise you will lock yourself out — see below)
+## Setup
 
-## Quick start
+You need Python 3, network access to the VMs, and your own public key in `inventory/group_vars/surf.yml`.
 
 ```bash
+python3 -m venv ~/.virtualenvs/minimal-services-ansible
 source ~/.virtualenvs/minimal-services-ansible/bin/activate
-ansible all -i surf.yml -m ping
-ansible-playbook -i surf.yml provision-authorized-keys.yml
+pip install -r requirements.txt
 ```
 
-## ⚠️ Safe-run procedure
+Any folder works for the virtualenv. Check that you can reach the VMs:
 
-The role fully rewrites `authorized_keys` from the list in `group_vars/surf.yml`. Before running it:
+```bash
+ansible all -i inventory/surf.yml -m ping
+```
 
-1. **Open an SSH session to the target host and keep it open.** This is your break-glass session — if the playbook writes a bad file, you still hold a working shell.
-2. Run the playbook against **one host first**: `ansible-playbook -i surf.yml provision-authorized-keys.yml --limit <hostname>`
-3. **Open a second, brand-new SSH session** to the host and confirm login works. Do not reuse the first session — it must be a fresh connection to prove the new `authorized_keys` is valid.
-4. Only after the new session succeeds, close the break-glass session and run the playbook against all hosts.
+## Running against one host
 
-Always keep Proxmox console access available as a last resort.
+Every command names the inventory with `-i`. Use `--limit` to pick one VM.
+
+```bash
+ansible-playbook -i inventory/surf.yml site.yml --limit inprov
+```
+
+A second run right after the first must report `changed=0`.
+
+`--check --diff` shows what a run would change, without changing it. It only works on a VM that has had one real run. On a new VM it stops at the first service, because check mode does not really install the package.
+
+## Safe-run procedure
+
+A wrong SSH key list or SSH setting can lock everyone out of a VM. Follow these steps for `provision-authorized-keys.yml`, and for the first run of `site.yml` on a VM.
+
+1. Open an SSH session to the VM and keep it open. If the run breaks SSH, you still have a working shell.
+2. Run the playbook against that one VM with `--limit <hostname>`.
+3. Open a second, new SSH session to the VM. A new connection proves that login still works. The old session does not.
+4. Only then close the first session and run the playbook against the other VMs.
+
+Keep Proxmox console access ready as a last way in.
 
 ## Creating your key
 
-Make a new key only for these VMs. Do not reuse a key you already have: after the security incident we cannot tell which older keys are still safe. If your own laptop may have been affected, make the key on a clean machine.
+Make a new key only for these VMs. Do not reuse a key you already have. After the security incident we cannot tell which older keys are still safe. If your own laptop may have been affected, make the key on a clean machine.
 
 ```bash
 ssh-keygen -t ed25519 -f ~/.ssh/surf-tmp-infra -C "<you>@geant.org"
 ```
 
-- Set a passphrase when `ssh-keygen` asks for one. To add one to a key you already made, run `ssh-keygen -p -f ~/.ssh/surf-tmp-infra`.
-- If you have a hardware security key such as a YubiKey, use `-t ed25519-sk` instead. The private key then never leaves the device.
+- Set a passphrase when `ssh-keygen` asks for one.
+- If you have a hardware security key such as a YubiKey, use `-t ed25519-sk`. The private key then never leaves the device.
 - Keep one key per person. Never share a key, and never copy the private key to another machine.
-- Do not forward your SSH agent to these VMs. Leave `ForwardAgent` off.
-- Send only the `.pub` file, and only through a merge request.
+- Do not forward your SSH agent to these VMs.
+- Send only the `.pub` file, and only through a pull request.
 
-## Adding a new key
+## Adding a key
 
-1. Ask the contributor for their **public** key (never a private key) and a one-line description of who they are and what the access is for.
-2. Append an entry to `group_vars/surf.yml`:
+1. Add an entry to `inventory/group_vars/surf.yml`. It needs the public key and one line that says whose key it is and what it is for.
 
    ```yaml
    surf_authorized_keys:
-     - description: "Erik Reid - SURF tmp-infra admin access"
-       key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHy7anAZPIRT3SlzFIUUsKw/T71ywRkNUlmZKwltvhbH"
-     - description: "Jane Doe - churn project access"
+     - description: "Shirin - churn project access"
        key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI..."
    ```
 
-   The key may be pasted with or without its trailing comment; the role replaces any comment with the `description`. Before it changes any host, the playbook stops with an error if the list is empty, an entry has no description, a key is not a valid public key, or the same key appears twice.
-3. Commit/push (ideally via merge request). **Ask anyone who already has access** to run the playbook — they follow the safe-run procedure above:
+2. Open a pull request.
+3. After it is merged, someone who already has access runs the playbook and follows the safe-run procedure.
 
    ```bash
-   source ~/.virtualenvs/minimal-services-ansible/bin/activate
-   ansible-playbook -i surf.yml provision-authorized-keys.yml
+   ansible-playbook -i inventory/surf.yml provision-authorized-keys.yml
    ```
 
-4. The contributor can then log in as `geant` on any SURF VM with their key.
+This list is the only source of keys. The playbook rewrites `authorized_keys` from it on every run. To take access away, delete the entry and run the playbook again.
 
-**Revoking access:** delete the entry from `group_vars/surf.yml` and have someone re-run the playbook.
+The playbook stops before it changes any VM when the list is empty, an entry has no description, a key is not a valid public key, or the same key is listed twice.
 
-## Verifying
+## Adding a service role
 
-```bash
-# Inspect the managed file on all hosts
-ansible surf -i surf.yml -b -a 'cat /home/geant/.ssh/authorized_keys'
+1. Create `roles/<service>/` with the same shape as `roles/common/`. The tasks go in `tasks/main.yml`. Handlers go in `handlers/main.yml`. Files to copy go in `files/`. A `README.md` says what the role does. Use `_` in the folder name, not `-`.
+2. Put the role's variables in `defaults/main.yml`. Start every variable name with the role name, such as `inprov_listen_port`.
+3. Add a play to `site.yml`. The bottom of that file has the shape to copy.
+4. Test it on a throwaway Ubuntu 24.04 machine, never first on a SURF VM. Run it twice. The second run must report `changed=0`.
+5. Run the checks.
 
-# Test a fresh login with your key
-ssh -i ~/.ssh/surf-tmp-infra geant@194.171.167.70
-```
+   ```bash
+   ansible-playbook -i inventory/surf.yml --syntax-check site.yml provision-authorized-keys.yml
+   ansible-lint
+   ```
+
+This repo is public. Never put a secret, a private key or a password into it, not even an encrypted one. When a role needs a secret, give the variable a clear name and an empty value in `defaults/main.yml`. Say in the role's `README.md` how the value is supplied when the playbook runs.
+
+If the service runs in Docker, read `roles/docker/README.md` first. A published container port is open to the internet unless it is bound to a local address.
