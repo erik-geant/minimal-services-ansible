@@ -1,0 +1,4 @@
+---
+# The Docker version to install. This is the full apt version string.
+# To see which versions exist, run on a VM: apt-cache madison docker-ce
+docker_version: "5:29.10.2-1~ubuntu.24.04~noble"
