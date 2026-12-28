@@ -1,0 +1,89 @@
+---
+# churn-processor endpoints. Values come from hieradata (origin/master,
+# hostgroups/churn-processor{,_production}.yaml). Where a SURF replacement
+# exists the endpoint points at it via the inventory; the rest still name
+# the destroyed prod hosts and are marked TODO.
+# Secrets live in vault.yml (see vault.yml.example).
+
+# --- churn RabbitMQ (all processors)
+churn_processor_rabbitmq_brokers:
+  - "{{ hostvars['churn-rmq'].ansible_host }}"   # was prod-churn-rmq0[1-3].geant.org
+churn_processor_rabbitmq_vhost: /churn/prod
+churn_processor_rabbitmq_username: telegraf
+
+# --- inventory provider
+churn_processor_inventory_provider_urls:
+  - "https://{{ hostvars['inprov'].ansible_host }}"   # was https://prod-inprov0[1-3].geant.org
+
+# --- HPC site service (hpc-dashboard)
+churn_processor_hpc_site_service_urls:
+  - "https://{{ hostvars['hpc-dashboard'].ansible_host }}"   # was https://prod-hpc-dashboard01.geant.org
+
+# --- BRIAN InfluxDB (counters/rates, gws-direct)
+churn_processor_brian_influx_hostname: "{{ hostvars['brian-influx'].ansible_host }}"   # was influx-cluster.service.ha.geant.org
+churn_processor_brian_influx_username: churn_brian
+churn_processor_brian_influx_counters_db: brian_counters
+churn_processor_brian_influx_db: brian
+
+# --- availability InfluxDB (twamp, rtt, availability-to-influx)
+# Prod used the same influx cluster as BRIAN; point at brian-influx too.
+churn_processor_influx_cluster_hostname: "{{ hostvars['brian-influx'].ansible_host }}"   # was influx-cluster.service.ha.geant.org
+churn_processor_influx_cluster_username: churn
+churn_processor_influx_cluster_availability_database: net_availability
+churn_processor_influx_cluster_twamp_measurement: twamp_light
+churn_processor_availability_snapshot_interval_seconds: 3600
+
+# --- churn availability redis sentinels
+# TODO: no SURF replacement yet
+churn_processor_availability_hosts:
+  - prod-churn-availability01.geant.org
+  - prod-churn-availability02.geant.org
+  - prod-churn-availability03.geant.org
+
+# --- SWD monitoring (cpm stats: InfluxDB1, InfluxDB3, ClickHouse)
+# TODO: no SURF replacement yet
+churn_processor_monitoring_influxdb1_hostname: prod-swd-monitoring01.geant.org
+churn_processor_monitoring_influxdb1_username: admin
+churn_processor_swd_monitoring_influxdb3_hostname: prod-swd-monitoring01.geant.org
+churn_processor_swd_monitoring_influxdb3_port: 58181
+churn_processor_swd_monitoring_influxdb3_ssl: true
+churn_processor_swd_monitoring_clickhouse_hostname: prod-swd-monitoring01.geant.org
+churn_processor_swd_monitoring_clickhouse_port: 58123
+churn_processor_swd_monitoring_clickhouse_username: default
+
+# --- BRIAN ClickHouse (brian-clickhouse-counters, zrplus; both off in prod)
+# TODO: no SURF replacement yet
+churn_processor_brian_clickhouse_hostname: prod-swd-clickhouse-data01.geant.org
+churn_processor_brian_clickhouse_port: 443
+churn_processor_brian_clickhouse_username: admin
+churn_processor_brian_clickhouse_database: brian
+churn_processor_brian_clickhouse_secure: true
+
+# --- reporting provider (brian-clickhouse-counters, brian-influx-copy)
+# TODO: confirm gn-reporting-provider replaces prod-tableau-wdc
+churn_processor_reporting_provider_urls:
+  - https://prod-tableau-wdc.geant.org
+
+# --- dashboard RabbitMQ (eurohpc alarm processors)
+# TODO: no SURF replacement yet
+churn_processor_dashboard_rabbitmq_brokers:
+  - prod-noc-alarms01.geant.org
+  - prod-noc-alarms02.geant.org
+  - prod-noc-alarms03.geant.org
+churn_processor_dashboard_rabbitmq_vhost: /dashboard
+churn_processor_dashboard_rabbitmq_username: dashboard
+
+# --- brian-influx-copy (manual backfill tool). Prod copied from UAT, which is
+# gone; leave unset so the file is not written.
+churn_processor_brian_influx_copy_source_hostname: null
+# churn_processor_brian_influx_copy_source_username: churn_reporting_ro
+# churn_processor_brian_influx_copy_source_counters_db: uat_brian_counters
+# churn_processor_brian_influx_copy_source_db: uat_brian
+
+# Processors whose upstream is not rebuilt yet. Remove names as hosts return.
+churn_processor_disabled_services:
+  - churn-eurohpc-root-dns-check             # dashboard RMQ
+  - churn-eurohpc-dashboard-availability     # dashboard RMQ
+  - churn-availability-to-influx             # availability redis
+  - churn-cpm-stats-to-influx                # swd monitoring
+  - churn-cpm-stats-to-clickhouse            # swd monitoring

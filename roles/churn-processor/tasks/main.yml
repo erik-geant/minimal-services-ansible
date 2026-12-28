@@ -1,0 +1,20 @@
+---
+# Churn processor hosts: geant-churn venv, processor config files and one
+# systemd service per processor. Port of the churn_processor Puppet module
+# (origin/production) without docker and the submerse (test-only) processor.
+
+- name: Validate inputs
+  ansible.builtin.import_tasks: validate.yml
+
+- name: Install geant-churn
+  ansible.builtin.import_tasks: install.yml
+
+- name: Write processor config files
+  ansible.builtin.import_tasks: config.yml
+
+- name: Manage processor services
+  ansible.builtin.import_tasks: services.yml
+
+- name: Node exporter (systemd collector)
+  ansible.builtin.import_tasks: node_exporter.yml
+  when: churn_processor_node_exporter | bool

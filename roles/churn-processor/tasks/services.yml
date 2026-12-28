@@ -1,0 +1,110 @@
+---
+# One systemd service per processor. Unit content is generated from
+# churn_processor_services (vars/main.yml); systemd_service then reloads,
+# enables and starts them. A service restarts when its unit, its config file
+# or the geant-churn install changed.
+
+- name: Split processors into enabled and disabled
+  ansible.builtin.set_fact:
+    churn_processor_enabled: >-
+      {% set ns = namespace(on=[]) -%}
+      {% for svc in churn_processor_services -%}
+      {% if svc.name not in churn_processor_disabled_services and (svc.enabled | default(true) | bool) -%}
+      {% set ns.on = ns.on + [svc] -%}
+      {% endif -%}
+      {% endfor -%}
+      {{ ns.on }}
+
+- name: Collect disabled processors
+  ansible.builtin.set_fact:
+    churn_processor_disabled: >-
+      {{ churn_processor_services
+         | rejectattr('name', 'in', churn_processor_enabled | map(attribute='name')) | list }}
+
+- name: Write systemd units for enabled processors
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/{{ item.name }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      # Managed by the churn-processor role (minimal-services-ansible).
+      [Unit]
+      Description={{ item.description }}
+      After=network.target
+
+      [Service]
+      User={{ churn_processor_user }}
+      Group={{ churn_processor_group }}
+      WorkingDirectory=/tmp
+      Restart=on-failure
+
+      Environment=PATH={{ churn_processor_bin_dir }}:/bin:/usr/bin
+      Environment=HOME={{ churn_processor_home }}
+      ExecStart={{ churn_processor_bin_dir }}/{{ item.script }} --config {{ churn_processor_config_dir }}/{{ item.config }}
+
+      [Install]
+      WantedBy=multi-user.target
+  loop: "{{ churn_processor_enabled }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: churn_processor_units
+
+- name: Gather service facts
+  ansible.builtin.service_facts:
+
+- name: Stop and disable processors that are turned off
+  ansible.builtin.systemd_service:
+    name: "{{ item.name }}"
+    state: stopped
+    enabled: false
+  loop: "{{ churn_processor_disabled }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: (item.name ~ '.service') in ansible_facts.services
+
+- name: Remove units of processors that are turned off
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item.name }}.service"
+    state: absent
+  loop: "{{ churn_processor_disabled }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: churn_processor_units_removed
+
+- name: Reload systemd
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+  when: churn_processor_units is changed or churn_processor_units_removed is changed
+
+- name: Enable and start processors (restart on unit, config or package change)
+  ansible.builtin.systemd_service:
+    name: "{{ item.name }}"
+    enabled: true
+    state: >-
+      {{ 'restarted'
+         if (churn_processor_pip is changed
+             or item.name in churn_processor_changed_units
+             or item.config in churn_processor_changed_configs)
+         else 'started' }}
+  loop: "{{ churn_processor_enabled }}"
+  loop_control:
+    label: "{{ item.name }}"
+  vars:
+    churn_processor_changed_units: >-
+      {{ churn_processor_units.results | selectattr('changed') | map(attribute='item.name') | list }}
+    churn_processor_changed_configs: >-
+      {{ churn_processor_config_files.results | selectattr('changed') | map(attribute='item.key') | list }}
+
+# Prod workaround (SWDMON-48).
+- name: Periodic restart of churn-cpm-stats-to-influx
+  ansible.builtin.cron:
+    name: restart churn-cpm-stats-to-influx
+    user: root
+    minute: "*/15"
+    job: systemctl restart churn-cpm-stats-to-influx.service
+    state: >-
+      {{ 'present'
+         if (churn_processor_cpm_stats_restart_cron | bool
+             and 'churn-cpm-stats-to-influx' in churn_processor_enabled | map(attribute='name'))
+         else 'absent' }}

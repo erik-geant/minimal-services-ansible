@@ -1,0 +1,59 @@
+---
+- name: Load processor config definitions
+  ansible.builtin.include_vars:
+    file: configs.yml
+
+- name: Create config directory
+  ansible.builtin.file:
+    path: "{{ churn_processor_config_dir }}"
+    state: directory
+    owner: "{{ churn_processor_user }}"
+    group: "{{ churn_processor_group }}"
+    mode: "0755"
+
+- name: Write processor config files
+  ansible.builtin.copy:
+    dest: "{{ churn_processor_config_dir }}/{{ item.key }}"
+    content: "{{ item.value | to_nice_json(indent=2) }}\n"
+    owner: "{{ churn_processor_user }}"
+    group: "{{ churn_processor_group }}"
+    mode: "0644"
+  loop: "{{ churn_processor_configs | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  no_log: true
+  register: churn_processor_config_files
+
+- name: Write brian-influx-copy config (root only)
+  ansible.builtin.copy:
+    dest: "{{ churn_processor_config_dir }}/brian-influx-copy-config.json"
+    content: "{{ churn_processor_brian_influx_copy_config | to_nice_json(indent=2) }}\n"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  when: churn_processor_brian_influx_copy_source_hostname
+
+- name: Remove brian-influx-copy config when no source is set
+  ansible.builtin.file:
+    path: "{{ churn_processor_config_dir }}/brian-influx-copy-config.json"
+    state: absent
+  when: not churn_processor_brian_influx_copy_source_hostname
+
+# The config directory is fully managed: drop files no longer generated.
+- name: Find config files
+  ansible.builtin.find:
+    paths: "{{ churn_processor_config_dir }}"
+    file_type: any
+  register: churn_processor_config_found
+
+- name: Remove unmanaged config files
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ churn_processor_config_found.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: >-
+    (item.path | basename) not in (churn_processor_configs.keys() | list)
+    and (item.path | basename) != 'brian-influx-copy-config.json'

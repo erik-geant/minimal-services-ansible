@@ -1,0 +1,10 @@
+---
+# Top-level playbook: maps service roles to inventory groups.
+# SSH keys are provisioned separately (provision-authorized-keys.yml),
+# because that play rewrites authorized_keys and needs the safe-run procedure.
+
+- name: Churn processors
+  hosts: churn_processor
+  become: true
+  roles:
+    - churn-processor

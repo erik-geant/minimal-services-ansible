@@ -31,3 +31,9 @@ surf:
     ansible_user: geant
     ansible_ssh_private_key_file: '~/.ssh/surf-tmp-infra'
     ansible_become: true
+
+# Service groups (hosts and connection settings come from the surf group).
+churn_processor:
+  hosts:
+    churn-processor01:
+    churn-processor02:
