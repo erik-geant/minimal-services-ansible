@@ -1,18 +1,18 @@
 ---
-# InfluxDB OSS 1.x from the official InfluxData apt repository.
-# Prod ran an InfluxDB Enterprise cluster (licensed); this is a single node.
+# InfluxDB OSS 1.x in a Docker container, as one node.
 
-# apt version pattern, e.g. "1.11.*"; "" = latest in the repo
-influxdb_version: ""
+influxdb_image: influxdb:1.11.8
+# Folder on the VM that holds the compose file.
+influxdb_dir: /var/opt/influxdb
 
-influxdb_repo_key_url: https://repos.influxdata.com/influxdata-archive.key
-# Primary key fingerprint published in the InfluxDB v1 install docs.
-influxdb_repo_key_fingerprint: 24C975CBA61A024EE1B631787C3D57159FC2F927
-influxdb_repo_uri: https://repos.influxdata.com/debian
-
+# The churn processors on other VMs write to this port, so it is public.
+# Use 127.0.0.1 to keep it on the VM. roles/docker/README.md explains why.
+influxdb_bind_address: 0.0.0.0
 influxdb_http_port: 8086
+
 influxdb_admin_user: admin
-# influxdb_admin_password: from vault
+# Secret: set it in inventory/host_vars/<host>/vault.yml.
+influxdb_admin_password: ""
 
 # Databases and retention policies. Example:
 #   - name: brian
@@ -20,9 +20,10 @@ influxdb_admin_user: admin
 #       - { name: brian, duration: INF, default: true }
 influxdb_databases: []
 
-# Users and grants. Passwords come from influxdb_user_passwords[name] (vault).
+# Users and grants. Passwords come from influxdb_user_passwords[name].
 #   - name: churn
 #     grants:
 #       - { database: net_availability, privilege: ALL }
 influxdb_users: []
+# Secret: user name -> password. Set it in inventory/host_vars/<host>/vault.yml.
 influxdb_user_passwords: {}

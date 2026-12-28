@@ -1,0 +1,52 @@
+---
+# Settings for the churn processors. Every upstream points at a SURF VM
+# from inventory/surf.yml. Upstreams that have no SURF VM yet stay empty,
+# and the processors that need them are turned off below.
+# Secrets go into inventory/host_vars/<host>/vault.yml. roles/churn_processor/README.md
+# lists them.
+
+# churn RabbitMQ (all processors)
+churn_processor_rabbitmq_brokers:
+  - "{{ hostvars['churn-rmq'].ansible_host }}"
+churn_processor_rabbitmq_vhost: /churn/prod
+churn_processor_rabbitmq_username: telegraf
+
+churn_processor_inventory_provider_urls:
+  - "https://{{ hostvars['inprov'].ansible_host }}"
+
+churn_processor_hpc_site_service_urls:
+  - "https://{{ hostvars['hpc-dashboard'].ansible_host }}"
+
+# BRIAN InfluxDB (counters, rates, gws-direct)
+churn_processor_brian_influx_hostname: "{{ hostvars['brian-influx'].ansible_host }}"
+churn_processor_brian_influx_username: churn_brian
+churn_processor_brian_influx_counters_db: brian_counters
+churn_processor_brian_influx_db: brian
+# The InfluxDB container has no TLS.
+churn_processor_brian_influx_ssl: false
+
+# Availability InfluxDB (twamp, rtt, availability-to-influx). Same VM as BRIAN.
+churn_processor_influx_cluster_hostname: "{{ hostvars['brian-influx'].ansible_host }}"
+churn_processor_influx_cluster_username: churn
+churn_processor_influx_cluster_availability_database: net_availability
+churn_processor_influx_cluster_twamp_measurement: twamp_light
+churn_processor_availability_snapshot_interval_seconds: 3600
+churn_processor_influx_cluster_ssl: false
+
+# BRIAN ClickHouse (brian-clickhouse-counters-consumer, zrplus-metrics-to-clickhouse).
+# The clickhouse role creates the churn_brian user. Its password must match
+# clickhouse_user_passwords.churn_brian.
+churn_processor_brian_clickhouse_hostname: "{{ hostvars['brian-clickhouse'].ansible_host }}"
+churn_processor_brian_clickhouse_username: churn_brian
+churn_processor_brian_clickhouse_database: brian
+churn_processor_brian_clickhouse_counters_enabled: true
+churn_processor_zrplus_metrics_to_clickhouse_enabled: true
+
+# Processors whose upstream has no SURF VM yet. Remove a name when its
+# upstream is back and its settings are filled in.
+churn_processor_disabled_services:
+  - churn-eurohpc-root-dns-check             # dashboard RabbitMQ
+  - churn-eurohpc-dashboard-availability     # dashboard RabbitMQ
+  - churn-availability-to-influx             # availability redis sentinels
+  - churn-cpm-stats-to-influx                # SWD monitoring
+  - churn-cpm-stats-to-clickhouse            # SWD monitoring

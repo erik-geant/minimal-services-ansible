@@ -1,5 +1,6 @@
 ---
-- name: Restart clickhouse-server
-  ansible.builtin.systemd_service:
-    name: clickhouse-server
-    state: restarted
+- name: Restart clickhouse
+  ansible.builtin.command:
+    cmd: docker compose restart
+    chdir: "{{ clickhouse_dir }}"
+  changed_when: true

@@ -1,14 +1,10 @@
 ---
-# Collections used by the roles. Only collections maintained by the Ansible
-# community and shipped in the official Ansible package; no third-party roles.
+# Galaxy collections the roles need. Install them with:
 #   ansible-galaxy collection install -r requirements.yml
-# If galaxy.ansible.com is unavailable, install from the official source:
-#   ansible-galaxy collection install 'git+https://github.com/ansible-collections/community.general.git,11.4.0'
-#   ansible-galaxy collection install 'git+https://github.com/ansible-collections/community.clickhouse.git,2.1.0'
 collections:
-  # influxdb_database / influxdb_user / influxdb_retention_policy, ini_file
+  # influxdb_database, influxdb_user, influxdb_retention_policy
   - name: community.general
-    version: ">=10.0.0"
-  # clickhouse_db / clickhouse_role / clickhouse_grants / clickhouse_user
+    version: 11.4.0
+  # clickhouse_db, clickhouse_role, clickhouse_grants, clickhouse_user
   - name: community.clickhouse
-    version: ">=2.1.0"
+    version: 2.1.0

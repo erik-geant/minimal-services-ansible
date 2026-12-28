@@ -1,0 +1,21 @@
+---
+# Public keys authorized to log in as the `geant` user on all SURF VMs.
+#
+# To grant someone access: append an entry below with their PUBLIC key and a
+# one-line `description` identifying the owner and purpose. The description
+# becomes the comment on the key's line in authorized_keys on every host.
+#
+# NOTE: this list is the single source of truth. Removing an entry revokes
+# that key on the next run of provision-authorized-keys.yml.
+
+surf_authorized_keys:
+  - description: "Erik Reid - SURF tmp-infra admin access"
+    key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHy7anAZPIRT3SlzFIUUsKw/T71ywRkNUlmZKwltvhbH"
+  - description: "Fariman Torkashvand - SURF tmp-infra access"
+    key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOcT8zamBbd2QKCZlArduzoDz+CKY+y6/xiLsuB6qz8C"
+  - description: "Robert Latta - SURF tmp-infra access"
+    key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGgdGNHJalfo5JXstiNxZP8ph+FYNDbDjJnWxGKipyd/"
+  - description: "Saket Agrahari - SURF tmp-infra access"
+    key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDesu16mDQlSXKZfKMZiH6uWqdbHkYvwn2JPNlrIkLti"
+  - description: "neda.moeini@geant.org - SURF tmp-infra access"
+    key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIH9jZJwLS2ojUEryN1gIHJFu2ecycLaCZS/GYa4inSEQ"

@@ -1,0 +1,65 @@
+---
+# Base setup that every VM gets. roles/common/README.md explains each part.
+
+- name: Install base packages
+  ansible.builtin.apt:
+    name:
+      - chrony
+      - tzdata
+      - unattended-upgrades
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Turn on automatic security updates
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Set the timezone to UTC
+  ansible.builtin.file:
+    src: /usr/share/zoneinfo/Etc/UTC
+    dest: /etc/localtime
+    state: link
+
+- name: Keep the clock in sync with chrony
+  ansible.builtin.service:
+    name: chrony
+    state: started
+    enabled: true
+
+# A broken SSH config locks everyone out of the VM. So the new file is checked
+# twice: alone before it is put in place, and then together with the rest of
+# the SSH config. SSH is reloaded by the handler only when both checks pass.
+- name: Allow SSH logins with keys only
+  block:
+    - name: Install the SSH settings file
+      ansible.builtin.copy:
+        src: sshd_common.conf
+        dest: /etc/ssh/sshd_config.d/00-common.conf
+        owner: root
+        group: root
+        mode: "0644"
+        validate: /usr/sbin/sshd -t -f %s
+      notify: Reload ssh
+
+    - name: Check the full SSH config
+      ansible.builtin.command:
+        cmd: /usr/sbin/sshd -t
+      changed_when: false
+  rescue:
+    - name: Remove the SSH settings file again
+      ansible.builtin.file:
+        path: /etc/ssh/sshd_config.d/00-common.conf
+        state: absent
+
+    - name: Stop because the SSH config is not valid
+      ansible.builtin.fail:
+        msg: >-
+          The SSH config did not pass 'sshd -t'. The settings file was removed
+          and SSH was not reloaded. Run 'sudo sshd -t' on the host to see the error.

@@ -1,7 +1,7 @@
 ---
 - name: Ensure databases
   community.clickhouse.clickhouse_db:
-    login_host: localhost
+    login_host: 127.0.0.1
     login_port: "{{ clickhouse_tcp_port }}"
     login_user: "{{ clickhouse_admin_user }}"
     login_password: "{{ clickhouse_admin_password }}"
@@ -11,7 +11,7 @@
 
 - name: Ensure roles
   community.clickhouse.clickhouse_role:
-    login_host: localhost
+    login_host: 127.0.0.1
     login_port: "{{ clickhouse_tcp_port }}"
     login_user: "{{ clickhouse_admin_user }}"
     login_password: "{{ clickhouse_admin_password }}"
@@ -24,7 +24,7 @@
 # exclusive: the role ends up with exactly these privileges.
 - name: Ensure role grants
   community.clickhouse.clickhouse_grants:
-    login_host: localhost
+    login_host: 127.0.0.1
     login_port: "{{ clickhouse_tcp_port }}"
     login_user: "{{ clickhouse_admin_user }}"
     login_password: "{{ clickhouse_admin_password }}"
@@ -37,7 +37,7 @@
 
 - name: Ensure users
   community.clickhouse.clickhouse_user:
-    login_host: localhost
+    login_host: 127.0.0.1
     login_port: "{{ clickhouse_tcp_port }}"
     login_user: "{{ clickhouse_admin_user }}"
     login_password: "{{ clickhouse_admin_password }}"

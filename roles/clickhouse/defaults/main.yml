@@ -1,28 +1,27 @@
 ---
-# ClickHouse server from the official ClickHouse apt repository.
-# Prod ran clickhouse/clickhouse-server:26.3 (docker) with Keeper; this is a
-# single node without Keeper/replication.
+# ClickHouse server in a Docker container. One node, without Keeper or
+# replication.
 
-# apt version pattern, e.g. "26.3.*"; "" = latest in the suite
-clickhouse_version: "26.3.*"
-# "lts" or "stable" (26.3 is an LTS release)
-clickhouse_repo_suite: lts
-clickhouse_repo_key_url: https://packages.clickhouse.com/rpm/lts/repodata/repomd.xml.key
-# Key ID from the ClickHouse install docs; the fingerprint must end with it.
-clickhouse_repo_key_id: 8919F6BD2B48D754
-clickhouse_repo_uri: https://packages.clickhouse.com/deb
+clickhouse_image: clickhouse/clickhouse-server:26.3
+# Folder on the VM that holds the compose file and the config files.
+clickhouse_dir: /var/opt/clickhouse
 
-clickhouse_listen_host: "::"
+# The churn processors on other VMs write to the HTTP port, so it is public.
+# Use 127.0.0.1 to keep it on the VM. roles/docker/README.md explains why.
+clickhouse_http_bind_address: 0.0.0.0
 clickhouse_http_port: 8123
+# The native port is only for the role itself, so it stays on the VM.
 clickhouse_tcp_port: 9000
 
-# Admin user created in users.d with access management; the role logs in as it.
+# Subnet of the container's Docker network. Connections from the VM itself
+# reach ClickHouse from this subnet.
+clickhouse_network_subnet: 172.30.0.0/24
+
+# Admin user with access management; the role logs in as it. It may log in
+# only from the VM itself.
 clickhouse_admin_user: admin
-# clickhouse_admin_password: from vault
-# Networks allowed to log in as admin (the role itself uses localhost).
-clickhouse_admin_networks:
-  - "::1"
-  - 127.0.0.1
+# Secret: set it in inventory/host_vars/<host>/vault.yml.
+clickhouse_admin_password: ""
 
 # Python venv with clickhouse-driver for community.clickhouse modules.
 clickhouse_ansible_venv: /opt/ansible-clickhouse
@@ -36,4 +35,5 @@ clickhouse_databases: []
 clickhouse_roles: []
 # - { name: brian_svc, role: brian_reader }
 clickhouse_users: []
+# Secret: user name -> password. Set it in inventory/host_vars/<host>/vault.yml.
 clickhouse_user_passwords: {}

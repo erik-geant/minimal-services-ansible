@@ -1,0 +1,48 @@
+<!-- Managed by the clickhouse role (minimal-services-ansible). -->
+<clickhouse>
+    <logger>
+        <level>information</level>
+        <size>100M</size>
+        <count>3</count>
+    </logger>
+    <!-- Off: only for deep debugging and profiling. -->
+    <trace_log remove="remove"/>
+    <background_schedule_pool_log remove="remove"/>
+    <processors_profile_log remove="remove"/>
+    <!-- Keep the system logs for 7 days. -->
+    <text_log>
+        <level>warning</level>
+        <ttl>event_date + INTERVAL 7 DAY DELETE</ttl>
+    </text_log>
+    <query_log>
+        <ttl>event_date + INTERVAL 7 DAY DELETE</ttl>
+    </query_log>
+    <!-- Collect metrics every 15 seconds instead of every second. -->
+    <metric_log>
+        <ttl>event_date + INTERVAL 7 DAY DELETE</ttl>
+        <collect_interval_milliseconds>15000</collect_interval_milliseconds>
+    </metric_log>
+    <part_log>
+        <ttl>event_date + INTERVAL 7 DAY DELETE</ttl>
+    </part_log>
+    <asynchronous_metric_log>
+        <ttl>event_date + INTERVAL 7 DAY DELETE</ttl>
+    </asynchronous_metric_log>
+    <asynchronous_metrics_update_period_s>15</asynchronous_metrics_update_period_s>
+    <query_views_log>
+        <ttl>event_date + INTERVAL 7 DAY DELETE</ttl>
+    </query_views_log>
+    <asynchronous_insert_log>
+        <ttl>event_date + INTERVAL 7 DAY DELETE</ttl>
+    </asynchronous_insert_log>
+    <!-- Keep 1 GiB free on the data disk. ClickHouse then refuses inserts
+         and merges before the disk is full, which leaves room to drop
+         partitions and recover. -->
+    <storage_configuration>
+        <disks>
+            <default>
+                <keep_free_space_bytes>1073741824</keep_free_space_bytes>
+            </default>
+        </disks>
+    </storage_configuration>
+</clickhouse>

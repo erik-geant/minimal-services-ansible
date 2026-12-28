@@ -1,0 +1,83 @@
+# AGENTS.md
+
+## What this repo is
+
+Ansible setup for the SURF VMs. They run Ubuntu 24.04 from the Proxmox template `ubuntu2404-small`. Each service on them gets one Ansible role. Ansible logs in as `geant` and uses sudo.
+
+The repo is public on GitHub. `main` has no branch protection, so a push to `main` goes live without review.
+
+## Layout
+
+```
+inventory/surf.yml              the VMs, how to connect, and the `docker` group
+inventory/group_vars/surf.yml   SSH public keys that may log in (surf_authorized_keys)
+inventory/group_vars/<group>.yml  settings for the service on that group
+site.yml                        base setup for every VM, Docker on the `docker` group, then one play per service
+provision-authorized-keys.yml   writes the SSH keys to the VMs
+roles/common/                   base setup: security updates, UTC, chrony, key-only SSH
+roles/docker/                   Docker from Docker's apt repository
+roles/authorized_keys/          checks the key list, writes authorized_keys for geant
+roles/churn_processor/          churn processors (no Docker)
+roles/influxdb/                 InfluxDB 1.x in Docker
+roles/clickhouse/               ClickHouse in Docker
+roles/<service>/                one role per service
+requirements.txt                ansible-core and ansible-lint, pinned
+requirements.yml                Galaxy collections, pinned
+.ansible-lint-ignore            lint findings that are accepted, each with its reason
+```
+
+## Commands
+
+```bash
+pip install -r requirements.txt
+ansible-galaxy collection install -r requirements.yml
+ansible-playbook -i inventory/surf.yml --syntax-check site.yml provision-authorized-keys.yml
+ansible-lint
+ansible-inventory -i inventory/surf.yml --list
+```
+
+The last command only reads files. It must show `surf_authorized_keys` for every host.
+
+## Conventions
+
+- Keep it small. Add a file, a variable or a tool only when a service needs it now. No Molecule, CI pipeline, wrapper script or generic framework.
+- Use only modules from `ansible.builtin` when they can do the job. If a Galaxy collection is needed, pin its version in `requirements.yml`.
+- A role has `tasks/main.yml`, a `README.md`, and `handlers/`, `files/`, `templates/` and `defaults/` only when it uses them. `roles/common/` is the shape to copy.
+- Role folder names use `_`. Variable names start with the role name.
+- Every task has a name that says what it does in plain words.
+- Every role is idempotent. A second run reports `changed=0`.
+- Write for a developer who knows a little Ansible. Short sentences, no buzzwords.
+- `--check` works only on a VM that has had one real run of `site.yml`.
+
+## Safety rules
+
+### Never run anything against the SURF VMs
+
+They are live. A person runs the playbooks. Test on a throwaway local target, such as an Ubuntu 24.04 container with systemd, sshd and a `geant` user that has sudo. Keep the test files outside the repo. Say what the test could not cover.
+
+### The repo is public
+
+Never write any of these into it:
+
+- secrets, private keys or passwords in plain text
+- the vault password
+- internal hostnames, IPs or URLs that are not already in `inventory/surf.yml`
+- values copied from the old Puppet or Hiera setup, unless they are plainly not sensitive, such as a package name
+- names of colleagues
+
+A secret may be in the repo only when it is encrypted with Ansible Vault. Before a commit, check that every `vault.yml` starts with `$ANSIBLE_VAULT`.
+
+When a role needs a secret, give the variable a clear name and an empty value in `defaults/main.yml`. The real value goes into `inventory/host_vars/<host>/vault.yml`, encrypted with `ansible-vault encrypt`. The README has the steps.
+
+### Do not lock anyone out
+
+- Check every change to the SSH server config with `sshd -t` before SSH is reloaded. `roles/common/tasks/main.yml` shows how.
+- There is no host firewall today. If one is added, it must allow SSH before it is switched on.
+- Docker publishes container ports past `ufw` and iptables rules. `roles/docker/README.md` explains the default that guards against this, and where it does not apply.
+- Do not change what the `authorized_keys` role does, the name `surf_authorized_keys`, or the text it writes into `authorized_keys`.
+
+### Git
+
+Work on a branch. Do not push to `main`.
+
+Commit locally. Push only after the person you work with says so. Before you ask, say what would be pushed and to which branch.

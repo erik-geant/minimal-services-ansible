@@ -1,100 +1,55 @@
 ---
-# Install InfluxDB 1.x, bootstrap an admin user, turn on auth, then manage
-# databases, retention policies and users with community.general.influxdb_*.
+# Runs InfluxDB 1.x in Docker, then manages databases, retention policies
+# and users with community.general.influxdb_*.
 
 - name: Check that required secrets are set
   ansible.builtin.assert:
     that:
-      - influxdb_admin_password is defined
       - influxdb_admin_password | length > 0
       - influxdb_users | map(attribute='name') | difference(influxdb_user_passwords.keys()) | length == 0
+      - influxdb_user_passwords | dict2items | selectattr('value', 'equalto', '') | list | length == 0
     fail_msg: >-
       Set influxdb_admin_password and a password for every user in
-      influxdb_user_passwords (group_vars/influxdb/vault.yml).
+      influxdb_user_passwords (inventory/host_vars/<host>/vault.yml).
     quiet: true
-  run_once: true
 
-- name: Install apt prerequisites and python libs for the influxdb modules
+- name: Install the Python libraries for the influxdb modules
   ansible.builtin.apt:
     name:
-      - gnupg
-      - python3-debian
       - python3-influxdb
       - python3-requests
     state: present
     update_cache: true
     cache_valid_time: 3600
 
-- name: Download InfluxData signing key
-  ansible.builtin.get_url:
-    url: "{{ influxdb_repo_key_url }}"
-    dest: /etc/apt/keyrings/influxdata-archive.asc
-    mode: "0644"
+- name: Create the InfluxDB folder
+  ansible.builtin.file:
+    path: "{{ influxdb_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
 
-- name: Verify InfluxData key fingerprint
+# The file holds the admin password, so only root may read it.
+- name: Write the compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ influxdb_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0600"
+  diff: false
+
+# Creates or recreates the container when the compose file changed, and
+# waits until it is healthy. The container starts again at boot.
+- name: Start InfluxDB
   ansible.builtin.command:
-    cmd: gpg --show-keys --with-fingerprint --with-colons /etc/apt/keyrings/influxdata-archive.asc
-  register: influxdb_key
-  changed_when: false
-  failed_when: ("fpr:::::::::" ~ influxdb_repo_key_fingerprint ~ ":") not in influxdb_key.stdout
+    cmd: docker compose up -d --wait
+    chdir: "{{ influxdb_dir }}"
+  register: influxdb_up
+  changed_when: influxdb_up.stderr is search('Creat|Recreat|Start')
 
-- name: Add InfluxData apt repository
-  ansible.builtin.deb822_repository:
-    name: influxdata
-    types: deb
-    uris: "{{ influxdb_repo_uri }}"
-    suites: stable
-    components: main
-    signed_by: /etc/apt/keyrings/influxdata-archive.asc
-
-- name: Install influxdb
-  ansible.builtin.apt:
-    name: "influxdb{{ ('=' ~ influxdb_version) if influxdb_version else '' }}"
-    state: present
-    update_cache: true
-
-- name: Start influxdb
-  ansible.builtin.systemd_service:
-    name: influxdb
-    enabled: true
-    masked: false
-    state: started
-
-- name: Wait for the HTTP API
-  ansible.builtin.wait_for:
-    port: "{{ influxdb_http_port }}"
-    timeout: 60
-
-# Works while auth is still off (fresh install); later runs log in as admin.
-- name: Ensure admin user
-  community.general.influxdb_user:
-    hostname: localhost
-    port: "{{ influxdb_http_port }}"
-    username: "{{ influxdb_admin_user }}"
-    password: "{{ influxdb_admin_password }}"
-    user_name: "{{ influxdb_admin_user }}"
-    user_password: "{{ influxdb_admin_password }}"
-    admin: true
-  no_log: true
-
-- name: Turn on authentication
-  community.general.ini_file:
-    path: /etc/influxdb/influxdb.conf
-    section: http
-    option: auth-enabled
-    value: "true"
-    mode: "0644"
-  notify: Restart influxdb
-
-- name: Apply config changes now
-  ansible.builtin.meta: flush_handlers
-
-- name: Wait for the HTTP API after restart
-  ansible.builtin.wait_for:
-    port: "{{ influxdb_http_port }}"
-    timeout: 60
-
-- name: Ensure databases
+- name: Create the databases
   community.general.influxdb_database:
     hostname: localhost
     port: "{{ influxdb_http_port }}"
@@ -105,7 +60,7 @@
   loop_control:
     label: "{{ item.name }}"
 
-- name: Ensure retention policies
+- name: Create the retention policies
   community.general.influxdb_retention_policy:
     hostname: localhost
     port: "{{ influxdb_http_port }}"
@@ -120,7 +75,7 @@
   loop_control:
     label: "{{ item.0.name }}.{{ item.1.name }}"
 
-- name: Ensure users and grants
+- name: Create the users and their grants
   community.general.influxdb_user:
     hostname: localhost
     port: "{{ influxdb_http_port }}"

@@ -1,0 +1,70 @@
+---
+# brian-clickhouse: databases, roles and users, the same as in the
+# clickhouse-management-tools production config. That tool creates the
+# tables afterwards.
+# Passwords go into inventory/host_vars/brian-clickhouse/vault.yml.
+# roles/clickhouse/README.md lists them.
+
+clickhouse_databases:
+  - churn
+  - brian
+  - brian_jobs
+  - eurohpc
+  - netdiag
+
+clickhouse_roles:
+  - name: churn_writer
+    privileges:
+      - object: "churn.*"
+        privs: { SELECT: false, INSERT: false }
+  - name: brian_reader
+    privileges:
+      - object: "brian.*"
+        privs: { SELECT: false }
+      - object: "brian_jobs.*"
+        privs: { SELECT: false }
+      - object: "system.view_refreshes"
+        privs: { SELECT: false }
+      - object: "eurohpc.*"
+        privs: { SELECT: false }
+  - name: dashboard_reader
+    privileges:
+      - object: "churn.*"
+        privs: { SELECT: false }
+      - object: "brian.*"
+        privs: { SELECT: false }
+  - name: eurohpc_writer
+    privileges:
+      - object: "eurohpc.*"
+        privs: { SELECT: false, INSERT: false }
+  - name: netdiag_writer
+    privileges:
+      - object: "netdiag.*"
+        privs: { SELECT: false, INSERT: false }
+  # churn brian-clickhouse-counters-consumer and zrplus-metrics-to-clickhouse
+  - name: churn_brian_writer
+    privileges:
+      - object: "brian.scid_counters"
+        privs: { SELECT: false, INSERT: false }
+      - object: "brian.errors"
+        privs: { SELECT: false, INSERT: false }
+      - object: "brian.dscp32_counters"
+        privs: { SELECT: false, INSERT: false }
+      - object: "netdiag.zrplus_transceiver_stats"
+        privs: { SELECT: false, INSERT: false }
+  - name: rate_job_writer
+    privileges:
+      - object: "brian.scid_counters"
+        privs: { SELECT: false }
+      - object: "brian.scid_rates"
+        privs: { INSERT: false }
+
+clickhouse_users:
+  - { name: churn_svc, role: churn_writer }
+  - { name: brian_svc, role: brian_reader }
+  - { name: dashboard, role: dashboard_reader }
+  - { name: brian_ch_reporting_ro, role: brian_reader }
+  - { name: eurohpc_svc, role: eurohpc_writer }
+  - { name: netdiag_svc, role: netdiag_writer }
+  - { name: rate_job, role: rate_job_writer }
+  - { name: churn_brian, role: churn_brian_writer }

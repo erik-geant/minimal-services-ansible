@@ -1,0 +1,5 @@
+# Findings that ansible-lint may skip. One line per file and rule.
+#
+# surf_authorized_keys is set in inventory/group_vars/surf.yml. Renaming it
+# would change how the key role is used, so the name stays.
+roles/authorized_keys/defaults/main.yml var-naming[no-role-prefix]

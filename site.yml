@@ -1,0 +1,42 @@
+---
+# Sets up the VMs. The first play is the base that every VM gets.
+# The second play installs Docker on the hosts in the `docker` group.
+# Each service adds one play of its own below it.
+
+- name: Base setup for every VM
+  hosts: all
+  become: true
+  roles:
+    - common
+
+- name: Docker on the VMs that need it
+  hosts: docker
+  become: true
+  roles:
+    - docker
+
+- name: Churn processors
+  hosts: churn_processor
+  become: true
+  roles:
+    - churn_processor
+
+- name: InfluxDB
+  hosts: influxdb
+  become: true
+  roles:
+    - influxdb
+
+- name: ClickHouse
+  hosts: clickhouse
+  become: true
+  roles:
+    - clickhouse
+
+# Add one play per service here. Copy this shape:
+#
+# - name: Inventory provider
+#   hosts: inprov
+#   become: true
+#   roles:
+#     - inprov
