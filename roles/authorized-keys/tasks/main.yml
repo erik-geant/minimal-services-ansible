@@ -1,0 +1,53 @@
+---
+# Provision SSH public keys for the target user on all hosts in the play.
+# The authorized_keys file is fully managed: its content is derived from the
+# surf_authorized_keys list, so removed keys are revoked on the next run.
+
+- name: Validate authorized key entries
+  ansible.builtin.assert:
+    that:
+      - entry.description is defined
+      - entry.description | trim | length > 0
+      - entry.key is defined
+      - (entry.key | trim).split() | length >= 2
+      - (entry.key | trim).split()[0] in authorized_keys_valid_key_types
+    fail_msg: >-
+      Invalid entry in surf_authorized_keys: {{ entry | to_json }}.
+      Each entry needs a non-empty 'description' and a 'key' of the form
+      '<type> <base64 material>', e.g.
+      { description: "Jane Doe - churn project access",
+        key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI..." }
+  loop: "{{ surf_authorized_keys }}"
+  loop_control:
+    loop_var: entry
+  vars:
+    authorized_keys_valid_key_types:
+      - ssh-ed25519
+      - ssh-rsa
+      - ecdsa-sha2-nistp256
+      - ecdsa-sha2-nistp384
+      - ecdsa-sha2-nistp521
+      - sk-ssh-ed25519@openssh.com
+      - sk-ecdsa-sha2-nistp256@openssh.com
+
+- name: Ensure .ssh directory exists for {{ authorized_keys_user }}
+  ansible.builtin.file:
+    path: "/home/{{ authorized_keys_user }}/.ssh"
+    state: directory
+    owner: "{{ authorized_keys_user }}"
+    group: "{{ authorized_keys_user }}"
+    mode: "0700"
+
+- name: Provision managed authorized_keys for {{ authorized_keys_user }}
+  ansible.builtin.copy:
+    dest: "/home/{{ authorized_keys_user }}/.ssh/authorized_keys"
+    content: |
+      # Managed by the authorized-keys role (minimal-services-ansible).
+      # Do not edit manually - changes are overwritten on the next playbook run.
+      {% for entry in surf_authorized_keys %}
+      {{ (entry.key | trim).split()[:2] | join(' ') }} {{ entry.description }}
+      {% endfor %}
+    owner: "{{ authorized_keys_user }}"
+    group: "{{ authorized_keys_user }}"
+    mode: "0600"
+    backup: true

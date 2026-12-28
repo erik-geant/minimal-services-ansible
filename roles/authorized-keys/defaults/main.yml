@@ -1,0 +1,6 @@
+---
+# User whose authorized_keys file is managed on each host.
+authorized_keys_user: geant
+
+# Keys to provision. Overridden by group_vars/surf.yml — add new keys there.
+surf_authorized_keys: []

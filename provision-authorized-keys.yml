@@ -1,0 +1,6 @@
+---
+- name: Provision authorized public keys for geant on SURF VMs
+  hosts: surf
+  become: true
+  roles:
+    - authorized-keys
