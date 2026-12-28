@@ -7,12 +7,13 @@ The base setup that every VM gets. It has no variables.
 - Installs `unattended-upgrades` and turns on automatic security updates. Automatic reboots stay off.
 - Sets the timezone to UTC.
 - Installs `chrony` and keeps it running, so the clock stays right. It uses the time servers that Ubuntu ships.
-- Allows SSH logins with keys only. Password logins and root logins over SSH are turned off.
+- Allows SSH logins with keys only. Password logins are turned off for every user. `root` may log in with a key.
 
 ## What it does not do
 
 - It sets up no firewall. Unless the network in front of the VM filters it, every port that a service opens can be reached from the internet.
 - It does not touch sudo or users. Who can log in as `geant` is decided by the `authorized_keys` role.
+- It does not manage keys for `root`. A `root` login works only with a key that is already in `/root/.ssh/authorized_keys` on the VM.
 
 ## How the SSH change stays safe
 
