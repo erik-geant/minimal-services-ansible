@@ -73,3 +73,5 @@ When a role needs a secret, give the variable a clear name and an empty value in
 ### Git
 
 Work on a branch. Do not push to `main`.
+
+Commit locally. Push only after the person you work with says so. Before you ask, say what would be pushed and to which branch.
