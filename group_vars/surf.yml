@@ -15,3 +15,5 @@ surf_authorized_keys:
     key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOcT8zamBbd2QKCZlArduzoDz+CKY+y6/xiLsuB6qz8C"
   - description: "Robert Latta - SURF tmp-infra access"
     key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGgdGNHJalfo5JXstiNxZP8ph+FYNDbDjJnWxGKipyd/"
+  - description: "Saket Agrahari - SURF tmp-infra access"
+    key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDesu16mDQlSXKZfKMZiH6uWqdbHkYvwn2JPNlrIkLti"
