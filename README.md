@@ -133,3 +133,5 @@ When a role needs a secret:
 3. Run the playbook with `--ask-vault-pass`.
 
 `ansible-vault view` shows an encrypted file, and `ansible-vault edit` changes it.
+
+All `vault.yml` files use one vault password. It is kept in Keeper under the name "Ansible-Vault for recovery minimal-setup". Use that password to encrypt a new `vault.yml`, so that one `--ask-vault-pass` opens every file.
