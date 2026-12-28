@@ -1,0 +1,7 @@
+---
+- name: Restart HPC dashboard
+  ansible.builtin.systemd_service:
+    name: hpc-dashboard.service
+    state: restarted
+    enabled: true
+    daemon_reload: true

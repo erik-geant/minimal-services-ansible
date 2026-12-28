@@ -1,0 +1,8 @@
+---
+# Copy to inventory/host_vars/hpc-dashboard/vault.yml, replace placeholders,
+# then encrypt:
+# ansible-vault encrypt inventory/host_vars/hpc-dashboard/vault.yml
+vault_hpc_dashboard_database_dsn: "REPLACE_FROM_HIERA"
+vault_hpc_dashboard_otobo_username: "REPLACE_FROM_HIERA"
+vault_hpc_dashboard_otobo_password: "REPLACE_FROM_HIERA"
+vault_hpc_dashboard_oidc_client_secret: "REPLACE_FROM_HIERA"

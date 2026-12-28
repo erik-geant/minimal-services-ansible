@@ -191,6 +191,47 @@ ansible-playbook -i inventory/surf.yml site.yml --tags firewall --limit <hostnam
 
 The run starts with a list of what it will do with each VM. It ends with the result for each VM and the ports that stay closed because nobody has said who needs them. When a VM fails, the run stops there and names the VMs that it did not reach. `roles/firewall/README.md` explains the fields, the private addresses and the way back.
 
+## HPC dashboard
+
+The `hpc_dashboard` role deploys the dashboard as Docker Compose containers.
+Docker itself is installed by the shared `docker` role. This setup uses plain
+HTTP and does not require DNS or TLS certificates.
+
+It uses these host variables:
+
+| Variable | Where it goes | Purpose |
+|---|---|---|
+| `hpc_dashboard_version` | `inventory/host_vars/hpc-dashboard/main.yml` | Static container image tag |
+| `hpc_dashboard_http_port` | `inventory/host_vars/hpc-dashboard/main.yml` | Host HTTP port, default `8888` |
+| `hpc_dashboard_image_repository` | `inventory/host_vars/hpc-dashboard/main.yml` | Image repository from Hiera |
+| `hpc_dashboard_otobo_url` | `inventory/host_vars/hpc-dashboard/main.yml` | OTOBO service URL |
+| `hpc_dashboard_otobo_ticket_url` | `inventory/host_vars/hpc-dashboard/main.yml` | OTOBO ticket URL |
+| `hpc_dashboard_oidc_discovery_url` | `inventory/host_vars/hpc-dashboard/main.yml` | OIDC discovery URL |
+| `hpc_dashboard_oidc_client_id` | `inventory/host_vars/hpc-dashboard/main.yml` | OIDC client ID |
+
+Passwords, private keys and certificates go in encrypted
+`inventory/host_vars/hpc-dashboard/vault.yml`. Copy the examples, fill them,
+and encrypt the file:
+
+```bash
+mkdir -p inventory/host_vars/hpc-dashboard
+cp inventory/host_vars/hpc-dashboard/main.yml.example inventory/host_vars/hpc-dashboard/main.yml
+cp inventory/host_vars/hpc-dashboard/vault.yml.example inventory/host_vars/hpc-dashboard/vault.yml
+ansible-vault encrypt inventory/host_vars/hpc-dashboard/vault.yml
+ansible-vault edit inventory/host_vars/hpc-dashboard/vault.yml
+```
+
+Run against only the dashboard host:
+
+```bash
+ansible-playbook -i inventory/surf.yml site.yml --limit hpc-dashboard --ask-vault-pass
+```
+
+Keep a working SSH session open. Verify the service in a second fresh session,
+then test `http://127.0.0.1:8888` on the VM or the configured host port. The
+Docker daemon binds this port to loopback only. External access requires an
+explicit proxy or host-network change.
+
 ## Secrets
 
 This repo is public. A secret goes into it only when it is encrypted with Ansible Vault. Never commit a secret, a private key or a password in plain text. The vault password never goes into the repo.

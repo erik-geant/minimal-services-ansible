@@ -1,0 +1,10 @@
+---
+hpc_dashboard_data_dir: /var/opt/hpc-dashboard
+hpc_dashboard_version: ""
+hpc_dashboard_image_repository: ""
+hpc_dashboard_http_port: 8888
+hpc_dashboard_internal_port: 9900
+hpc_dashboard_otobo_url: ""
+hpc_dashboard_otobo_ticket_url: ""
+hpc_dashboard_oidc_discovery_url: ""
+hpc_dashboard_oidc_client_id: ""

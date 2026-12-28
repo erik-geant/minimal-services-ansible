@@ -1,0 +1,21 @@
+{
+  "database_dsn": {{ vault_hpc_dashboard_database_dsn | to_json }},
+  "ticket_backend": {
+    "type": "otobo",
+    "otrs_config": {
+      "username": {{ vault_hpc_dashboard_otobo_username | to_json }},
+      "password": {{ vault_hpc_dashboard_otobo_password | to_json }},
+      "otrs_url": {{ hpc_dashboard_otobo_url | to_json }},
+      "timeout": 60,
+      "thread_workers": 8
+    },
+    "otrs_ticket_url": {{ hpc_dashboard_otobo_ticket_url | to_json }}
+  },
+  "tts_refresh_period_seconds": 30,
+  "oidc": {
+    "discovery_url": {{ hpc_dashboard_oidc_discovery_url | to_json }},
+    "client_id": {{ hpc_dashboard_oidc_client_id | to_json }},
+    "client_secret": {{ vault_hpc_dashboard_oidc_client_secret | to_json }},
+    "sign_algo": "RS256"
+  }
+}

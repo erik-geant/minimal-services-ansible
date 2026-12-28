@@ -1,0 +1,29 @@
+---
+services:
+  hpc-dashboard-web:
+    image: "{{ hpc_dashboard_image_repository }}/geant-hpc-dashboard:{{ hpc_dashboard_version }}"
+    pull_policy: always
+    restart: always
+    networks:
+      - hpc-dashboard-network
+    ports:
+      - "127.0.0.1:{{ hpc_dashboard_http_port }}:{{ hpc_dashboard_internal_port }}"
+    environment:
+      SETTINGS_FILENAME: /settings.json
+      LISTEN_PORT: "{{ hpc_dashboard_internal_port }}"
+    volumes:
+      - "{{ hpc_dashboard_data_dir }}/settings.json:/settings.json:ro"
+    healthcheck:
+      test:
+        - CMD
+        - python3
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:{{ hpc_dashboard_internal_port }}')"
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+networks:
+  hpc-dashboard-network:
+    driver: bridge
