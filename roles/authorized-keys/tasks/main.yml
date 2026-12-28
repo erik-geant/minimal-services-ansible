@@ -2,6 +2,18 @@
 # Provision SSH public keys for the target user on all hosts in the play.
 # The authorized_keys file is fully managed: its content is derived from the
 # surf_authorized_keys list, so removed keys are revoked on the next run.
+#
+# The checks below run once, on the control node, before any host is changed.
+# A bad list would otherwise lock everyone out of every host.
+
+- name: Check that the key list is not empty
+  ansible.builtin.assert:
+    that:
+      - surf_authorized_keys | length > 0
+    fail_msg: >-
+      surf_authorized_keys is empty. Writing it would leave no key in
+      authorized_keys, and nobody could log in as {{ authorized_keys_user }}.
+  run_once: true
 
 - name: Validate authorized key entries
   ansible.builtin.assert:
@@ -17,6 +29,7 @@
       '<type> <base64 material>', e.g.
       { description: "Jane Doe - churn project access",
         key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI..." }
+  run_once: true
   loop: "{{ surf_authorized_keys }}"
   loop_control:
     loop_var: entry
@@ -30,6 +43,37 @@
       - sk-ssh-ed25519@openssh.com
       - sk-ecdsa-sha2-nistp256@openssh.com
 
+- name: Check that each key is a valid public key
+  ansible.builtin.command:
+    cmd: ssh-keygen -l -f -
+    stdin: "{{ (entry.key | trim).split()[:2] | join(' ') }}"
+  delegate_to: localhost
+  become: false
+  run_once: true
+  changed_when: false
+  loop: "{{ surf_authorized_keys }}"
+  loop_control:
+    loop_var: entry
+    label: "{{ entry.description }}"
+
+- name: Check that no key is listed twice
+  ansible.builtin.assert:
+    that:
+      - authorized_keys_material | select('equalto', (entry.key | trim).split()[1]) | list | length == 1
+    fail_msg: >-
+      The key of "{{ entry.description }}" appears more than once in
+      surf_authorized_keys. Keep one entry per key.
+    quiet: true
+  run_once: true
+  loop: "{{ surf_authorized_keys }}"
+  loop_control:
+    loop_var: entry
+    label: "{{ entry.description }}"
+  vars:
+    authorized_keys_material: >-
+      {{ surf_authorized_keys | map(attribute='key') | map('trim')
+         | map('split') | map(attribute='1') | list }}
+
 - name: Ensure .ssh directory exists for {{ authorized_keys_user }}
   ansible.builtin.file:
     path: "/home/{{ authorized_keys_user }}/.ssh"
@@ -38,6 +82,9 @@
     group: "{{ authorized_keys_user }}"
     mode: "0700"
 
+# ssh-keygen fails only when the file has no valid key at all. That is the
+# last guard against an unusable file; the per-key check above catches a
+# single bad entry.
 - name: Provision managed authorized_keys for {{ authorized_keys_user }}
   ansible.builtin.copy:
     dest: "/home/{{ authorized_keys_user }}/.ssh/authorized_keys"
@@ -51,3 +98,4 @@
     group: "{{ authorized_keys_user }}"
     mode: "0600"
     backup: true
+    validate: ssh-keygen -l -f %s
