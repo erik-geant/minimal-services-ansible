@@ -61,7 +61,7 @@ Keep Proxmox console access ready as a last way in.
 
 ## Creating your key
 
-Make a new key only for these VMs. Do not reuse a key you already have. After the security incident we cannot tell which older keys are still safe. If your own laptop may have been affected, make the key on a clean machine.
+Make a new key only for these VMs. Do not reuse a key you already have. If you are not sure that your laptop is clean, make the key on another machine.
 
 ```bash
 ssh-keygen -t ed25519 -f ~/.ssh/surf-tmp-infra -C "<you>@geant.org"

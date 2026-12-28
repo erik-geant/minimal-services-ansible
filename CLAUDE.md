@@ -2,7 +2,7 @@
 
 ## What this repo is
 
-Ansible setup for the SURF VMs. They run Ubuntu 24.04 from the Proxmox template `ubuntu2404-small`. The services on them are being rebuilt after a security incident, one Ansible role per service. Ansible logs in as `geant` and uses sudo.
+Ansible setup for the SURF VMs. They run Ubuntu 24.04 from the Proxmox template `ubuntu2404-small`. Each service on them gets one Ansible role. Ansible logs in as `geant` and uses sudo.
 
 The repo is public on GitHub. `main` has no branch protection, so a push to `main` goes live without review.
 
