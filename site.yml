@@ -33,6 +33,12 @@
   roles:
     - clickhouse
 
+- name: GN reporting provider
+  hosts: gn_reporting_provider
+  become: true
+  roles:
+    - gn_reporting_provider
+
 # Add one play per service here. Copy this shape:
 #
 # - name: Inventory provider

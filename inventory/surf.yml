@@ -68,3 +68,7 @@ influxdb:
 clickhouse:
   hosts:
     brian-clickhouse:
+
+gn_reporting_provider:
+  hosts:
+    gn-reporting-provider:
