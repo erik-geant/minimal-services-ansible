@@ -26,6 +26,11 @@ firewall_hosts:
         protocol: tcp
         sources: [everyone]
         reason: Administration and Ansible. Login works with a listed key only.
+      - service: HPC site service
+        port: 443
+        protocol: tcp
+        sources: [churn-processor01, churn-processor02]
+        reason: The churn processors read the HPC sites over HTTPS
 
   gn-reporting-provider:
     enforce: false
@@ -142,6 +147,11 @@ firewall_hosts:
         protocol: tcp
         sources: [everyone]
         reason: Administration and Ansible. Login works with a listed key only.
+      - service: IdP
+        port: 443
+        protocol: tcp
+        sources: [everyone]
+        reason: Users and service providers log in over HTTPS
 
   dashboard:
     enforce: false
