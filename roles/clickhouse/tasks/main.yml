@@ -30,8 +30,8 @@
     mode: "0755"
 
 - name: Write the compose file
-  ansible.builtin.template:
-    src: docker-compose.yml.j2
+  ansible.builtin.copy:
+    content: "{{ clickhouse_header ~ clickhouse_compose | to_nice_yaml(indent=2, sort_keys=false) }}"
     dest: "{{ clickhouse_dir }}/docker-compose.yml"
     owner: root
     group: root
@@ -39,18 +39,18 @@
 
 # uid 101 is the clickhouse user inside the container.
 - name: Write the server settings
-  ansible.builtin.template:
-    src: settings.xml.j2
-    dest: "{{ clickhouse_dir }}/settings.xml"
+  ansible.builtin.copy:
+    content: "{{ clickhouse_header ~ clickhouse_settings | to_nice_yaml(indent=2, sort_keys=false) }}"
+    dest: "{{ clickhouse_dir }}/settings.yml"
     owner: "101"
     group: "101"
     mode: "0640"
   notify: Restart clickhouse
 
 - name: Write the admin user
-  ansible.builtin.template:
-    src: admin.xml.j2
-    dest: "{{ clickhouse_dir }}/admin.xml"
+  ansible.builtin.copy:
+    content: "{{ clickhouse_header ~ clickhouse_admin | to_nice_yaml(indent=2, sort_keys=false) }}"
+    dest: "{{ clickhouse_dir }}/admin.yml"
     owner: "101"
     group: "101"
     mode: "0640"

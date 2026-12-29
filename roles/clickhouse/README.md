@@ -7,9 +7,11 @@ Runs ClickHouse in a Docker container on the hosts in the `clickhouse` group, as
 - Checks that the admin password and a password for every user are set. It stops before it changes the VM when one is missing.
 - Writes three files into `/var/opt/clickhouse/`:
   - `docker-compose.yml`: the container, its ports, network and volumes
-  - `settings.xml`: log sizes, 7 days of system logs, and 1 GiB kept free on the data disk
-  - `admin.xml`: the admin user, and the `default` user limited to the container itself
-- Restarts ClickHouse when `settings.xml` or `admin.xml` changed.
+  - `settings.yml`: log sizes, 7 days of system logs, and 1 GiB kept free on the data disk
+  - `admin.yml`: the admin user, and the `default` user limited to the container itself
+
+  To change what is in these files, edit `vars/main.yml`. Ansible writes the files out from there, with the right indentation and quotes, so you never edit YAML or XML by hand.
+- Restarts ClickHouse when `settings.yml` or `admin.yml` changed.
 - Starts the container with `docker compose up -d --wait` and waits until it is healthy. The container is recreated when the compose file changes, and starts again at boot.
 - Installs `clickhouse-driver` into its own virtualenv at `/opt/ansible-clickhouse`, for the `community.clickhouse` modules.
 - Creates the databases, roles, grants and users from `clickhouse_databases`, `clickhouse_roles` and `clickhouse_users`. A role ends up with exactly the grants that are listed.
@@ -34,7 +36,7 @@ It uses `community.clickhouse`. `requirements.yml` pins its version.
 
 `firewall/ports.yml` says who may connect, on a VM that has the firewall. A VM that never had the firewall lets anyone who can reach it reach the port. Set `clickhouse_http_bind_address` to `127.0.0.1` to keep port 8123 on the VM. `roles/docker/README.md` explains how Docker publishes ports.
 
-The admin user may log in only from the VM itself. A connection from the VM reaches the container from the subnet of its Docker network, `clickhouse_network_subnet`, so `admin.xml` allows that subnet. Connections from other machines keep their own address and are refused for admin.
+The admin user may log in only from the VM itself. A connection from the VM reaches the container from the subnet of its Docker network, `clickhouse_network_subnet`, so `admin.yml` allows that subnet. Connections from other machines keep their own address and are refused for admin.
 
 ## Variables
 

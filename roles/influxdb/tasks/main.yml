@@ -32,8 +32,8 @@
 
 # The file holds the admin password, so only root may read it.
 - name: Write the compose file
-  ansible.builtin.template:
-    src: docker-compose.yml.j2
+  ansible.builtin.copy:
+    content: "{{ influxdb_header ~ influxdb_compose | to_nice_yaml(indent=2, sort_keys=false) }}"
     dest: "{{ influxdb_dir }}/docker-compose.yml"
     owner: root
     group: root
