@@ -131,7 +131,7 @@ To open a port, add an entry to that file and open a pull request. After it is m
 ansible-playbook -i inventory/surf.yml site.yml --tags firewall --limit <hostname> --ask-vault-pass
 ```
 
-The run ends with a list of the VMs that have the firewall, the ones that were skipped, and the ports that no owner has confirmed. `roles/firewall/README.md` explains the fields, the private addresses and the way back.
+The run ends with a list of the VMs that have the firewall, the ones that were skipped, and the ports that stay closed because nobody has said who needs them. `roles/firewall/README.md` explains the fields, the private addresses and the way back.
 
 ## Secrets
 

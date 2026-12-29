@@ -24,14 +24,13 @@
   ansible.builtin.assert:
     that:
       - item.value is mapping
-      - item.value.keys() | sort == ['confirmed', 'enforce', 'ports']
+      - item.value.keys() | sort == ['enforce', 'ports']
       - item.value.enforce is boolean
-      - item.value.confirmed is boolean
       - item.value.ports is sequence
       - item.value.ports is not string
     fail_msg: >-
-      firewall/ports.yml, host {{ item.key }}: it needs exactly 'enforce' and
-      'confirmed' (true or false) and a list of 'ports'.
+      firewall/ports.yml, host {{ item.key }}: it needs exactly 'enforce'
+      (true or false) and a list of 'ports'.
     quiet: true
   loop: "{{ firewall_hosts | dict2items }}"
   loop_control:
@@ -42,13 +41,11 @@
   ansible.builtin.assert:
     that:
       - item.1 is mapping
-      - item.1.keys() | sort == ['confirmed', 'port', 'protocol', 'reason', 'service', 'sources', 'team']
+      - item.1.keys() | sort == ['port', 'protocol', 'reason', 'service', 'sources']
       - item.1.service is string
       - item.1.service is regex('^[A-Za-z0-9 ().,/_-]{1,60}\Z')
-      - item.1.team is string
       - item.1.reason is string
       - item.1.reason | trim | length > 0
-      - item.1.confirmed is boolean
       - item.1.port is integer
       - item.1.port is not boolean
       - item.1.port >= 1

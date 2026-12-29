@@ -2,9 +2,7 @@
 # Which ports are open on which SURF VM, and for whom. The firewall rules are
 # made from this file. A port that is not listed here is closed.
 #
-# Service owners: check the ports of your host. Fill in 'team' with the name of
-# a team, never of a person. Set 'confirmed: true' on each entry that is right.
-# Set 'confirmed: true' on the host when its list is complete.
+# Service owners: check the ports of your host and add the ones that are missing.
 #
 # 'enforce: true' puts the firewall on the host at the next run of site.yml.
 #
@@ -22,181 +20,134 @@ firewall_private_sources: []
 firewall_hosts:
   hpc-dashboard:
     enforce: false
-    confirmed: false
     ports:
       - service: SSH
-        team: ""
         port: 22
         protocol: tcp
         sources: [everyone]
         reason: Administration and Ansible. Login works with a listed key only.
-        confirmed: false
 
   gn-reporting-provider:
     enforce: false
-    confirmed: false
     ports:
       - service: SSH
-        team: ""
         port: 22
         protocol: tcp
         sources: [everyone]
         reason: Administration and Ansible. Login works with a listed key only.
-        confirmed: false
       - service: GN reporting provider
-        team: ""
         port: 80
         protocol: tcp
         sources: [everyone]
         reason: Serves the SCID file over HTTP
-        confirmed: false
 
   inprov:
     enforce: false
-    confirmed: false
     ports:
       - service: SSH
-        team: ""
         port: 22
         protocol: tcp
         sources: [everyone]
         reason: Administration and Ansible. Login works with a listed key only.
-        confirmed: false
       - service: Inventory provider
-        team: ""
         port: 443
         protocol: tcp
         sources: [churn-processor01, churn-processor02]
         reason: The churn processors read the inventory over HTTPS
-        confirmed: false
 
   brian-influx:
     enforce: false
-    confirmed: false
     ports:
       - service: SSH
-        team: ""
         port: 22
         protocol: tcp
         sources: [everyone]
         reason: Administration and Ansible. Login works with a listed key only.
-        confirmed: false
       - service: InfluxDB
-        team: ""
         port: 8086
         protocol: tcp
         sources: [churn-processor01, churn-processor02]
         reason: The churn processors write metrics
-        confirmed: false
 
   churn-collector:
     enforce: false
-    confirmed: false
     ports:
       - service: SSH
-        team: ""
         port: 22
         protocol: tcp
         sources: [everyone]
         reason: Administration and Ansible. Login works with a listed key only.
-        confirmed: false
 
   churn-processor01:
     enforce: false
-    confirmed: false
     ports:
       - service: SSH
-        team: ""
         port: 22
         protocol: tcp
         sources: [everyone]
         reason: Administration and Ansible. Login works with a listed key only.
-        confirmed: false
       - service: node exporter
-        team: ""
         port: 9100
         protocol: tcp
         sources: [unknown]
         reason: Prometheus reads the state of the processors
-        confirmed: false
 
   churn-processor02:
     enforce: false
-    confirmed: false
     ports:
       - service: SSH
-        team: ""
         port: 22
         protocol: tcp
         sources: [everyone]
         reason: Administration and Ansible. Login works with a listed key only.
-        confirmed: false
       - service: node exporter
-        team: ""
         port: 9100
         protocol: tcp
         sources: [unknown]
         reason: Prometheus reads the state of the processors
-        confirmed: false
 
   churn-rmq:
     enforce: false
-    confirmed: false
     ports:
       - service: SSH
-        team: ""
         port: 22
         protocol: tcp
         sources: [everyone]
         reason: Administration and Ansible. Login works with a listed key only.
-        confirmed: false
       - service: RabbitMQ
-        team: ""
         port: 5672
         protocol: tcp
         sources: [churn-processor01, churn-processor02]
         reason: The churn processors read messages
-        confirmed: false
 
   brian-clickhouse:
     enforce: false
-    confirmed: false
     ports:
       - service: SSH
-        team: ""
         port: 22
         protocol: tcp
         sources: [everyone]
         reason: Administration and Ansible. Login works with a listed key only.
-        confirmed: false
       - service: ClickHouse HTTP
-        team: ""
         port: 8123
         protocol: tcp
         sources: [churn-processor01, churn-processor02]
         reason: The churn processors write metrics
-        confirmed: false
 
   idp:
     enforce: false
-    confirmed: false
     ports:
       - service: SSH
-        team: ""
         port: 22
         protocol: tcp
         sources: [everyone]
         reason: Administration and Ansible. Login works with a listed key only.
-        confirmed: false
 
   dashboard:
     enforce: false
-    confirmed: false
     ports:
       - service: SSH
-        team: ""
         port: 22
         protocol: tcp
         sources: [everyone]
         reason: Administration and Ansible. Login works with a listed key only.
-        confirmed: false

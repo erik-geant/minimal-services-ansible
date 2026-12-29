@@ -11,7 +11,6 @@ A VM gets the firewall only when its entry in `firewall/ports.yml` says `enforce
 | Field | What it is |
 |---|---|
 | `enforce` | `true` puts the firewall on the host at the next run |
-| `confirmed` | `true` when the owner says that the list of ports is complete |
 | `ports` | The open ports, one entry per port |
 
 Each entry in `ports` needs all of these fields.
@@ -19,12 +18,10 @@ Each entry in `ports` needs all of these fields.
 | Field | What it is |
 |---|---|
 | `service` | A short name: letters, digits, spaces and `().,/_-` |
-| `team` | The team that owns the service. Never the name of a person. Leave it empty until you know it. |
 | `port` | The port on the VM that clients connect to, not the port inside a container |
 | `protocol` | `tcp` or `udp` |
 | `sources` | Who may connect |
 | `reason` | Why the port must be open |
-| `confirmed` | `true` when the owner says that this entry is right |
 
 A source is one of these.
 
@@ -34,8 +31,6 @@ A source is one of these.
 | A host name from `inventory/surf.yml` | That VM, from its `ansible_host` and its `surf_ipv6` address |
 | A name from `firewall_private_sources` | The addresses that `firewall/vault.yml` gives for that name |
 | `unknown` | Nobody. The port stays closed, and each run says so. It must stand alone. |
-
-`enforce` does not wait for the owner. A host can have the firewall while entries are still unconfirmed. Each run then prints a warning.
 
 ## Private sources
 
@@ -61,7 +56,7 @@ ansible-playbook -i inventory/surf.yml site.yml --tags firewall --limit gn-repor
 
 Add `--ask-vault-pass` when the host uses a private source, has a `vault.yml` of its own, or lists a churn processor as a source. Ansible then has to open a `vault.yml` file.
 
-The run checks the whole mapping before it changes any VM. It stops when a host or source does not exist, a field is missing or wrong, or a host has no open entry for SSH. The last lines of the run say which hosts have the firewall, which were skipped and why, and what is not confirmed.
+The run checks the whole mapping before it changes any VM. It stops when a host or source does not exist, a field is missing or wrong, or a host has no open entry for SSH. The last lines of the run say which hosts have the firewall, which were skipped and why, and which ports stay closed because nobody has said who needs them.
 
 Hosts are done one at a time. When one fails, the run stops before the next one.
 
