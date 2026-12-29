@@ -41,7 +41,7 @@ firewall_hosts:
   inprov:
     enforce: true
     ports:
-      - service: Inventory provider stub
+      - service: Inventory provider
         port: 80
         protocol: tcp
         sources:
@@ -56,7 +56,7 @@ firewall_hosts:
           - brian-clickhouse
           - idp
           - dashboard
-        reason: The SURF VMs read the inventory stub over HTTP
+        reason: The SURF VMs read the inventory provider over HTTP
 
   brian-influx:
     enforce: true

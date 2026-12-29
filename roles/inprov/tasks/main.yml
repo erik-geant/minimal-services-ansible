@@ -1,0 +1,155 @@
+---
+# Runs Redis, inventory-provider and Nginx in Docker.
+# roles/inprov/README.md has the details.
+
+- name: Check that the provider image and config are set
+  ansible.builtin.assert:
+    that:
+      - inprov_image | length > 0
+      - inprov_config is mapping
+      - inprov_config | length > 0
+    fail_msg: >-
+      Set inprov_image and inprov_config in
+      inventory/host_vars/inprov/vault.yml.
+    quiet: true
+
+- name: Check that the provider config points at the Redis container
+  ansible.builtin.assert:
+    that:
+      - inprov_config.redis is defined
+      - inprov_config.redis is mapping
+      - inprov_config.redis.hostname | default('') == 'redis'
+      - inprov_config.redis.port | default(0) | int == 6379
+    fail_msg: >-
+      Set redis.hostname to redis and redis.port to 6379 in inprov_config
+      (inventory/host_vars/inprov/vault.yml).
+    quiet: true
+
+# The old inprov_stub container holds port 80 and starts again at boot. Stop it
+# once before the new Nginx starts, then remove its folder so later runs skip
+# these tasks.
+- name: Check for the old Inventory Provider stub
+  ansible.builtin.stat:
+    path: "{{ inprov_old_stub_dir }}/docker-compose.yml"
+  register: inprov_old_stub
+
+- name: Stop the old Inventory Provider stub
+  ansible.builtin.command:
+    cmd: docker compose down
+    chdir: "{{ inprov_old_stub_dir }}"
+  when: inprov_old_stub.stat.exists
+  changed_when: true
+
+- name: Remove the old Inventory Provider stub folder
+  ansible.builtin.file:
+    path: "{{ inprov_old_stub_dir }}"
+    state: absent
+  when: inprov_old_stub.stat.exists
+
+- name: Create the Inventory Provider folder
+  ansible.builtin.file:
+    path: "{{ inprov_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# The Redis container runs as this user. If Ansible keeps the folder for root,
+# every run changes the ownership back and Redis cannot write its dump.
+- name: Create the Redis data folder
+  ansible.builtin.file:
+    path: "{{ inprov_dir }}/redis"
+    state: directory
+    owner: "{{ inprov_redis_uid }}"
+    group: "{{ inprov_redis_gid }}"
+    mode: "0700"
+
+# The folder holds config.json with secrets, so only root may read it.
+- name: Create the provider config folder
+  ansible.builtin.file:
+    path: "{{ inprov_dir }}/inventory-provider"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: Create the nginx config folder
+  ansible.builtin.file:
+    path: "{{ inprov_dir }}/nginx"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Check for a Redis dump on the VM
+  ansible.builtin.stat:
+    path: "{{ inprov_dir }}/redis/dump.rdb"
+  register: inprov_redis_dump
+
+# Redis changes dump.rdb while it runs, so the role only seeds a new VM.
+- name: Copy the initial Redis dump
+  ansible.builtin.copy:
+    src: "{{ inprov_redis_dump_file }}"
+    dest: "{{ inprov_dir }}/redis/dump.rdb"
+    owner: "{{ inprov_redis_uid }}"
+    group: "{{ inprov_redis_gid }}"
+    mode: "0600"
+  when:
+    - inprov_redis_dump_file | length > 0
+    - not inprov_redis_dump.stat.exists
+  notify: Restart Redis
+
+- name: Write the provider config
+  ansible.builtin.copy:
+    content: "{{ inprov_config | to_nice_json(indent=2) }}"
+    dest: "{{ inprov_dir }}/inventory-provider/config.json"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  diff: false
+  notify: Restart inventory-provider
+
+# The provider logs to /dev/log by default. The container has no syslog
+# socket, so it prints a traceback for every log line. This file keeps the
+# log on stdout, which Docker sends to the systemd journal.
+- name: Write the provider logging config
+  ansible.builtin.copy:
+    src: logging.json
+    dest: "{{ inprov_dir }}/inventory-provider/logging.json"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart inventory-provider
+
+- name: Write the nginx config
+  ansible.builtin.copy:
+    src: nginx-default.conf
+    dest: "{{ inprov_dir }}/nginx/default.conf"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart nginx
+
+- name: Write the compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ inprov_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+
+# A restart on a new VM does nothing, because no container exists yet.
+- name: Apply config changes now
+  ansible.builtin.meta: flush_handlers
+
+# Creates or recreates the containers when the compose file changed, and
+# waits until they are healthy. The containers start again at boot: the docker
+# role enables Docker at boot, and the compose file sets restart policy
+# unless-stopped.
+- name: Start the Inventory Provider stack
+  ansible.builtin.command:
+    cmd: docker compose up -d --wait
+    chdir: "{{ inprov_dir }}"
+  register: inprov_up
+  changed_when: inprov_up.stderr is search('Creat|Recreat|Start')

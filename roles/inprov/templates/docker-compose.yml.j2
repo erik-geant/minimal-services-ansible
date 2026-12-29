@@ -1,0 +1,86 @@
+# Managed by the inprov role (minimal-services-ansible).
+services:
+  redis:
+    image: {{ inprov_redis_image }}
+    container_name: inprov-redis
+    # The container starts again at boot: the docker role enables the Docker
+    # daemon at boot, and this policy makes Docker start containers that were
+    # running when it stopped. Only an explicit 'docker compose stop' keeps
+    # it down, also across a reboot.
+    restart: unless-stopped
+    volumes:
+      # The folder is mounted, not the file. Redis rewrites dump.rdb while it
+      # runs, and a mount of the single file would keep the old one.
+      - {{ inprov_dir }}/redis:/data
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  inventory-provider:
+    image: {{ inprov_image }}
+    container_name: inprov-inventory-provider
+    # The image is published for amd64 only.
+    platform: linux/amd64
+    restart: unless-stopped
+    environment:
+      LOGGING_CONFIG: /etc/inventory-provider/logging.json
+    volumes:
+      # The folder is mounted so config.json and logging.json changes are seen
+      # on restart. The files replace the image defaults under this path.
+      - {{ inprov_dir }}/inventory-provider:/etc/inventory-provider:ro
+    networks:
+      - frontend
+      - backend
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8000/version', headers={'Accept': 'application/json'}), timeout=3)"
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
+
+  nginx:
+    image: {{ inprov_nginx_image }}
+    container_name: inprov-nginx
+    restart: unless-stopped
+    ports:
+      # 0.0.0.0 on purpose. daemon.json binds published ports to 127.0.0.1,
+      # and Nginx must be reachable from the churn processors.
+      # roles/docker/README.md explains.
+      - "{{ inprov_bind_address }}:{{ inprov_http_port }}:80"
+    volumes:
+      - {{ inprov_dir }}/nginx:/etc/nginx/conf.d:ro
+    networks:
+      - frontend
+    depends_on:
+      inventory-provider:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - curl
+        - -sf
+        - -H
+        - "Accept: application/json"
+        - http://127.0.0.1/version
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+networks:
+  frontend:
+  # Redis is only on this network, with inventory-provider. It has no route
+  # to the internet and no published port.
+  backend:
+    internal: true
