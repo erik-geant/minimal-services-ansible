@@ -52,7 +52,7 @@ These variables are secrets. They are empty in `defaults/main.yml`. Put the real
 | `inprov_old_stub_dir` | `/var/opt/inprov-stub` | Folder of the old stub, stopped and removed once |
 | `inprov_bind_address` | `0.0.0.0` | Address Nginx is published on |
 | `inprov_http_port` | `80` | HTTP port on the VM |
-| `inprov_redis_uid` | `999` | User id of the Redis user in the image |
-| `inprov_redis_gid` | `1000` | Group id of the Redis user in the image |
+| `inprov_redis_uid` | `"999"` | User id of the Redis user in the image |
+| `inprov_redis_gid` | `"1000"` | Group id of the Redis user in the image |
 | `inprov_redis_dump_file` | `""` | Optional path on the controller to an initial `dump.rdb` |
 | `inprov_config` | `{}` | Provider config mapping |
