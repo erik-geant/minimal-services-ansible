@@ -1,0 +1,39 @@
+---
+# Creates (or resets the password of) one local admin user, so the GUI can
+# be used without a working OIDC login. The app has no bootstrap endpoint
+# for this either, so this writes directly into the local_users table it
+# already owns, same approach as the API token in import_topology.yml.
+# Local users always get the service_manager (full admin) role - see
+# auth/dependencies.py::_effective_role in the hpc-dashboard app source.
+
+- name: Hash the admin password on the control machine
+  ansible.builtin.set_fact:
+    hpc_dashboard_admin_password_hash: "{{ vault_hpc_dashboard_admin_password | password_hash('bcrypt') }}"
+  no_log: true
+
+- name: Create or update the local admin user
+  vars:
+    # Bcrypt hashes contain literal '$' characters, which bash would
+    # otherwise try to expand as positional parameters inside the double
+    # quotes below (e.g. "$2b$12$..." -> "$2" then "$12"). The mysql
+    # password is passed via MYSQL_PWD instead of -p, so it never touches
+    # bash quoting or the process list at all.
+    hpc_dashboard_admin_password_hash_escaped: "{{ hpc_dashboard_admin_password_hash | replace('$', '\\$') }}"
+  # All continuation lines are kept at the same indentation on purpose:
+  # YAML's folded scalar (">-") only turns a line break into a literal
+  # newline when it follows a *more* indented line, which would otherwise
+  # break the pipe to "docker compose exec" onto its own statement.
+  ansible.builtin.shell: >-
+    set -o pipefail &&
+    echo "INSERT INTO local_users (username, password_hash, is_active, created_at, updated_at)
+    VALUES ('{{ hpc_dashboard_admin_username }}', '{{ hpc_dashboard_admin_password_hash_escaped }}', 1, NOW(), NOW())
+    ON DUPLICATE KEY UPDATE password_hash = VALUES(password_hash), is_active = 1, updated_at = NOW();"
+    | docker compose exec -T -e MYSQL_PWD hpc-dashboard-db
+    mariadb -u {{ hpc_dashboard_mysql_user }} {{ hpc_dashboard_mysql_db }}
+  args:
+    chdir: "{{ hpc_dashboard_data_dir }}"
+    executable: /bin/bash
+  environment:
+    MYSQL_PWD: "{{ vault_hpc_dashboard_mysql_password }}"
+  changed_when: true
+  no_log: true
