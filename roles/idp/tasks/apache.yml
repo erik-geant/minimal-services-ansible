@@ -1,0 +1,134 @@
+---
+- name: Check whether the TLS key folder exists
+  ansible.builtin.stat:
+    path: "{{ idp_apache_ssl_key | dirname }}"
+  register: idp_apache_ssl_key_dir
+
+- name: Create the TLS key folder
+  ansible.builtin.file:
+    path: "{{ idp_apache_ssl_key | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  when: not idp_apache_ssl_key_dir.stat.exists
+
+- name: Check whether the Apache TLS key exists
+  ansible.builtin.stat:
+    path: "{{ idp_apache_ssl_key }}"
+  register: idp_apache_ssl_key_file
+
+- name: Check whether the Apache TLS certificate exists
+  ansible.builtin.stat:
+    path: "{{ idp_apache_ssl_cert }}"
+  register: idp_apache_ssl_cert_file
+
+- name: Check that the Apache TLS key and certificate are both present or both absent
+  ansible.builtin.assert:
+    that:
+      - idp_apache_ssl_key_file.stat.exists == idp_apache_ssl_cert_file.stat.exists
+    fail_msg: >-
+      One of {{ idp_apache_ssl_cert }} and {{ idp_apache_ssl_key }} exists without
+      the other. Replace both files or remove both so the role can generate a
+      self-signed pair.
+    quiet: true
+
+- name: Generate a self-signed TLS certificate when none is present
+  ansible.builtin.command:
+    cmd: >-
+      openssl req -x509 -newkey rsa:2048 -nodes -days 365
+      -subj "/CN={{ idp_apache_server_name }}"
+      -keyout {{ idp_apache_ssl_key }}
+      -out {{ idp_apache_ssl_cert }}
+    creates: "{{ idp_apache_ssl_cert }}"
+  when: not idp_apache_ssl_cert_file.stat.exists
+  notify: Restart apache2
+
+- name: Restrict access to the Apache TLS private key
+  ansible.builtin.file:
+    path: "{{ idp_apache_ssl_key }}"
+    state: file
+    owner: root
+    group: root
+    mode: "0600"
+  notify: Restart apache2
+
+- name: Set the Apache TLS certificate permissions
+  ansible.builtin.file:
+    path: "{{ idp_apache_ssl_cert }}"
+    state: file
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart apache2
+
+- name: Disable the Apache event MPM
+  ansible.builtin.command:
+    cmd: a2dismod mpm_event
+    removes: /etc/apache2/mods-enabled/mpm_event.load
+  notify: Restart apache2
+
+- name: Disable the Apache worker MPM
+  ansible.builtin.command:
+    cmd: a2dismod mpm_worker
+    removes: /etc/apache2/mods-enabled/mpm_worker.load
+  notify: Restart apache2
+
+- name: Enable Apache modules
+  ansible.builtin.command:
+    cmd: "a2enmod {{ item }}"
+    creates: "/etc/apache2/mods-enabled/{{ item }}.load"
+  loop:
+    - headers
+    - mpm_prefork
+    - php8.3
+    - remoteip
+    - ssl
+  notify: Restart apache2
+
+- name: Write the PHP Apache config
+  ansible.builtin.copy:
+    src: 30_php.conf
+    dest: /etc/apache2/conf-available/30_php.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart apache2
+
+- name: Enable the PHP Apache config
+  ansible.builtin.command:
+    cmd: a2enconf 30_php
+    creates: /etc/apache2/conf-enabled/30_php.conf
+  notify: Restart apache2
+
+- name: Write the IdP virtual host
+  ansible.builtin.template:
+    src: apache-idp.conf.j2
+    dest: /etc/apache2/sites-available/idp.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart apache2
+
+- name: Enable the IdP virtual host
+  ansible.builtin.command:
+    cmd: a2ensite idp
+    creates: /etc/apache2/sites-enabled/idp.conf
+  notify: Restart apache2
+
+- name: Disable the default Apache site
+  ansible.builtin.file:
+    path: /etc/apache2/sites-enabled/000-default.conf
+    state: absent
+  notify: Restart apache2
+
+- name: Check the Apache config
+  ansible.builtin.command:
+    cmd: apache2ctl configtest
+  changed_when: false
+
+- name: Start and enable Apache
+  ansible.builtin.service:
+    name: apache2
+    state: started
+    enabled: true

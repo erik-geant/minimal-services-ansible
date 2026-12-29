@@ -1,0 +1,6 @@
+---
+# Managed by the idp role (minimal-services-ansible).
+# List of combinations of usernames and SP entityIDs for which to skip MFA.
+# Usernames are case sensitive. Keep real entries out of the public repo;
+# put them in a vault file or set idp_skip_mfa in a vault.
+{{ idp_skip_mfa | to_nice_yaml(indent=2) }}

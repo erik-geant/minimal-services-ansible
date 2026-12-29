@@ -42,7 +42,8 @@ surf:
     ansible_ssh_private_key_file: '~/.ssh/surf-tmp-infra'
     ansible_become: true
 
-# Hosts that get Docker. The churn processors run without it.
+# Hosts that get Docker. The churn processors and the identity provider run
+# without it.
 docker:
   hosts:
     hpc-dashboard:
@@ -52,7 +53,6 @@ docker:
     churn-collector:
     churn-rmq:
     brian-clickhouse:
-    idp:
     dashboard:
 
 # One group per service. Hosts and connection settings come from the surf group.
@@ -72,3 +72,7 @@ clickhouse:
 gn_reporting_provider:
   hosts:
     gn-reporting-provider:
+
+idp:
+  hosts:
+    idp:

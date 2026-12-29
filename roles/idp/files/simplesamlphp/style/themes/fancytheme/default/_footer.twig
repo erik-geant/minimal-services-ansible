@@ -1,0 +1,13 @@
+{% if htmlinject.htmlContentPost is defined and htmlinject.htmlContentPost %}
+  {% for content in htmlinject.htmlContentPost %}
+    {{ content|raw }}
+  {% endfor %}
+{% endif %}
+
+<footer id="footer-geant">
+  <div class="wrap">
+    <div class="center copyrights">
+      &copy; 2007–{{ "now"|date("Y") }} <a href="https://geant.org/">GÉANT</a>
+    </div>
+  </div>
+</footer>

@@ -1,0 +1,59 @@
+---
+- name: Install OS packages
+  ansible.builtin.apt:
+    name: "{{ idp_apt_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Check whether the SimpleSAMLphp version file exists
+  ansible.builtin.stat:
+    path: "{{ idp_install_dir }}/.idp-version"
+  register: idp_simplesamlphp_version_file
+
+- name: Read the installed SimpleSAMLphp version
+  ansible.builtin.slurp:
+    src: "{{ idp_install_dir }}/.idp-version"
+  register: idp_simplesamlphp_version
+  when: idp_simplesamlphp_version_file.stat.exists
+
+- name: Install the wanted SimpleSAMLphp release
+  when: >-
+    not idp_simplesamlphp_version_file.stat.exists
+    or (idp_simplesamlphp_version.content | default('') | b64decode | trim) != idp_version
+  block:
+    - name: Download the SimpleSAMLphp release
+      ansible.builtin.get_url:
+        url: >-
+          https://github.com/simplesamlphp/simplesamlphp/releases/download/v{{ idp_version }}/simplesamlphp-{{ idp_version }}-full.tar.gz
+        dest: "/tmp/simplesamlphp-{{ idp_version }}-full.tar.gz"
+        mode: "0644"
+
+    - name: Remove the old SimpleSAMLphp install
+      ansible.builtin.file:
+        path: "{{ idp_install_dir }}"
+        state: absent
+
+    - name: Create the SimpleSAMLphp folder
+      ansible.builtin.file:
+        path: "{{ idp_install_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Extract SimpleSAMLphp
+      ansible.builtin.unarchive:
+        src: "/tmp/simplesamlphp-{{ idp_version }}-full.tar.gz"
+        dest: "{{ idp_install_dir }}"
+        remote_src: true
+        extra_opts:
+          - --strip-components=1
+
+    - name: Mark the installed SimpleSAMLphp version
+      ansible.builtin.copy:
+        dest: "{{ idp_install_dir }}/.idp-version"
+        content: "{{ idp_version }}\n"
+        owner: root
+        group: root
+        mode: "0644"

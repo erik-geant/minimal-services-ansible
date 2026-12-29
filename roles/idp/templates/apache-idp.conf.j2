@@ -1,0 +1,40 @@
+# Managed by the idp role (minimal-services-ansible).
+<VirtualHost *:443>
+    ServerName {{ idp_apache_server_name }}
+{% for alias in idp_apache_server_aliases %}
+    ServerAlias {{ alias }}
+{% endfor %}
+
+    Header always set Strict-Transport-Security "{{ idp_hsts_header }}"
+    Header always set X-Backend "{{ idp_apache_hostname }}"
+
+    SSLEngine on
+    SSLProtocol all -SSLv2 -SSLv3
+    SSLHonorCipherOrder on
+    SSLCipherSuite {{ idp_apache_ssl_cipher }}
+
+    SSLCertificateFile {{ idp_apache_ssl_cert }}
+    SSLCertificateKeyFile {{ idp_apache_ssl_key }}
+{% if idp_apache_ssl_ca | length > 0 %}
+    SSLCACertificateFile {{ idp_apache_ssl_ca }}
+{% endif %}
+
+    SetEnv SIMPLESAMLPHP_CONFIG_DIR {{ idp_config_dir }}
+
+    DocumentRoot {{ idp_install_dir }}/public
+    <Directory {{ idp_install_dir }}/public>
+        Options FollowSymLinks
+        AllowOverride None
+        Require all granted
+    </Directory>
+
+{% if idp_remote_ip_internal_proxies | length > 0 %}
+    RemoteIPHeader {{ idp_remote_ip_header }}
+{% for proxy in idp_remote_ip_internal_proxies %}
+    RemoteIPInternalProxy {{ proxy }}
+{% endfor %}
+{% endif %}
+
+    ErrorLog ${APACHE_LOG_DIR}/idp-error.log
+    CustomLog ${APACHE_LOG_DIR}/idp-access.log combined
+</VirtualHost>

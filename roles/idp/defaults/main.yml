@@ -1,0 +1,145 @@
+---
+# SimpleSAMLphp installation.
+idp_version: "2.3.5"
+idp_install_dir: /usr/share/simplesamlphp
+idp_config_dir: /etc/simplesamlphp
+idp_log_dir: /var/log/simplesamlphp
+idp_cache_dir: /var/cache/simplesamlphp
+
+# Packages needed by Apache, PHP 8.3 and SimpleSAMLphp.
+idp_apt_packages:
+  - apache2
+  - composer
+  - ldap-utils
+  - libapache2-mod-php8.3
+  - logrotate
+  - openssl
+  - php8.3-cli
+  - php8.3-common
+  - php8.3-curl
+  - php8.3-intl
+  - php8.3-ldap
+  - php8.3-mbstring
+  - php8.3-sqlite3
+  - php8.3-xml
+  - php8.3-yaml
+  - rsyslog
+  - sudo
+  - unzip
+
+# Apache virtual host. Set idp_apache_server_name to the public hostname of
+# the IdP. The role generates a self-signed certificate when the certificate
+# and key files are both missing.
+idp_apache_server_name: "{{ ansible_fqdn }}"
+idp_apache_server_aliases: []
+idp_apache_hostname: "{{ ansible_hostname }}"
+idp_hsts_header: "max-age=63072000; includeSubdomains; preload"
+idp_apache_ssl_cert: /etc/ssl/certs/idp.crt
+idp_apache_ssl_key: /etc/ssl/private/idp.key
+# Optional extra CA or chain file for the Apache virtual host.
+idp_apache_ssl_ca: ""
+idp_apache_ssl_cipher: >-
+  {{
+    [
+      'ECDHE-RSA-AES128-GCM-SHA256',
+      'ECDHE-ECDSA-AES128-GCM-SHA256',
+      'ECDHE-RSA-AES256-GCM-SHA384',
+      'ECDHE-ECDSA-AES256-GCM-SHA384',
+      'DHE-RSA-AES128-GCM-SHA256',
+      'DHE-DSS-AES128-GCM-SHA256',
+      'kEDH+AESGCM',
+      'ECDHE-RSA-AES128-SHA256',
+      'ECDHE-ECDSA-AES128-SHA256',
+      'ECDHE-RSA-AES128-SHA',
+      'ECDHE-ECDSA-AES128-SHA',
+      'ECDHE-RSA-AES256-SHA384',
+      'ECDHE-ECDSA-AES256-SHA384',
+      'ECDHE-RSA-AES256-SHA',
+      'ECDHE-ECDSA-AES256-SHA',
+      'DHE-RSA-AES128-SHA256',
+      'DHE-RSA-AES128-SHA',
+      'DHE-DSS-AES128-SHA256',
+      'DHE-RSA-AES256-SHA256',
+      'DHE-DSS-AES256-SHA',
+      'DHE-RSA-AES256-SHA',
+      'AES128-GCM-SHA256',
+      'AES256-GCM-SHA384',
+      'AES128-SHA256',
+      'AES256-SHA256',
+      'AES128-SHA',
+      'AES256-SHA',
+      'AES',
+      'CAMELLIA',
+      'DES-CBC3-SHA',
+      '!aNULL',
+      '!eNULL',
+      '!EXPORT',
+      '!DES',
+      '!RC4',
+      '!MD5',
+      '!PSK',
+      '!aECDH',
+      '!EDH-DSS-DES-CBC3-SHA',
+      '!EDH-RSA-DES-CBC3-SHA',
+      '!KRB5-DES-CBC3-SHA',
+    ] | join(':')
+  }}
+
+# Apache mod_remoteip trusts these proxy addresses. Keep the list empty until
+# the proxy network is set.
+idp_remote_ip_header: X-Forwarded-For
+idp_remote_ip_internal_proxies: []
+
+# SimpleSAMLphp settings.
+idp_debug: false
+idp_show_errors: false
+idp_debug_validate_xml: false
+idp_logging_level: 'SimpleSAML\Logger::NOTICE'
+idp_logging_handler: syslog
+idp_logging_format: '%date{%Y-%m-%d %H:%M:%S} %process %level %stat[%trackid] %msg'
+idp_timezone: Europe/London
+idp_technical_contact_name: AAI Admins
+idp_technical_contact_email: aai@geant.org
+idp_trusted_url_domains: []
+idp_auth_source: geant-ad
+# Optional LDAP DN for the eduVPN admin group. Leave empty here and set it in
+# inventory/host_vars/idp/vault.yml to release the eduVPN admin entitlement.
+idp_eduvpn_admin_group_dn: ""
+
+# LDAP authentication source. Set these in inventory/host_vars/idp/vault.yml,
+# together with idp_ldap_search_password. The LDAP host, base and search user
+# identify internal infrastructure, so keep them out of the public repo as
+# well.
+idp_ldap_host: ""
+idp_ldap_encryption: ssl
+idp_ldap_timeout: 30
+idp_ldap_search_base: ""
+idp_ldap_search_attribute: samAccountName
+idp_ldap_search_user: ""
+idp_ldap_ca_cert_path: /etc/ssl/certs/dante-root-ca.crt
+
+# phpsession keeps sessions on the host. Set to redis and fill in idp_redis_host
+# to use an external Redis store.
+idp_session_store: phpsession
+idp_redis_host: ""
+idp_redis_port: 6379
+
+# SimpleSAMLphp modules and Composer dependency.
+idp_stepupsfo_version: "2.0.0"
+idp_cirrusgeneral_version: "3.0.0-alpha.3"
+idp_predis_version: "2.4.1"
+
+# Usernames and SP entity IDs that skip MFA. Each entry has 'sps' and
+# 'usernames' lists. Keep real entries out of the public repo; put them in
+# inventory/host_vars/idp/vault.yml.
+idp_skip_mfa: []
+
+# Group allowed to use sudo without a password.
+idp_sudo_group: ssh-idp
+
+# Secrets. Leave them empty here. The real values go into
+# inventory/host_vars/idp/vault.yml, encrypted with ansible-vault.
+idp_admin_password: ""
+idp_secret_salt: ""
+idp_ldap_search_password: ""
+idp_saml_private_key: ""
