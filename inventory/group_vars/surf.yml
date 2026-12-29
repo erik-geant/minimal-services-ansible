@@ -19,3 +19,5 @@ surf_authorized_keys:
     key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDesu16mDQlSXKZfKMZiH6uWqdbHkYvwn2JPNlrIkLti"
   - description: "neda.moeini@geant.org - SURF tmp-infra access"
     key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIH9jZJwLS2ojUEryN1gIHJFu2ecycLaCZS/GYa4inSEQ"
+  - description: "adeel.ahmad@geant.org - SURF tmp-infra access"
+    key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBnodig83SgR3s2Wv3IWosIIJoFInj7Id9nPBTzwiOTT"

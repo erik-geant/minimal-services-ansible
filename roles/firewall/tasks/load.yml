@@ -95,7 +95,7 @@
         connect_timeout: 5
         delay: "{{ firewall_rollback_seconds }}"
         sleep: 2
-        timeout: "{{ firewall_rollback_seconds + 60 }}"
+        timeout: "{{ firewall_rollback_seconds | int + 60 }}"
 
     - name: Stop because the new rules did not work
       ansible.builtin.fail:

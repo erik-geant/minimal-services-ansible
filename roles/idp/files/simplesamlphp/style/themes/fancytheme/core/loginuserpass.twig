@@ -1,0 +1,52 @@
+{% extends "base.twig" %}
+
+{% set pagetitle = 'Enter your username and password'|trans %}
+{% set column_class = 'col-md-6 col-centered' %}
+
+{% block content %}
+    {% if errorcode -%}
+    <div class="pure-g">
+        <div class="pure-u-1">
+            <div class="alert alert-danger">
+
+                {% set errtitles = errorcodes['title'] %}
+                {% set errtitle = errtitles[errorcode] %}
+
+                <h3>{{ errtitle|trans(errorparams) }}</h3>
+
+                {% set errdescs = errorcodes['descr'] %}
+                {% set errdesc = errdescs[errorcode] %}
+
+                <p>{{ errdesc|trans(errorparams) }}</p>
+
+            </div>
+        </div>
+    </div>
+    {%- endif %}
+
+                <div class="alert alert-info login-info">{{ "A service has requested you to authenticate yourself. Please enter your username and password in the form below."|trans }}</div>
+                <form action="{{ formURL }}" method="post" name="f">
+                    <div class="form-group form-group-lg">
+                        <label for="username">{{ "Username"|trans }}</label>
+                        {% if forceUsername %}
+                            <strong style="font-size: medium">{{ username }}</strong>
+                        {% else %}
+                            <input type="text" id="username" tabindex="1" name="username" class="form-control"
+                                placeholder="{{ "Username"|trans }}" value="{{ username }}"
+                                {{ 'autofocus' }}>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-group form-group-lg">
+                        <label for="password">{{ "Password"|trans }}</label>
+                        <input id="password" type="password" tabindex="2" name="password" class="form-control"
+                            placeholder="{{ "Password"|trans }}"
+                            {{ 'autofocus' }}>
+                    </div>
+
+                    <input type="submit" tabindex="5" id="submit" class="btn btn-lg"
+                        value="{{ "Login"|trans }}">
+
+                </form>
+
+{% endblock %}

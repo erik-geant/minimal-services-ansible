@@ -24,6 +24,7 @@ Each service gets one role. A role brings its service up on a new VM from nothin
 | `roles/churn_collector/` | Churn collectors (partial restoration) |
 | `roles/influxdb/` | InfluxDB 1.x, in Docker |
 | `roles/clickhouse/` | ClickHouse, in Docker |
+| `roles/idp/` | SimpleSAMLphp identity provider on Apache |
 | `roles/<service>/` | One role per service |
 | `requirements.txt` | The Ansible tools and their versions |
 | `requirements.yml` | The Galaxy collections that the roles need, and their versions |
@@ -180,7 +181,7 @@ If the role needs a secret, read the section about secrets.
 
 ## Firewall
 
-`firewall/ports.yml` lists the open ports of every VM and who may connect to them. A VM with `enforce: true` in that file drops everything else, on IPv4 and IPv6. With `enforce: false`, a run does not touch the firewall of the VM. A VM that already has it keeps it until you remove it. `roles/firewall/README.md` has the command.
+`firewall/ports.yml` lists the open ports of every VM and who may connect to them. SSH is not in the list, because it is always open. A VM with `enforce: true` in that file drops everything else, on IPv4 and IPv6. With `enforce: false`, a run does not touch the firewall of the VM. A VM that already has it keeps it until you remove it. `roles/firewall/README.md` has the command.
 
 To open a port, add an entry to that file and open a pull request. After it is merged, someone with access runs the firewall part for that VM:
 

@@ -1,0 +1,86 @@
+{% set themepath = baseurlpath ~ 'module.php/geant/resources/fancytheme' %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow" />
+  <meta http-equiv="X-Frame-Options" content="SAMEORIGIN" />
+
+  <title>GÉANT Staff IdP</title>
+
+  <link rel="stylesheet" href="/{{ themepath }}/bootstrap.min.css">
+  <link rel="stylesheet" href="/{{ themepath }}/amsterdam.css">
+  <link rel="icon" href="/{{ themepath }}/icons/favicon.ico" type="image/icon">
+  <link rel="stylesheet" href="/{{ themepath }}/stylesheet.css">
+
+  {# Favicon meta links #}
+  {% for size in [
+    '57x57', '60x60', '72x72', '76x76', '114x114', '120x120',
+    '144x144', '152x152', '180x180'] %}
+    <link rel="apple-touch-icon" sizes="{{ size }}" href="/{{ themepath }}/favicons/apple-touch-icon-{{ size }}.png">
+  {% endfor %}
+  <link rel="icon" type="image/png" sizes="32x32" href="/{{ themepath }}/favicons/favicon-32x32.png">
+
+  <link rel="icon" type="image/png" sizes="96x96" href="/{{ themepath }}/favicons/favicon-96x96.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/{{ themepath }}/favicons/favicon-16x16.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/{{ themepath }}/favicons/android-chrome-192x192.png">
+  <link rel="manifest" href="/{{ themepath }}/favicons/manifest.json">
+  <link rel="mask-icon" href="/{{ themepath }}/favicons/safari-pinned-tab.svg" color="#5bbad5">
+
+  <meta name="msapplication-TileColor" content="#da532c">
+  <meta name="msapplication-TileImage" content="/{{ themepath }}/favicons/mstile-144x144.png">
+  <meta name="theme-color" content="#ffffff">
+
+  <script src="/{{ themepath }}/script.js"></script>
+
+  {% if jquery is defined %}
+    {% if jquery.version == '1.5' %}
+      {% if jquery.core %}<script src="/{{ themepath }}/jquery.js"></script>{% endif %}
+      {% if jquery.ui %}<script src="/{{ themepath }}/jquery-ui.js"></script>{% endif %}
+      {% if jquery.css %}<link rel="stylesheet" href="/{{ themepath }}/uitheme/jquery-ui-themeroller.css" media="screen" />{% endif %}
+    {% elseif jquery.version == '1.6' %}
+      {% if jquery.core %}<script src="/{{ themepath }}/jquery-16.js"></script>{% endif %}
+      {% if jquery.ui %}<script src="/{{ themepath }}/jquery-ui-16.js"></script>{% endif %}
+      {% if jquery.css %}<link rel="stylesheet" href="/{{ themepath }}/uitheme16/ui.all.css" media="screen" />{% endif %}
+    {% endif %}
+  {% endif %}
+
+  {% if head is defined %}
+    <!-- head -->{{ head|raw }}<!-- /head -->
+  {% endif %}
+
+  {{ include('_head.twig', ignore_missing = true) }}
+  {% block preload %}{% endblock %}
+</head>
+  <body id="{{ templateId }}">
+    <div id="layout">
+    {% block header %}{% include "_header.twig" %}{% endblock %}
+      <main>
+
+        <div class="container">
+            <div class="row">
+                <div class="{{ column_class|default('col-md-12 col-centered') }}">
+
+      <div id="content">
+        <div class="wrap">
+          {% block contentwrapper %}{% block content %}{% endblock %}{% endblock contentwrapper %}
+        </div>
+      </div>{# content #}
+
+                </div><!-- #column -->
+            </div><!-- #row -->
+        </div><!-- #container -->
+
+
+      <div id="push"></div>
+      </main>
+    </div>{# layout #}
+    <div id="foot">
+      {% block footer %}{% include "_footer.twig" %}{% endblock %}
+    </div>
+    <script src="{{ asset('js/bundle.js') }}"></script>
+    {% block postload %}{% endblock %}
+  </body>
+</html>

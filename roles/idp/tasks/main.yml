@@ -1,0 +1,33 @@
+---
+# SimpleSAMLphp identity provider on Apache with PHP 8.3.
+# roles/idp/README.md has the details.
+
+- name: Check that required settings and secrets are set
+  ansible.builtin.assert:
+    that:
+      - idp_ldap_host | length > 0
+      - idp_ldap_search_base | length > 0
+      - idp_ldap_search_user | length > 0
+      - idp_ldap_search_password | length > 0
+      - idp_admin_password | length > 0
+      - idp_secret_salt | length > 0
+      - idp_saml_private_key | length > 0
+      - idp_ldap_encryption in ['ssl', 'tls', 'none']
+      - idp_session_store in ['phpsession', 'redis']
+      - idp_session_store != 'redis' or idp_redis_host | length > 0
+    fail_msg: >-
+      Set the LDAP settings and the secrets listed in roles/idp/README.md.
+      They go in inventory/host_vars/idp/vault.yml.
+    quiet: true
+
+- name: Install Apache, PHP and SimpleSAMLphp
+  ansible.builtin.import_tasks: install.yml
+
+- name: Write system configuration
+  ansible.builtin.import_tasks: config.yml
+
+- name: Configure SimpleSAMLphp
+  ansible.builtin.import_tasks: simplesamlphp.yml
+
+- name: Configure Apache
+  ansible.builtin.import_tasks: apache.yml

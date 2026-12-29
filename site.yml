@@ -80,6 +80,12 @@
   roles:
     - churn_collector
 
+- name: Identity provider
+  hosts: idp
+  become: true
+  roles:
+    - idp
+
 # Add one play per service here. Copy this shape:
 #
 # - name: Inventory provider

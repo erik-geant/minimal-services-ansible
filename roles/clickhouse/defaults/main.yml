@@ -1,6 +1,6 @@
 ---
-# ClickHouse server in a Docker container. One node, without Keeper or
-# replication.
+# ClickHouse server in a Docker container. One node, set up as a cluster of
+# one with its own Keeper, so that Replicated tables work.
 
 clickhouse_image: clickhouse/clickhouse-server:26.3
 # Folder on the VM that holds the compose file and the config files.
@@ -18,6 +18,10 @@ clickhouse_tcp_port: 9000
 # reach ClickHouse from this subnet.
 clickhouse_network_subnet: 172.30.0.0/24
 
+# Name of the one-node cluster. The clickhouse-management-tools migrations
+# run ON CLUSTER with this name.
+clickhouse_cluster_name: swd-clickhouse
+
 # Admin user with access management; the role logs in as it. It may log in
 # only from the VM itself.
 clickhouse_admin_user: admin
@@ -26,6 +30,16 @@ clickhouse_admin_password: ""
 
 # Python venv with clickhouse-driver for community.clickhouse modules.
 clickhouse_ansible_venv: /opt/ansible-clickhouse
+
+# Tables: the role runs the schema migrations of clickhouse-management-tools.
+# Set the release to install, or leave it empty to skip the migrations.
+clickhouse_migrations_version: ""
+# Database that holds the tables and the migration state.
+clickhouse_migrations_database: brian
+clickhouse_migrations_venv: /opt/clickhouse-management-tools
+# Package index that has geant-clickhouse-management-tools. It is an internal
+# URL, so set it in inventory/host_vars/<host>/vault.yml.
+clickhouse_pypi_index: ""
 
 # Objects, in community.clickhouse module format.
 clickhouse_databases: []

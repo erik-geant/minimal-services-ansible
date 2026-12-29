@@ -1,0 +1,90 @@
+<?php
+
+$metadata['https://engine.surfconext.nl/authentication/sp/metadata'] = array (
+  'consent.disable' => true,
+  'AssertionConsumerService' =>
+  array (
+    0 =>
+    array (
+      'Binding' => 'urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST',
+      'Location' => 'https://engine.surfconext.nl/authentication/sp/consume-assertion',
+      'index' => 0,
+    ),
+  ),
+
+  'authproc' => array(
+
+    // Add attributes
+    10 => array(
+      'class' => 'core:AttributeAdd',
+      'schacHomeOrganization' => 'geant.org',
+      'eduPersonAffiliation' => array(
+        'staff',
+        'member',
+      ),
+      'eduPersonEntitlement' => array(
+          // Legacy from the Digicert days
+          'urn:mace:terena.org:tcs:personal-user',
+
+          // https://servicedesk.surf.nl/wiki/spaces/WIKI/pages/162431130/Inloggen+en+attributen
+          'urn:mace:terena.org:tcs:smime-sv-autoissue'
+      ),
+
+    ),
+
+    # https://wiki.surfnet.nl/display/surfconextdev/Toevoegen+eduPersonScopedAffiliation
+    50 => [
+        'class' => 'core:ScopeAttribute',
+        'scopeAttribute' => 'eduPersonPrincipalName',
+        'sourceAttribute' => 'eduPersonAffiliation',
+        'targetAttribute' => 'eduPersonScopedAffiliation',
+    ],
+
+{% if idp_eduvpn_admin_group_dn | length > 0 %}
+    # Needed for eduVPN
+    # TODO: move tcs:personal-user here, based on AD group - but there is no memberOf for all staf....
+    79 => array(
+      'class' => 'core:AttributeValueMap',
+      'sourceattribute' => 'memberOf',
+      'targetattribute' => 'eduPersonEntitlement',
+      '%keep',
+      'values' => array(
+        'urn:mace:surfnet.nl:surfconext.nl:surfnet.nl:eduvpn:admin' => array(
+          '{{ idp_eduvpn_admin_group_dn | replace("\\", "\\\\") | replace("'", "\\'") }}',
+        ),
+      ),
+    ),
+{% endif %}
+
+    80 => array(
+        'class' => 'core:AttributeCopy',
+        'displayName' => 'cn',
+    ),
+
+    // Limit what attributes are released to SURFconext
+    88 => array(
+        'class' => 'core:AttributeLimit',
+        'schacHomeOrganization',
+        'displayName',
+        'mail',
+        'givenName',
+        'sn',
+        'cn',
+        'o',
+        'uid',
+        'eduPersonPrincipalName',
+        'eduPersonAffiliation',
+        'eduPersonScopedAffiliation',
+        'eduPersonEntitlement',
+    ),
+
+    // Format names to URN style.
+    90 => array(
+        'class' => 'core:AttributeMap',
+        'name2urn',
+    ),
+),
+
+
+
+);

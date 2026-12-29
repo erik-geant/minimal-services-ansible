@@ -5,7 +5,7 @@ Runs InfluxDB OSS 1.x in a Docker container on the hosts in the `influxdb` group
 ## What it does
 
 - Checks that the admin password and a password for every user are set. It stops before it changes the VM when one is missing.
-- Writes `/var/opt/influxdb/docker-compose.yml`. Only root can read it, because it holds the admin password.
+- Writes `/var/opt/influxdb/docker-compose.yml`. Only root can read it, because it holds the admin password. To change what is in it, edit `vars/main.yml`. Ansible writes the file out from there, with the right indentation and quotes.
 - Starts the container with `docker compose up -d --wait` and waits until it is healthy. The container is recreated when the compose file changes, and starts again at boot.
 - On the first start, the image creates the admin user and turns on authentication.
 - Creates the databases, retention policies and users with grants from `influxdb_databases` and `influxdb_users`.

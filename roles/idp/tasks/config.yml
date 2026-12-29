@@ -1,0 +1,126 @@
+---
+- name: Create the log folder
+  ansible.builtin.file:
+    path: "{{ idp_log_dir }}"
+    state: directory
+    owner: www-data
+    group: www-data
+    mode: "0755"
+
+- name: Create the SimpleSAMLphp cache folder
+  ansible.builtin.file:
+    path: "{{ idp_cache_dir }}"
+    state: directory
+    owner: www-data
+    group: www-data
+    mode: "0755"
+
+- name: Create the SimpleSAMLphp mail log folder
+  ansible.builtin.file:
+    path: "{{ idp_install_dir }}/log"
+    state: directory
+    owner: www-data
+    group: www-data
+    mode: "0755"
+
+- name: Create the SimpleSAMLphp data folder
+  ansible.builtin.file:
+    path: "{{ idp_install_dir }}/data"
+    state: directory
+    owner: www-data
+    group: www-data
+    mode: "0755"
+
+- name: Allow PHP to write its mail log
+  ansible.builtin.copy:
+    dest: /etc/php/8.3/mods-available/mail.ini
+    content: |
+      mail.log = {{ idp_install_dir }}/log/mail.log
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart apache2
+
+- name: Load the PHP mail log setting in Apache
+  ansible.builtin.file:
+    src: /etc/php/8.3/mods-available/mail.ini
+    dest: /etc/php/8.3/apache2/conf.d/99-idp-mail.ini
+    state: link
+  notify: Restart apache2
+
+- name: Set the PHP timezone
+  ansible.builtin.copy:
+    dest: /etc/php/8.3/mods-available/timezone.ini
+    content: |
+      date.timezone = "{{ idp_timezone }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart apache2
+
+- name: Load the PHP timezone setting in Apache
+  ansible.builtin.file:
+    src: /etc/php/8.3/mods-available/timezone.ini
+    dest: /etc/php/8.3/apache2/conf.d/99-idp-timezone.ini
+    state: link
+  notify: Restart apache2
+
+- name: Send SimpleSAMLphp syslog messages to their own file
+  ansible.builtin.copy:
+    dest: /etc/rsyslog.d/simplesamlphp.conf
+    content: |
+      $FileCreateMode 0644
+      local5.*    {{ idp_log_dir }}/simplesamlphp.log
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart rsyslog
+
+- name: Keep rsyslog running
+  ansible.builtin.service:
+    name: rsyslog
+    state: started
+    enabled: true
+
+- name: Rotate SimpleSAMLphp logs
+  ansible.builtin.copy:
+    dest: /etc/logrotate.d/simplesamlphp
+    content: |
+      {{ idp_log_dir }}/*.log {
+          missingok
+          notifempty
+          size 100M
+          sharedscripts
+          postrotate
+              /bin/systemctl reload apache2.service > /dev/null 2>&1 || true
+          endscript
+      }
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Write the LDAP client settings
+  ansible.builtin.template:
+    src: ldap.conf.j2
+    dest: /etc/ldap/ldap.conf
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Install the DANTE root CA certificate
+  ansible.builtin.copy:
+    src: dante-root-ca.crt
+    dest: "{{ idp_ldap_ca_cert_path }}"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Allow the idp sudo group to use sudo
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/idp
+    content: |
+      %{{ idp_sudo_group }} ALL=(ALL) NOPASSWD: ALL
+    owner: root
+    group: root
+    mode: "0440"
+    validate: /usr/sbin/visudo -cf %s
