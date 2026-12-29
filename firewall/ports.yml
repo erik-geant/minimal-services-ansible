@@ -126,7 +126,7 @@ firewall_hosts:
         reason: The churn processors read messages
 
   brian-clickhouse:
-    enforce: false
+    enforce: true
     ports:
       - service: SSH
         port: 22
