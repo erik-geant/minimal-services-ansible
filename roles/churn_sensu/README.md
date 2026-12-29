@@ -20,10 +20,12 @@ stack.
   Do this only until real certificates are available; `insecure-skip-tls-verify: true`
   accepts any certificate presented by whatever is listening on the agent
   port.
-- No firewall. `churn_sensu_agent_bind_address` defaults to `0.0.0.0`
-  because collector hosts must reach it; the dashboard and API default to
-  `127.0.0.1` because only an operator needs them, reached over SSH port
-  forwarding. Firewalling these properly is tracked as follow-up work.
+- No firewall needed for the agent port. `churn_sensu_agent_bind_address`
+  and the dashboard/API default to `127.0.0.1` because every current caller
+  (the co-located NETCONF agent, and an operator over SSH port forwarding)
+  is on the same host. If churn_sensu ever moves to its own VM, switch the
+  agent bind address to `0.0.0.0`, add the new host's entry to
+  `firewall/ports.yml`, and update the NETCONF agent's `backend-url`.
 - No namespace or check setup. This role only starts the backend process.
 
 ## Settings and secrets
