@@ -1,0 +1,10 @@
+---
+# A tiny HTTP service: stock nginx in Docker that serves one JSON file.
+
+gn_reporting_provider_image: nginx:1.28.3
+# Folder on the VM that holds the compose file, the nginx config and the JSON.
+gn_reporting_provider_dir: /var/opt/gn-reporting-provider
+
+# The provider must be reachable from other machines, so the port is published
+# on all addresses. roles/docker/README.md explains what that means.
+gn_reporting_provider_http_port: 80

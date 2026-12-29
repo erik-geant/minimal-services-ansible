@@ -1,0 +1,59 @@
+---
+# Serves scid-current.json at /scid/current with a stock nginx container.
+# roles/gn_reporting_provider/README.md has the details.
+
+- name: Create the provider folder
+  ansible.builtin.file:
+    path: "{{ gn_reporting_provider_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Write the compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ gn_reporting_provider_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Write the nginx config
+  ansible.builtin.copy:
+    src: nginx-default.conf
+    dest: "{{ gn_reporting_provider_dir }}/nginx-default.conf"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart gn-reporting-provider
+
+- name: Create the folder for the served files
+  ansible.builtin.file:
+    path: "{{ gn_reporting_provider_dir }}/www"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Copy the SCID file
+  ansible.builtin.copy:
+    src: scid-current.json
+    dest: "{{ gn_reporting_provider_dir }}/www/scid-current.json"
+    owner: root
+    group: root
+    mode: "0644"
+
+# A restart on a new VM does nothing, because no container exists yet.
+- name: Apply config changes now
+  ansible.builtin.meta: flush_handlers
+
+# Creates or recreates the container when the compose file changed, and
+# waits until it is healthy. The container starts again at boot: the docker
+# role enables Docker at boot, and the compose file sets restart policy
+# unless-stopped.
+- name: Start the provider
+  ansible.builtin.command:
+    cmd: docker compose up -d --wait
+    chdir: "{{ gn_reporting_provider_dir }}"
+  register: gn_reporting_provider_up
+  changed_when: gn_reporting_provider_up.stderr is search('Creat|Recreat|Start')

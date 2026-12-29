@@ -1,0 +1,27 @@
+# Managed by the gn_reporting_provider role (minimal-services-ansible).
+services:
+  gn-reporting-provider:
+    image: {{ gn_reporting_provider_image }}
+    container_name: gn-reporting-provider
+    # The container starts again at boot: the docker role enables the Docker
+    # daemon at boot, and this policy makes Docker start containers that were
+    # running when it stopped. Only an explicit 'docker compose stop' keeps
+    # it down, also across a reboot.
+    restart: unless-stopped
+    ports:
+      # 0.0.0.0 on purpose. daemon.json binds published ports to 127.0.0.1,
+      # and this provider must be reachable from other machines.
+      # roles/docker/README.md explains.
+      - "0.0.0.0:{{ gn_reporting_provider_http_port }}:80"
+    volumes:
+      - {{ gn_reporting_provider_dir }}/nginx-default.conf:/etc/nginx/conf.d/default.conf:ro
+      # The folder is mounted, not the file. 'copy' replaces the file with a
+      # new inode, and a mount of the single file would keep serving the old
+      # one. A new scid-current.json is picked up without a restart.
+      - {{ gn_reporting_provider_dir }}/www:/srv/www:ro
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost/scid/current"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s

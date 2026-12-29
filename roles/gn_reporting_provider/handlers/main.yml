@@ -1,0 +1,6 @@
+---
+- name: Restart gn-reporting-provider
+  ansible.builtin.command:
+    cmd: docker compose restart
+    chdir: "{{ gn_reporting_provider_dir }}"
+  changed_when: true
