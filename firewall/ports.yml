@@ -84,7 +84,7 @@ firewall_hosts:
         reason: Administration and Ansible. Login works with a listed key only.
 
   churn-processor01:
-    enforce: false
+    enforce: true
     ports:
       - service: SSH
         port: 22
