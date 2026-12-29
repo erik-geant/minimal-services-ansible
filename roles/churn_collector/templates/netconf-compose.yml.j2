@@ -1,0 +1,17 @@
+# Managed by the churn_collector role.
+services:
+  netconf_agent:
+    image: {{ churn_collector_netconf_image | to_json }}
+    container_name: netconf-agent
+    user: "0:0"
+    restart: always
+    labels:
+      churn.config-checksum: {{ ([churn_collector_netconf_agent_rendered.checksum | default('check-mode')] + (churn_collector_netconf_checks_rendered.results | map(attribute='checksum', default='check-mode') | list) + (churn_collector_netconf_secrets_rendered.results | map(attribute='checksum', default='check-mode') | list) + [churn_collector_netconf_ca_rendered.checksum | default('check-mode')]) | to_json | hash('sha256') | to_json }}
+    volumes:
+      - {{ (churn_collector_dir ~ '/netconf/sensu/agent.yml:/etc/sensu/agent.yml:ro') | to_json }}
+{% if not (churn_collector_netconf_insecure | default(true) | bool) %}
+      - {{ (churn_collector_dir ~ '/netconf/sensu/ssl/ca.pem:/etc/sensu/ssl/ca.pem:ro') | to_json }}
+{% endif %}
+      - {{ (churn_collector_dir ~ '/netconf/churn:/etc/churn:ro') | to_json }}
+    tmpfs:
+      - /tmp:size=2g

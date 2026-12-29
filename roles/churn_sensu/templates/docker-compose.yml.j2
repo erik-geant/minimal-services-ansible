@@ -1,0 +1,19 @@
+---
+services:
+  sensu_backend:
+    image: {{ churn_sensu_image | to_json }}
+    container_name: churn-sensu-backend
+    restart: always
+    environment:
+      SENSU_BACKEND_CLUSTER_ADMIN_USERNAME: {{ churn_sensu_admin_username | to_json }}
+      SENSU_BACKEND_CLUSTER_ADMIN_PASSWORD: {{ churn_sensu_admin_password | to_json }}
+      SENSU_BACKEND_LOG_LEVEL: info
+      SENSU_BACKEND_DISABLE_PLATFORM_METRICS: "true"
+    ports:
+      - {{ (churn_sensu_dashboard_bind_address ~ ':' ~ churn_sensu_dashboard_port ~ ':3000') | to_json }}
+      - {{ (churn_sensu_api_bind_address ~ ':' ~ churn_sensu_api_port ~ ':8080') | to_json }}
+      - {{ (churn_sensu_agent_bind_address ~ ':' ~ churn_sensu_agent_port ~ ':8081') | to_json }}
+    volumes:
+      - churn-sensu-data:/var/lib/sensu/sensu-backend
+volumes:
+  churn-sensu-data: {}

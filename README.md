@@ -19,6 +19,9 @@ Each service gets one role. A role brings its service up on a new VM from nothin
 | `roles/docker/` | Installs Docker |
 | `roles/authorized_keys/` | Checks the key list and writes `authorized_keys` for `geant` |
 | `roles/churn_processor/` | The churn processors |
+| `roles/churn_rabbitmq/` | Single-node RabbitMQ for churn |
+| `roles/churn_sensu/` | Single-node Sensu backend for churn (no TLS, no clustering) |
+| `roles/churn_collector/` | Churn collectors (partial restoration) |
 | `roles/influxdb/` | InfluxDB 1.x, in Docker |
 | `roles/clickhouse/` | ClickHouse, in Docker |
 | `roles/idp/` | SimpleSAMLphp identity provider on Apache |
@@ -56,6 +59,60 @@ ansible-playbook -i inventory/surf.yml site.yml --limit inprov
 A second run right after the first must report `changed=0`.
 
 `--check --diff` shows what a run would change, without changing it. It only works on a VM that has had one real run. On a new VM it stops at the first service, because check mode does not really install the package.
+
+## Churn recovery
+
+The inventory selects one processor, `churn-processor01`, plus one RabbitMQ
+and one InfluxDB host. Removing a host from a group does not stop any
+previously running services on that host.
+
+Before deploying, supply the encrypted secrets described in the role READMEs.
+The RabbitMQ application password must match the processor and collector
+credentials. The processor's InfluxDB passwords must match the database users.
+The old collector also needs recovered feed settings and external upstreams;
+starting the broker and database alone does not restore data collection.
+The collector role does not yet support all legacy feeds; see its README.
+Sensu runs as a single node with no TLS or clustering in
+`roles/churn_sensu`, co-located on the collector host; see its README for
+what that does not cover. NETCONF and the related TNMS and BRIAN checks
+still need device credentials, inventory, checks and the Churn agent image
+before they can be enabled; see `roles/churn_collector/NETCONF.md`.
+The recovered `churn_manager` repository describes the old clustered,
+TLS-secured Sensu backend; this repository's `roles/churn_sensu` is a
+simplified stand-in, not a port of it. This repository provides RabbitMQ in
+`roles/churn_rabbitmq`, shared by both the processor and collector roles.
+
+The Vault files to create or edit are:
+
+| File | Values needed |
+|---|---|
+| `inventory/host_vars/churn-rmq/vault.yml` | Copy from the adjacent `vault.example.yml`: the RabbitMQ admin and application passwords. |
+| `inventory/host_vars/churn-collector/vault.yml` | Copy from the adjacent `vault.example.yml`: the broker password, GARR credentials, InfluxDB `churn` password, non-public feed settings, and the co-located `churn_sensu_admin_password`. |
+| `inventory/group_vars/churn_processor/vault.yml` | Existing encrypted file; check its RabbitMQ, InfluxDB and other required processor settings. |
+| `inventory/host_vars/brian-influx/vault.yml` | Existing encrypted file; check the InfluxDB admin and user passwords. |
+
+Use `cp <role>/vault.example.yml <host_vars>/vault.yml`, fill in the
+placeholders, then `ansible-vault encrypt` for new files; use
+`ansible-vault edit` for existing ones. Do not decrypt existing vaults to
+plaintext in this public repository, and never commit a `vault.yml` that
+is not encrypted. The collector and RabbitMQ role READMEs, and the
+`vault.example.yml` files themselves, list the corresponding old Hiera keys.
+
+The current RabbitMQ and InfluxDB connections between VMs do not use TLS.
+`firewall/ports.yml` has `enforce: true` for every SURF host, and restricts
+RabbitMQ (5672 on `churn-rmq`) and InfluxDB (8086 on `brian-influx`) to the
+churn processor and collector hosts as sources; keep that mapping current if
+the set of callers changes. FCCN's gRPC telemetry (port 57500 on
+`churn-collector`) is the one still-closed inbound port the collector needs:
+its source is `sources: [unknown]` until someone adds the router's real
+address, so that feed will not receive data until then (see
+`roles/churn_collector/README.md`). A single node and a persistent volume
+are not a backup.
+
+After confirming the configuration and access, run the plays against one host
+at a time: InfluxDB first, then RabbitMQ, then the processor, and finally the
+collector. Follow the safe-run procedure for each host. Check that the services
+are healthy and that real measurements reach the intended databases.
 
 ## Safe-run procedure
 

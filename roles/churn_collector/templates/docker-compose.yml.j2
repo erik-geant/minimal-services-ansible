@@ -1,0 +1,18 @@
+# Managed by the churn_collector role.
+services:
+{% for feed in churn_collector_feeds %}
+{% set rendered = churn_collector_rendered.results | selectattr('item', 'equalto', feed) | first %}
+  {{ feed }}:
+    image: {{ churn_collector_telegraf_image | to_json }}
+    user: "0:0"
+    network_mode: host
+    restart: unless-stopped
+    labels:
+{% if ansible_check_mode and rendered.checksum is not defined %}
+      churn.config-checksum: "check-mode"
+{% else %}
+      churn.config-checksum: {{ rendered.checksum | to_json }}
+{% endif %}
+    volumes:
+      - {{ (churn_collector_dir ~ '/' ~ feed ~ ':/etc/telegraf:ro') | to_json }}
+{% endfor %}

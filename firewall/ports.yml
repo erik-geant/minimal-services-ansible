@@ -53,12 +53,20 @@ firewall_hosts:
       - service: InfluxDB
         port: 8086
         protocol: tcp
-        sources: [churn-processor01, churn-processor02]
-        reason: The churn processors write metrics
+        sources: [churn-processor01, churn-processor02, churn-collector]
+        reason: The churn processors write metrics; the collector writes root_dns metrics
 
   churn-collector:
     enforce: true
-    ports: []
+    ports:
+      - service: FCCN gRPC telemetry
+        port: 57500
+        protocol: tcp
+        sources: [unknown]
+        reason: >-
+          FCCN's router dials out and streams telemetry to the collector;
+          nobody has said yet what its address is. Add a private source in
+          firewall/vault.yml and list it here once known.
 
   churn-processor01:
     enforce: true
@@ -84,8 +92,8 @@ firewall_hosts:
       - service: RabbitMQ
         port: 5672
         protocol: tcp
-        sources: [churn-processor01, churn-processor02]
-        reason: The churn processors read messages
+        sources: [churn-processor01, churn-processor02, churn-collector]
+        reason: The churn processors read messages; the collector publishes feed data
 
   brian-clickhouse:
     enforce: true

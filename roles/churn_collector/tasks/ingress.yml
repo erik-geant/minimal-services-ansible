@@ -1,0 +1,235 @@
+---
+- name: Load the ingress subscription definitions
+  ansible.builtin.include_vars: ingress.yml
+
+- name: Check that the Sensu namespace is dedicated to this manager
+  ansible.builtin.assert:
+    that:
+      - churn_collector_ingress_sensu_exclusive_namespace | default(false) | bool
+    fail_msg: This manager deletes other Sensu checks; acknowledge an exclusive namespace before enabling it.
+    quiet: true
+  when: churn_collector_ingress_sensu_enabled | default(false) | bool
+
+- name: Check that the ingress manager version is pinned
+  ansible.builtin.assert:
+    that:
+      - churn_collector_ingress_package_version | default('') is match('^[0-9]+(\\.[0-9]+){1,3}(\\+[A-Za-z0-9.]+)?$')
+      - churn_collector_ingress_package_version | default('') is not match('^0\\.(36|39)(\\.0+)*$')
+    fail_msg: Set an exact geant-churn version; stock 0.36 and 0.39 are not supported here.
+    quiet: true
+
+- name: Check ingress manager settings
+  ansible.builtin.assert:
+    that:
+      - churn_collector_ingress_settings is mapping
+      - churn_collector_ingress_settings.inventory.base_urls | default([]) | length > 0
+      - churn_collector_ingress_settings.hpc_dashboard.base_urls | default([]) | length > 0
+      - churn_collector_ingress_settings.hpc_dashboard.api_key | default('') | length > 0
+      - churn_collector_ingress_settings.rmq.brokers | default([]) | length > 0
+      - churn_collector_ingress_settings.rmq.vhost | default('') | length > 0
+      - churn_collector_ingress_settings.rmq.username | default('') | length > 0
+      - churn_collector_ingress_settings.rmq.password | default('') | length > 0
+      - churn_collector_ingress_settings.nokia_gnmi.gnmi_username | default('') | length > 0
+      - churn_collector_ingress_settings.nokia_gnmi.gnmi_password | default('') | length > 0
+      - churn_collector_ingress_settings.nokia_gnmi.influx.urls | default([]) | length > 0
+      - churn_collector_ingress_settings.nokia_gnmi.influx.token | default('') | length > 0
+      - churn_collector_ingress_settings.nokia_gnmi.influx.bucket | default('') | length > 0
+      - churn_collector_ingress_settings.nokia_gnmi.churn_influx_v1.urls | default([]) | length > 0
+      - churn_collector_ingress_settings.nokia_gnmi.churn_influx_v1.database | default('') | length > 0
+      - churn_collector_ingress_settings.nokia_gnmi.churn_influx_v1.username | default('') | length > 0
+      - churn_collector_ingress_settings.nokia_gnmi.churn_influx_v1.password | default('') | length > 0
+      - churn_collector_ingress_settings.ping is mapping
+      - churn_collector_telegraf_image is match('^.+:[0-9]+(\\.[0-9]+){1,3}$')
+    fail_msg: Supply all ingress manager settings and pin Telegraf; see INGRESS.md.
+    quiet: true
+  no_log: true
+
+- name: Check the optional Sensu manager settings
+  ansible.builtin.assert:
+    that:
+      - churn_collector_ingress_settings.polling_checks.api.api_base | default([]) | length > 0
+      - churn_collector_ingress_settings.polling_checks.api.api_key | default('') | length > 0
+      - churn_collector_ingress_settings.polling_checks.api.namespace | default('') | length > 0
+    fail_msg: Supply all Sensu polling check settings before enabling Sensu management.
+    quiet: true
+  when: churn_collector_ingress_sensu_enabled | default(false) | bool
+  no_log: true
+
+- name: Check credentials used in generated Telegraf configuration
+  ansible.builtin.assert:
+    that:
+      - item is string
+      - item is not search('["\\\\\\x00-\\x1f\\x7f]')
+    fail_msg: Churn does not escape TOML strings; credentials and database names must not contain quotes, backslashes or control characters.
+    quiet: true
+  loop:
+    - "{{ churn_collector_ingress_settings.rmq.username }}"
+    - "{{ churn_collector_ingress_settings.rmq.password }}"
+    - "{{ churn_collector_ingress_settings.nokia_gnmi.gnmi_username }}"
+    - "{{ churn_collector_ingress_settings.nokia_gnmi.gnmi_password }}"
+    - "{{ churn_collector_ingress_settings.nokia_gnmi.influx.token }}"
+    - "{{ churn_collector_ingress_settings.nokia_gnmi.influx.bucket }}"
+    - "{{ churn_collector_ingress_settings.nokia_gnmi.churn_influx_v1.database }}"
+    - "{{ churn_collector_ingress_settings.nokia_gnmi.churn_influx_v1.username }}"
+    - "{{ churn_collector_ingress_settings.nokia_gnmi.churn_influx_v1.password }}"
+  no_log: true
+
+- name: Install ingress manager system packages
+  ansible.builtin.apt:
+    name:
+      - python3.12
+      - python3.12-venv
+      - python3.12-dev
+      - build-essential
+      - pkg-config
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Create the ingress manager directories
+  ansible.builtin.file:
+    path: /var/opt/churn-ingress-manager
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Create the dynamic collector directories
+  ansible.builtin.file:
+    path: "/var/opt/telegraf-{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  loop: [nokia-gnmi, nokia-lab-gnmi, gws-direct-snmp, ping]
+
+- name: Create the generated configuration directories
+  ansible.builtin.file:
+    path: "/var/opt/telegraf-{{ item }}/telegraf.d"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  loop: [nokia-gnmi, nokia-lab-gnmi, gws-direct-snmp, ping]
+
+- name: Install the pinned ingress manager
+  ansible.builtin.pip:
+    name: geant-churn
+    version: "{{ churn_collector_ingress_package_version }}"
+    virtualenv: /var/opt/churn-ingress-manager/venv
+    virtualenv_command: python3.12 -m venv
+    extra_args: "{{ churn_collector_ingress_pip_extra_args | default(omit, true) }}"
+  register: churn_collector_ingress_package
+  no_log: true
+
+- name: Write and validate the ingress manager configuration
+  ansible.builtin.template:
+    src: ingress-config.json.j2
+    dest: /var/opt/churn-ingress-manager/config.json
+    owner: root
+    group: root
+    mode: "0600"
+    validate: "/var/opt/churn-ingress-manager/venv/bin/python -c {{ churn_collector_ingress_validate_script | quote }} %s"
+  register: churn_collector_ingress_config
+  no_log: true
+  diff: false
+
+- name: Check that the installed manager accepts systemd restarts
+  ansible.builtin.command:
+    argv:
+      - /var/opt/churn-ingress-manager/venv/bin/python
+      - -c
+      - "{{ churn_collector_ingress_validate_script }}"
+      - /var/opt/churn-ingress-manager/config.json
+  changed_when: false
+  check_mode: false
+  no_log: true
+
+- name: Write the dynamic collector base configurations
+  ansible.builtin.template:
+    src: ingress-telegraf.conf.j2
+    dest: "/var/opt/telegraf-{{ item }}/telegraf.conf"
+    owner: root
+    group: root
+    mode: "0600"
+  loop: [nokia-gnmi, nokia-lab-gnmi, gws-direct-snmp, ping]
+  register: churn_collector_ingress_bases
+  no_log: true
+  diff: false
+
+- name: Write each dynamic collector compose file
+  ansible.builtin.template:
+    src: ingress-compose.yml.j2
+    dest: "/var/opt/telegraf-{{ item }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0600"
+  loop: [nokia-gnmi, nokia-lab-gnmi, gws-direct-snmp, ping]
+  register: churn_collector_ingress_compose
+
+- name: Write the dynamic collector service units
+  ansible.builtin.template:
+    src: ingress-collector.service.j2
+    dest: "/etc/systemd/system/telegraf-{{ item }}.service"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: [nokia-gnmi, nokia-lab-gnmi, gws-direct-snmp, ping]
+  register: churn_collector_ingress_units
+
+- name: Write the ingress manager service unit
+  ansible.builtin.template:
+    src: ingress-manager.service.j2
+    dest: /etc/systemd/system/churn-ingress-manager.service
+    owner: root
+    group: root
+    mode: "0644"
+  register: churn_collector_ingress_manager_unit
+
+- name: Reload systemd when ingress units change
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+  when:
+    - churn_collector_ingress_units.changed or churn_collector_ingress_manager_unit.changed
+    - not ansible_check_mode
+
+- name: Enable and start the dynamic collectors
+  ansible.builtin.systemd_service:
+    name: "telegraf-{{ item }}.service"
+    enabled: true
+    state: started
+  loop: [nokia-gnmi, nokia-lab-gnmi, gws-direct-snmp, ping]
+  register: churn_collector_ingress_started
+  when: not ansible_check_mode
+
+- name: Restart collectors when their managed configuration changes
+  ansible.builtin.systemd_service:
+    name: "telegraf-{{ item.item }}.service"
+    state: restarted
+  loop: "{{ churn_collector_ingress_bases.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when:
+    - not ansible_check_mode
+    - >-
+      item.changed or
+      (churn_collector_ingress_compose.results | selectattr('item', 'equalto', item.item) | first).changed or
+      (churn_collector_ingress_units.results | selectattr('item', 'equalto', item.item) | first).changed
+    - not (churn_collector_ingress_started.results | selectattr('item', 'equalto', item.item) | first).changed
+
+- name: Enable and start the ingress manager
+  ansible.builtin.systemd_service:
+    name: churn-ingress-manager.service
+    enabled: true
+    state: started
+  register: churn_collector_ingress_manager_started
+  when: not ansible_check_mode
+
+- name: Restart the ingress manager when its configuration changes
+  ansible.builtin.systemd_service:
+    name: churn-ingress-manager.service
+    state: restarted
+  when:
+    - not ansible_check_mode
+    - churn_collector_ingress_config.changed or churn_collector_ingress_package.changed or churn_collector_ingress_manager_unit.changed
+    - not churn_collector_ingress_manager_started.changed

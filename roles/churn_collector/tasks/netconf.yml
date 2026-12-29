@@ -1,0 +1,168 @@
+---
+# Include this file only when the NETCONF agent is selected.
+- name: Check the NETCONF agent settings
+  ansible.builtin.assert:
+    that:
+      - churn_collector_netconf_image | default('') is match('^.+:[0-9]+(\\.[0-9]+){1,3}$')
+      - churn_collector_netconf_backends | default([]) is sequence
+      - churn_collector_netconf_backends | default([]) is not string
+      - churn_collector_netconf_backends | default([]) is not mapping
+      - churn_collector_netconf_backends | default([]) | length > 0
+      - >-
+        churn_collector_netconf_backends | default([]) | select('match', '^wss://[^/@\\s]+$')
+        | list | length == churn_collector_netconf_backends | default([]) | length
+      - churn_collector_netconf_name | default('') | length > 0
+      - churn_collector_netconf_namespace | default('') | length > 0
+      - churn_collector_netconf_username | default('') | length > 0
+      - churn_collector_netconf_password | default('') | length > 0
+      - >-
+        churn_collector_netconf_insecure | default(true) | bool or
+        ('-----BEGIN CERTIFICATE-----' in (churn_collector_netconf_ca | default(''))
+        and '-----END CERTIFICATE-----' in (churn_collector_netconf_ca | default('')))
+      - churn_collector_netconf_juniper_key | default('') | trim | length > 0
+      - churn_collector_netconf_tnms_key | default('') | trim | length > 0
+      - churn_collector_netconf_settings | default({}) is mapping
+      - churn_collector_netconf_settings | default({}) | length > 0
+      - churn_collector_netconf_checks_ready | default(false) is sameas true
+    fail_msg: Supply all NETCONF settings and confirm the external checks are ready.
+    quiet: true
+  no_log: true
+
+- name: Check the NETCONF check configuration
+  ansible.builtin.assert:
+    that:
+      - (churn_collector_netconf_settings.sentry | default({})).dsn | default('') | length > 0
+      - (churn_collector_netconf_settings.sentry | default({})).environment | default('') | length > 0
+      - (churn_collector_netconf_settings.rmq | default({})).brokers | default([]) is sequence
+      - (churn_collector_netconf_settings.rmq | default({})).brokers | default([]) is not string
+      - (churn_collector_netconf_settings.rmq | default({})).brokers | default([]) is not mapping
+      - (churn_collector_netconf_settings.rmq | default({})).brokers | default([]) | length > 0
+      - >-
+        (churn_collector_netconf_settings.rmq | default({})).brokers | default([])
+        | select('string') | reject('equalto', '') | list | length == churn_collector_netconf_settings.rmq.brokers | length
+      - (churn_collector_netconf_settings.rmq | default({})).vhost | default('') | length > 0
+      - (churn_collector_netconf_settings.rmq | default({})).username | default('') | length > 0
+      - (churn_collector_netconf_settings.rmq | default({})).password | default('') | length > 0
+      - (churn_collector_netconf_settings.inventory | default({})).base_urls | default([]) is sequence
+      - (churn_collector_netconf_settings.inventory | default({})).base_urls | default([]) is not string
+      - (churn_collector_netconf_settings.inventory | default({})).base_urls | default([]) is not mapping
+      - (churn_collector_netconf_settings.inventory | default({})).base_urls | default([]) | length > 0
+      - >-
+        (churn_collector_netconf_settings.inventory | default({})).base_urls | default([])
+        | select('match', '^https?://[^/@\\s]+(/[^\\s]*)?$') | list | length
+        == churn_collector_netconf_settings.inventory.base_urls | length
+      - (churn_collector_netconf_settings.nokia | default({})).username | default('') | length > 0
+      - (churn_collector_netconf_settings.nokia | default({})).password | default('') | length > 0
+      - (churn_collector_netconf_settings.juniper | default({})).username | default('') | length > 0
+      - (churn_collector_netconf_settings.tnms_alarms | default({})).base_urls | default([]) is sequence
+      - (churn_collector_netconf_settings.tnms_alarms | default({})).base_urls | default([]) is not string
+      - (churn_collector_netconf_settings.tnms_alarms | default({})).base_urls | default([]) is not mapping
+      - (churn_collector_netconf_settings.tnms_alarms | default({})).base_urls | default([]) | length > 0
+      - >-
+        (churn_collector_netconf_settings.tnms_alarms | default({})).base_urls | default([])
+        | select('match', '^https?://[^/@\\s]+(/[^\\s]*)?$') | list | length
+        == churn_collector_netconf_settings.tnms_alarms.base_urls | length
+      - (churn_collector_netconf_settings.tnms_alarms | default({})).username | default('') | length > 0
+      - (churn_collector_netconf_settings.tnms_alarms | default({})).password | default('') | length > 0
+      - (churn_collector_netconf_settings.tnms_pm | default({})).hostname | default('') | length > 0
+      - (churn_collector_netconf_settings.tnms_pm | default({})).username | default('') | length > 0
+      - (churn_collector_netconf_settings.tnms_pm | default({})).port | default('') | string is match('^[0-9]+$')
+      - (churn_collector_netconf_settings.tnms_pm | default({})).port | default(0) | int > 0
+      - (churn_collector_netconf_settings.tnms_pm | default({})).port | default(0) | int <= 65535
+      - (churn_collector_netconf_settings.tnms_pm | default({})).pm_file_location | default('') | length > 0
+      - (churn_collector_netconf_settings.brian | default({})).host | default('') | length > 0
+      - (churn_collector_netconf_settings.brian | default({})).port | default('') | string is match('^[0-9]+$')
+      - (churn_collector_netconf_settings.brian | default({})).port | default(0) | int > 0
+      - (churn_collector_netconf_settings.brian | default({})).port | default(0) | int <= 65535
+      - (churn_collector_netconf_settings.brian | default({})).ssl | default(none) is boolean
+      - (churn_collector_netconf_settings.brian | default({})).username | default('') | length > 0
+      - (churn_collector_netconf_settings.brian | default({})).password | default('') | length > 0
+      - (churn_collector_netconf_settings.brian | default({})).database | default('') | length > 0
+    fail_msg: Supply every NETCONF check setting; see roles/churn_collector/NETCONF.md.
+    quiet: true
+  no_log: true
+
+- name: Create the NETCONF configuration folders
+  ansible.builtin.file:
+    path: "{{ churn_collector_dir }}/netconf/{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+  loop:
+    - sensu
+    - sensu/ssl
+    - churn
+
+- name: Write the Sensu agent configuration
+  ansible.builtin.template:
+    src: netconf-agent.yml.j2
+    dest: "{{ churn_collector_dir }}/netconf/sensu/agent.yml"
+    owner: root
+    group: root
+    mode: "0600"
+  register: churn_collector_netconf_agent_rendered
+  no_log: true
+  diff: false
+
+- name: Write the NETCONF check configurations
+  ansible.builtin.template:
+    src: netconf-check.json.j2
+    dest: "{{ churn_collector_dir }}/netconf/churn/{{ item }}-config.json"
+    owner: root
+    group: root
+    mode: "0600"
+  loop:
+    - nokia-ssh-ingress
+    - juniper-ssh-ingress
+    - trnbi-ingress
+    - tnms-pm-ingress
+    - brian-bag-check
+  register: churn_collector_netconf_checks_rendered
+  no_log: true
+  diff: false
+
+- name: Write the NETCONF CA and private keys
+  ansible.builtin.copy:
+    content: "{{ item.content }}"
+    dest: "{{ churn_collector_dir }}/netconf/{{ item.path }}"
+    owner: root
+    group: root
+    mode: "0600"
+  loop:
+    - path: churn/juniper.key
+      content: "{{ churn_collector_netconf_juniper_key }}"
+    - path: churn/tnms-ssh-private.key
+      content: "{{ churn_collector_netconf_tnms_key }}"
+  register: churn_collector_netconf_secrets_rendered
+  no_log: true
+  diff: false
+
+- name: Write the NETCONF trusted CA
+  ansible.builtin.copy:
+    content: "{{ churn_collector_netconf_ca }}"
+    dest: "{{ churn_collector_dir }}/netconf/sensu/ssl/ca.pem"
+    owner: root
+    group: root
+    mode: "0600"
+  register: churn_collector_netconf_ca_rendered
+  when: not (churn_collector_netconf_insecure | default(true) | bool)
+  no_log: true
+  diff: false
+
+- name: Write the NETCONF compose file
+  ansible.builtin.template:
+    src: netconf-compose.yml.j2
+    dest: "{{ churn_collector_dir }}/netconf/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  diff: false
+
+- name: Start the NETCONF agent
+  ansible.builtin.command:
+    cmd: docker compose -p churn-netconf up -d
+    chdir: "{{ churn_collector_dir }}/netconf"
+  register: churn_collector_netconf_up
+  changed_when: churn_collector_netconf_up.stderr is search('Creat|Recreat|Start|Remov|Stop')

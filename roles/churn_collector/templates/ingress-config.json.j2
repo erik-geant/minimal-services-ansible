@@ -1,0 +1,29 @@
+{{ churn_collector_ingress_settings | combine({
+  'gws_direct_snmp': {
+    'service_name': 'telegraf-gws-direct-snmp.service',
+    'config_dir': '/var/opt/telegraf-gws-direct-snmp/telegraf.d'
+  },
+  'nokia_gnmi': churn_collector_ingress_settings.nokia_gnmi | combine({
+    'production_service': {
+      'service_name': 'telegraf-nokia-gnmi.service',
+      'config_dir': '/var/opt/telegraf-nokia-gnmi/telegraf.d',
+      'restart_method': 'systemd'
+    },
+    'lab_service': {
+      'service_name': 'telegraf-nokia-lab-gnmi.service',
+      'config_dir': '/var/opt/telegraf-nokia-lab-gnmi/telegraf.d',
+      'restart_method': 'systemd'
+    },
+    'subscriptions': churn_collector_ingress_subscriptions
+  }),
+  'ping': {
+    'service': {
+      'service_name': 'telegraf-ping.service',
+      'config_dir': '/var/opt/telegraf-ping/telegraf.d'
+    },
+    'geant': churn_collector_ingress_settings.ping.geant | default({}),
+    'eurohpc': churn_collector_ingress_settings.ping.eurohpc | default({})
+  },
+  'polling_checks': (churn_collector_ingress_settings.polling_checks if churn_collector_ingress_sensu_enabled | default(false) | bool else none),
+  'update_frequency_seconds': 30
+}, recursive=False) | to_nice_json }}

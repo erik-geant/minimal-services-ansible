@@ -1,0 +1,10 @@
+---
+# Single-node Sensu backend, co-located on the churn-collector host.
+# See roles/churn_sensu/README.md for the trade-offs.
+churn_sensu_namespaces:
+  - churn-ingress
+  - alarms
+
+# Set explicitly (matches the role default) so other roles on the same host,
+# such as churn_collector's NETCONF agent, can reference it via hostvars.
+churn_sensu_agent_port: 38081

@@ -1,0 +1,82 @@
+# Managed by the churn_collector role.
+[agent]
+collection_jitter = "0s"
+debug = false
+flush_interval = "5s"
+flush_jitter = "0s"
+hostname = {{ ansible_facts['hostname'] | replace('$', '$$') | to_json }}
+interval = {{ ('10s' if item == 'root_dns' else '1s') | to_json }}
+logfile = ""
+logfile_rotation_interval = "0h"
+logfile_rotation_max_archives = 5
+logfile_rotation_max_size = "0MB"
+metric_batch_size = 5000
+metric_buffer_limit = 200000
+omit_hostname = false
+precision = ""
+quiet = false
+round_interval = true
+
+{% if item in ['aconet', 'arnes', 'csc', 'restena'] %}
+[[inputs.promql]]
+url = {{ churn_collector_prometheus_urls[item] | replace('$', '$$') | to_json }}
+interval = {{ ('1m' if item == 'arnes' else '30s') | to_json }}
+{% if item == 'aconet' %}
+insecure_skip_verify = true
+{% endif %}
+{% if item == 'aconet' %}
+[[inputs.promql.instant]]
+name = "gnmic_metrics"
+query = '{__name__=~"gnmic_.*"}'
+{% else %}
+{% set queries = {
+  'arnes': ['cisco_interface_.*', 'cisco_bgp_session_.*'],
+  'csc': ['interfaces_interface_.*', 'network_instances_network_instance_.*'],
+  'restena': ['interfaces_interface_.*', 'state_service_vprn_bgp_neighbor_statistics_session_state.*']
+} %}
+{% for query in queries[item] %}
+[[inputs.promql.instant]]
+name = "prometheus_metrics"
+query = '{__name__=~"{{ query }}"}'
+{% endfor %}
+{% endif %}
+{% elif item == 'garr' %}
+[[inputs.prometheus]]
+urls = {{ [churn_collector_prometheus_urls[item] | replace('$', '$$')] | to_json }}
+username = {{ churn_collector_garr_username | replace('$', '$$') | to_json }}
+password = {{ churn_collector_garr_password | replace('$', '$$') | to_json }}
+interval = "30s"
+{% elif item == 'fccn' %}
+[[inputs.cisco_telemetry_mdt]]
+transport = "grpc"
+service_address = {{ (':' ~ (churn_collector_fccn_port | string)) | to_json }}
+max_msg_size = 4000000
+{% elif item == 'root_dns' %}
+{% for protocol in ['udp', 'tcp'] %}
+[[inputs.dns_query]]
+servers = {{ churn_collector_dns_servers | map('replace', '$', '$$') | list | to_json }}
+network = {{ protocol | to_json }}
+port = 53
+timeout = "5s"
+  [inputs.dns_query.tags]
+  protocol = {{ protocol | to_json }}
+{% endfor %}
+[[outputs.influxdb]]
+urls = {{ [churn_collector_influx_url | replace('$', '$$')] | to_json }}
+database = {{ churn_collector_influx_database | replace('$', '$$') | to_json }}
+username = {{ churn_collector_influx_username | replace('$', '$$') | to_json }}
+password = {{ churn_collector_influx_password | replace('$', '$$') | to_json }}
+retention_policy = ""
+write_consistency = "any"
+{% endif %}
+
+[[outputs.amqp]]
+brokers = {{ churn_collector_amqp_brokers | map('replace', '$', '$$') | list | to_json }}
+username = {{ churn_collector_amqp_username | replace('$', '$$') | to_json }}
+password = {{ churn_collector_amqp_password | replace('$', '$$') | to_json }}
+auth_method = "PLAIN"
+exchange = {{ ('dns.pings' if item == 'root_dns' else 'nren.fccn.rpc' if item == 'fccn' else 'nren.' ~ item ~ '.prometheus') | to_json }}
+exchange_type = "fanout"
+exchange_durability = "transient"
+data_format = "json"
+delivery_mode = "2"

@@ -1,0 +1,39 @@
+---
+- name: Check the Sensu backend settings
+  ansible.builtin.assert:
+    that:
+      - churn_sensu_image is match('^.+:[0-9]+(\\.[0-9]+){1,3}$')
+      - churn_sensu_admin_username | length > 0
+      - churn_sensu_admin_password | length > 0
+      - churn_sensu_dashboard_port | string is match('^[0-9]+$')
+      - churn_sensu_api_port | string is match('^[0-9]+$')
+      - churn_sensu_agent_port | string is match('^[0-9]+$')
+    fail_msg: Pin the Sensu image and set the admin username and password.
+    quiet: true
+  no_log: true
+
+- name: Create the Sensu backend folder
+  ansible.builtin.file:
+    path: "{{ churn_sensu_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Write the Sensu backend compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ churn_sensu_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0600"
+  register: churn_sensu_compose
+  no_log: true
+  diff: false
+
+- name: Start the Sensu backend
+  ansible.builtin.command:
+    cmd: docker compose up -d
+    chdir: "{{ churn_sensu_dir }}"
+  register: churn_sensu_up
+  changed_when: churn_sensu_up.stderr is search('Creat|Recreat|Start|Remov|Stop')

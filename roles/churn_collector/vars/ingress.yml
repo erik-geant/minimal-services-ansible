@@ -1,0 +1,59 @@
+---
+churn_collector_ingress_validate_script: >-
+  import json, sys; from geant_churn.ingress_manager.config import Configuration;
+  data = json.load(open(sys.argv[1])); config = Configuration.model_validate(data);
+  sys.exit(0 if all(getattr(service, "restart_method", None) == "systemd" for service in
+  (config.nokia_gnmi.production_service, config.nokia_gnmi.lab_service))
+  and hasattr(config, "polling_checks")
+  and (config.polling_checks is None) == (data["polling_checks"] is None) else 1)
+
+churn_collector_ingress_subscriptions:
+  common:
+    - {name: ports, path: /state/port/statistics, exchange: nmi.nokia.ports, interval: 60s}
+    - {name: port_oper_state, path: /state/port/oper-state, exchange: nmi.nokia.oper_state, interval: 60s}
+    - {name: ports_fcs, path: /state/port/ethernet/statistics/ethernet-like-medium/error, exchange: nmi.nokia.ports, interval: 60s}
+    - {name: lags, path: /state/lag/statistics, exchange: nmi.nokia.lags, interval: 60s}
+    - {name: lag_oper_state, path: /state/lag/oper-state, exchange: nmi.nokia.oper_state, interval: 60s}
+    - {name: router_interface, path: /state/router/interface/statistics/ip, exchange: nmi.nokia.router_interface, interval: 60s}
+    - {name: router_interface_ipv6, path: /state/router/interface/ipv6/statistics, exchange: nmi.nokia.router_interface, interval: 60s}
+    - {name: router_interface_oper_state, path: /state/router/interface/oper-state, exchange: nmi.nokia.oper_state, interval: 60s}
+    - {name: ies_interface, path: /state/service/ies/interface/statistics/ip, exchange: nmi.nokia.ies_interface, interval: 60s}
+    - {name: ies_interface_ipv6, path: /state/service/ies/interface/ipv6/statistics, exchange: nmi.nokia.ies_interface, interval: 60s}
+    - {name: ies_interface_oper_state, path: /state/service/ies/interface/oper-state, exchange: nmi.nokia.oper_state, interval: 60s}
+    - {name: vprn_interface, path: /state/service/vprn/interface/statistics/ip, exchange: nmi.nokia.vprn_interface, interval: 60s}
+    - {name: vprn_interface_ipv6, path: /state/service/vprn/interface/ipv6/statistics, exchange: nmi.nokia.vprn_interface, interval: 60s}
+    - {name: vprn_interface_dscp, path: /state/service/vprn/interface/ingress/statistics/policy-accounting/destination-class,
+       exchange: nmi.nokia.vprn_interface, interval: 60s}
+    - {name: vprn_interface_oper_state, path: /state/service/vprn/interface/oper-state, exchange: nmi.nokia.oper_state, interval: 60s}
+    - {name: epipe_sap_ingress, path: /state/service/epipe/sap/ingress/qos/sap-ingress/forwarding-engine/statistics,
+       exchange: nmi.nokia.epipe_sap, interval: 60s}
+    - {name: epipe_sap_egress, path: /state/service/epipe/sap/egress/qos/sap-egress/queue/statistics/profile, exchange: nmi.nokia.epipe_sap, interval: 60s}
+    - {name: epipe_sap_oper_state, path: /state/service/epipe/sap/oper-state, exchange: nmi.nokia.oper_state, interval: 60s}
+    - {name: ip_filter, path: /state/filter/ip-filter/entry/statistics, exchange: nmi.nokia.ip-filter, interval: 60s}
+    - {name: bgp_neighbor, path: /state/router/bgp/neighbor, exchange: nmi.nokia.bgp_neighbor, interval: 60s}
+    - {name: vprn_bgp_neighbor, path: /state/service/vprn/bgp/neighbor, exchange: nmi.nokia.bgp_neighbor, interval: 60s}
+    - {name: grpc_stats, path: /state/system/telemetry/grpc, interval: 60s, churn_influx_v1: true}
+    - {name: twamp_light, path: '/state/oam-pm/session[session-name=*]/ip/twamp-light', exchange: nmi.nokia.twamp_light, interval: 60s}
+  production:
+    - {name: cpm, path: /state/cpm/cpu, exchange: nmi.nokia.cpm, interval: 60s}
+  lab:
+    - {name: cpm, path: /state/cpm/cpu, exchange: nmi.nokia.cpm, interval: 5s}
+    - {name: ip_filter_all, path: /state/filter/ip-filter/entry, exchange: nmi.nokia.ip-filter.all, interval: 60s}
+    - {name: ip_filter_v6_all, path: /state/filter/ipv6-filter/entry, exchange: nmi.nokia.ip-filter.all, interval: 60s}
+    - {name: ipv4_statistics, path: '/state/router[router-name=Base]/route-table/unicast/ipv4/statistics',
+       exchange: nmi.nokia.ip-route-table.statistics, interval: 10s}
+    - {name: ipv6_statistics, path: '/state/router[router-name=Base]/route-table/unicast/ipv6/statistics',
+       exchange: nmi.nokia.ip-route-table.statistics, interval: 10s}
+    - {name: bgp_base_peer_number, path: '/state/router[router-name=Base]/bgp/statistics/peers', exchange: nmi.nokia.peers.number, interval: 10s}
+    - {name: bgp_vrpn_peer_number, path: '/state/service/vprn[service-name=*]/bgp/statistics/peers', exchange: nmi.nokia.peers.number, interval: 10s}
+    - {name: bgp_peer_base_stats, path: /state/router/bgp/neighbor/statistics, exchange: nmi.nokia.peers.statistics, interval: 10s}
+    - {name: bgp_peer_vrpn_stats, path: /state/service/vprn/bgp/neighbor/statistics, exchange: nmi.nokia.peers.statistics, interval: 10s}
+    - {name: bgp_v4_prefix_stats, path: '/state/router[router-name=Base]/bgp/neighbor/statistics/family-prefix/ipv4',
+       exchange: nmi.nokia.peers.prefixes, interval: 10s}
+    - {name: bgp_v6_prefix_stats, path: '/state/router[router-name=Base]/bgp/neighbor/statistics/family-prefix/ipv6',
+       exchange: nmi.nokia.peers.prefixes, interval: 10s}
+    - {name: tcp_connection_rx_queue_depth, path: /state/system/connections/tcp-connection/rx-queue-depth, exchange: nmi.nokia.tcp.queue.depth, interval: 10s}
+    - {name: tcp_connection_tx_queue_depth, path: /state/system/connections/tcp-connection/tx-queue-depth, exchange: nmi.nokia.tcp.queue.depth, interval: 10s}
+    - {name: bgp_convergence, path: '/state/router[router-name=Base]/bgp/convergence', exchange: nmi.nokia.bgp.convergence, interval: 10s}
+    - {name: zr_transceiver, path: /state/port/transceiver, exchange: nmi.nokia.transceiver, interval: 30s}
+    - {name: zr_dwdm, path: /state/port/dwdm, exchange: nmi.nokia.dwdm, interval: 30s}

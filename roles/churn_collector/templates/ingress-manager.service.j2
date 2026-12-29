@@ -1,0 +1,15 @@
+[Unit]
+Description=Churn ingress manager
+After=network-online.target docker.service telegraf-nokia-gnmi.service telegraf-nokia-lab-gnmi.service telegraf-gws-direct-snmp.service telegraf-ping.service
+Wants=network-online.target telegraf-nokia-gnmi.service telegraf-nokia-lab-gnmi.service telegraf-gws-direct-snmp.service telegraf-ping.service
+
+[Service]
+Type=simple
+User=root
+UMask=0077
+ExecStart=/var/opt/churn-ingress-manager/venv/bin/churn-ingress-manager --config /var/opt/churn-ingress-manager/config.json
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

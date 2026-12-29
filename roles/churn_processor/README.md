@@ -62,3 +62,22 @@ Needed only when the processor that uses it is on:
 - `churn_processor_reporting_provider_api_key`
 - `churn_processor_brian_influx_copy_source_password`
 - `churn_processor_swd_monitoring_influxdb3_token`
+
+### Recovering settings from Hiera
+
+The old production processor settings are in
+`hieradata/hostgroups/churn-processor_production.yaml`. The corresponding keys
+include `rabbitmq_password`, `brian_influx_password`,
+`influx_v1_enterprise_cluster_password` and `churn_sentry_dsn`. The
+`hpc_site_service_apikey` key is in `hostgroups/churn-processor.yaml`, and
+`geant_pypi_repo` is in `common.yaml`.
+
+Some Hiera values use EYAML, not Ansible Vault. Recover them privately using
+the team's authorised procedure and the matching private key. The new
+RabbitMQ and InfluxDB passwords must match the accounts actually created on
+the new nodes; old values are not automatically valid. Edit the existing
+encrypted file with:
+
+```bash
+ansible-vault edit inventory/group_vars/churn_processor/vault.yml
+```
