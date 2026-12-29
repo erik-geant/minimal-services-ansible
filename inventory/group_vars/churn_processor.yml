@@ -2,8 +2,8 @@
 # Settings for the churn processors. Every upstream points at a SURF VM
 # from inventory/surf.yml. Upstreams that have no SURF VM yet stay empty,
 # and the processors that need them are turned off below.
-# Secrets go into inventory/host_vars/<host>/vault.yml. roles/churn_processor/README.md
-# lists them.
+# Secrets go into inventory/group_vars/churn_processor/vault.yml.
+# roles/churn_processor/README.md lists them.
 
 # churn RabbitMQ (all processors)
 churn_processor_rabbitmq_brokers:

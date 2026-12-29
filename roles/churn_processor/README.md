@@ -41,7 +41,7 @@ Some upstreams have no SURF VM yet. Their processors are listed in `churn_proces
 
 ## Secrets
 
-These variables are secrets. They are empty in `defaults/main.yml`. Put the real values into `inventory/host_vars/churn-processor01/vault.yml` and `inventory/host_vars/churn-processor02/vault.yml`, and encrypt both files. The two files hold the same values. The top-level `README.md` has the steps.
+These variables are secrets. They are empty in `defaults/main.yml`. Put the real values into `inventory/group_vars/churn_processor/vault.yml`, and encrypt that one file. It holds the secrets for both hosts. The top-level `README.md` has the steps.
 
 Always needed:
 

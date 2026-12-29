@@ -99,7 +99,7 @@ churn_processor_brian_influx_copy_pad_before_minutes: 5
 churn_processor_brian_influx_copy_pad_after_minutes: 10
 
 # Secrets. Leave them empty here. The real values go into
-# inventory/host_vars/<host>/vault.yml, encrypted with ansible-vault.
+# inventory/group_vars/churn_processor/vault.yml, encrypted with ansible-vault.
 churn_processor_sentry_dsn: ""
 churn_processor_rabbitmq_password: ""
 churn_processor_hpc_site_service_apikey: ""

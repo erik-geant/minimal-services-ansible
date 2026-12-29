@@ -1,7 +1,7 @@
 ---
 # Stop before any host is changed when a setting is missing.
 # Upstreams come from inventory/group_vars/churn_processor.yml. Secrets come
-# from inventory/host_vars/<host>/vault.yml (ansible-vault).
+# from inventory/group_vars/churn_processor/vault.yml (ansible-vault).
 
 - name: Split processors into enabled and disabled
   ansible.builtin.set_fact:
@@ -34,7 +34,7 @@
       - lookup('ansible.builtin.vars', item) | length > 0
     fail_msg: >-
       {{ item }} is not set. Upstreams go in inventory/group_vars/churn_processor.yml,
-      secrets in inventory/host_vars/<host>/vault.yml.
+      secrets in inventory/group_vars/churn_processor/vault.yml.
     quiet: true
   loop:
     - churn_processor_rabbitmq_brokers
@@ -77,5 +77,5 @@
     that:
       - churn_processor_package != 'geant-churn' or churn_processor_pypi_index | length > 0
     fail_msg: >-
-      Set churn_processor_pypi_index in inventory/host_vars/<host>/vault.yml, or set
+      Set churn_processor_pypi_index in inventory/group_vars/churn_processor/vault.yml, or set
       churn_processor_package to a wheel path or URL.
