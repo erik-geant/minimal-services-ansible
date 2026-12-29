@@ -11,7 +11,7 @@ The base setup that every VM gets. It has no variables.
 
 ## What it does not do
 
-- It sets up no firewall. Unless the network in front of the VM filters it, every port that a service opens can be reached from the internet.
+- It sets up no firewall. The `firewall` role does that, on the VMs that have `enforce: true` in `firewall/ports.yml`. On the other VMs, every port that a service opens can be reached from the internet, unless the network in front of the VM filters it.
 - It does not touch sudo or users. Who can log in as `geant` is decided by the `authorized_keys` role.
 - It does not manage keys for `root`. A `root` login works only with a key that is already in `/root/.ssh/authorized_keys` on the VM.
 

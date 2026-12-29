@@ -1,0 +1,10 @@
+# Managed by Ansible (role: firewall). Do not edit here, changes are overwritten.
+# Blocks nothing. The 'ct' rule makes the kernel start to track connections.
+table inet surf_firewall
+delete table inet surf_firewall
+table inet surf_firewall {
+  chain incoming {
+    type filter hook prerouting priority mangle; policy accept;
+    ct state new counter
+  }
+}

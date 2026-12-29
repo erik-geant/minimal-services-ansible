@@ -1,0 +1,85 @@
+---
+# Checks the whole mapping on the control machine. site.yml runs this before
+# anything else, so a mistake stops the run before any host is changed.
+
+- name: Read the firewall mapping
+  ansible.builtin.include_vars:
+    file: "{{ firewall_mapping_file }}"
+
+- name: Check the host names and private source names in the mapping
+  ansible.builtin.assert:
+    that:
+      - firewall_hosts is mapping
+      - firewall_hosts | length > 0
+      - firewall_hosts.keys() | difference(groups['surf']) | length == 0
+      - firewall_private_sources | intersect(groups['surf'] + ['everyone', 'unknown']) | length == 0
+    fail_msg: >-
+      firewall/ports.yml is not valid. Hosts that are not in the inventory:
+      {{ firewall_hosts.keys() | difference(groups['surf']) | join(', ') | default('none', true) }}.
+      A private source may not be named 'everyone', 'unknown' or like a host.
+    quiet: true
+  run_once: true
+
+- name: Check the settings of each host in the mapping
+  ansible.builtin.assert:
+    that:
+      - item.value is mapping
+      - item.value.keys() | sort == ['confirmed', 'enforce', 'ports']
+      - item.value.enforce is boolean
+      - item.value.confirmed is boolean
+      - item.value.ports is sequence
+      - item.value.ports is not string
+    fail_msg: >-
+      firewall/ports.yml, host {{ item.key }}: it needs exactly 'enforce' and
+      'confirmed' (true or false) and a list of 'ports'.
+    quiet: true
+  loop: "{{ firewall_hosts | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  run_once: true
+
+- name: Check each port in the mapping
+  ansible.builtin.assert:
+    that:
+      - item.1 is mapping
+      - item.1.keys() | sort == ['confirmed', 'port', 'protocol', 'reason', 'service', 'sources', 'team']
+      - item.1.service is string
+      - item.1.service is regex('^[A-Za-z0-9 ().,/_-]{1,60}\Z')
+      - item.1.team is string
+      - item.1.reason is string
+      - item.1.reason | trim | length > 0
+      - item.1.confirmed is boolean
+      - item.1.port is integer
+      - item.1.port is not boolean
+      - item.1.port >= 1
+      - item.1.port <= 65535
+      - item.1.protocol in ['tcp', 'udp']
+      - item.1.sources is sequence
+      - item.1.sources is not string
+      - item.1.sources | length > 0
+      - item.1.sources | difference(groups['surf'] + firewall_private_sources + ['everyone', 'unknown']) | length == 0
+      - "'unknown' not in item.1.sources or item.1.sources | length == 1"
+      - "'everyone' not in item.1.sources or item.1.sources | length == 1"
+    fail_msg: >-
+      firewall/ports.yml, host {{ item.0.key }}: this entry is not valid:
+      {{ item.1 | to_json }}. roles/firewall/README.md explains each field.
+    quiet: true
+  loop: "{{ firewall_hosts | dict2items | subelements('value.ports') }}"
+  loop_control:
+    label: "{{ item.0.key }} {{ item.1.port | default('?') }}/{{ item.1.protocol | default('?') }}"
+  run_once: true
+
+- name: Check that every host in the mapping keeps SSH open
+  ansible.builtin.assert:
+    that:
+      - >-
+        item.value.ports | selectattr('port', 'equalto', 22) | selectattr('protocol', 'equalto', 'tcp')
+        | rejectattr('sources', 'equalto', ['unknown']) | list | length > 0
+    fail_msg: >-
+      firewall/ports.yml, host {{ item.key }}: there is no open entry for port 22/tcp.
+      The firewall would lock everyone out.
+    quiet: true
+  loop: "{{ firewall_hosts | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  run_once: true

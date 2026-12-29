@@ -1,0 +1,22 @@
+{% for host in ansible_play_hosts_all %}
+{% set map = firewall_hosts[host] | default(none) %}
+{% if map is none %}
+SKIPPED {{ host }}: it is not in firewall/ports.yml. Its firewall was not touched.
+{% elif not map.enforce %}
+SKIPPED {{ host }}: it has 'enforce: false'. Its firewall was not touched.
+{% elif host not in ansible_play_hosts %}
+FAILED {{ host }}: the run stopped on this host. The error is above.
+{% else %}
+ON {{ host }}
+{% if not map.confirmed %}
+  WARNING: the owner has not confirmed that this list is complete.
+{% endif %}
+{% for entry in map.ports %}
+{% if entry.sources == ['unknown'] %}
+  CLOSED {{ entry.port }}/{{ entry.protocol }} ({{ entry.service }}): nobody has said who needs it.
+{% elif not entry.confirmed %}
+  WARNING: {{ entry.port }}/{{ entry.protocol }} ({{ entry.service }}) is open but not confirmed by the owner.
+{% endif %}
+{% endfor %}
+{% endif %}
+{% endfor %}

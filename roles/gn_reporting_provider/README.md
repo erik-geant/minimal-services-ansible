@@ -18,7 +18,7 @@ Replace `files/scid-current.json` in the role and run the playbook against the h
 
 ## Port 80 is public
 
-The provider must be reachable from other machines, so port 80 is published on all addresses. Anyone who can reach the VM can read the SCID file. There is no authentication and no TLS. `roles/docker/README.md` explains how Docker publishes ports.
+The provider must be reachable from other machines, so port 80 is published on all addresses. `firewall/ports.yml` opens it to everyone, so anyone who can reach the VM can read the SCID file. There is no authentication and no TLS. `roles/docker/README.md` explains how Docker publishes ports.
 
 ## Variables
 

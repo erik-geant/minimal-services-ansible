@@ -18,7 +18,7 @@ Runs the churn processors on the hosts in the `churn_processor` group. Each proc
 ## What it does not do
 
 - It does not create the RabbitMQ queues, the InfluxDB databases or the ClickHouse tables. The `influxdb` and `clickhouse` roles create the databases and users.
-- It sets up no firewall. Port 9100 can be reached by anyone who can reach the VM.
+- It sets up no firewall. The `firewall` role does that. Port 9100 is open to the sources in `firewall/ports.yml` when the VM has `enforce: true` there. Without it, anyone who can reach the VM can reach the port.
 
 ## Turning processors off
 

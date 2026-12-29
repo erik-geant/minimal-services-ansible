@@ -1,0 +1,12 @@
+---
+# Says which hosts have no firewall from this run, and what is still open to
+# answer. It changes nothing.
+
+- name: Read the firewall mapping
+  ansible.builtin.include_vars:
+    file: "{{ firewall_mapping_file }}"
+
+- name: Report the state of the firewall mapping
+  ansible.builtin.debug:
+    msg: "{{ lookup('ansible.builtin.template', 'report.j2') | trim | split('\n') }}"
+  run_once: true

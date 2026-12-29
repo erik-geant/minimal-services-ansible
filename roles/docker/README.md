@@ -29,22 +29,22 @@ apt-cache madison docker-ce
 
 The role does not go back to an older version. If `docker_version` is older than the installed version, the run stops with an error and changes nothing.
 
-## Published ports are open to the internet
+## Published ports and the firewall
 
 Read this before you publish a port.
 
-Docker writes its own network rules. A published port does not pass through `ufw` or other iptables rules on the host. These VMs also have no host firewall. So a published port is reachable from the internet, unless it is bound to a local address.
+Docker writes its own network rules. A published port does not pass through `ufw` or the `INPUT` chain. The `firewall` role does cover published ports, but only on a VM that has `enforce: true` in `firewall/ports.yml`. On a VM without it, a published port is reachable from the internet, unless it is bound to a local address.
 
 To make the safe case the default, `daemon.json` binds published ports to `127.0.0.1`.
 
 | You write | Who can reach it |
 |---|---|
 | `-p 8080:80` or `ports: ["8080:80"]` | Only the VM itself |
-| `-p 0.0.0.0:443:443` or `ports: ["0.0.0.0:443:443"]` | Everyone |
+| `-p 0.0.0.0:443:443` or `ports: ["0.0.0.0:443:443"]` | With the firewall: the sources in `firewall/ports.yml`. Without it: everyone. |
 
-Write `0.0.0.0:` only for a port that must be public.
+Write `0.0.0.0:` only for a port that other machines must reach, and add that port to `firewall/ports.yml`.
 
-**This default does not cover Docker Swarm.** Docker publishes the ports of a Swarm service on all addresses, whatever `daemon.json` says. A service that runs in Swarm must be checked port by port.
+**This default does not cover Docker Swarm.** Docker publishes the ports of a Swarm service on all addresses, whatever `daemon.json` says. The firewall covers these ports too. On a VM without it, a service that runs in Swarm must be checked port by port.
 
 ## Logs
 

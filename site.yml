@@ -1,13 +1,36 @@
 ---
-# Sets up the VMs. The first play is the base that every VM gets.
-# The second play installs Docker on the hosts in the `docker` group.
-# Each service adds one play of its own below it.
+# Sets up the VMs. The first play checks the firewall mapping and changes
+# nothing. Then every VM gets the base setup and the firewall, and the hosts in
+# the `docker` group get Docker. Each service adds one play of its own below.
+# The last play reports which hosts have no firewall.
+
+- name: Check the firewall mapping
+  hosts: surf
+  gather_facts: false
+  become: false
+  tags: firewall
+  tasks:
+    - name: Check firewall/ports.yml
+      ansible.builtin.import_role:
+        name: firewall
+        tasks_from: validate
 
 - name: Base setup for every VM
   hosts: all
   become: true
   roles:
     - common
+
+# One host at a time. A host that fails stops the run for the hosts after it.
+- name: Firewall
+  hosts: surf
+  gather_facts: false
+  become: true
+  serial: 1
+  any_errors_fatal: true
+  tags: firewall
+  roles:
+    - firewall
 
 - name: Docker on the VMs that need it
   hosts: docker
@@ -46,3 +69,15 @@
 #   become: true
 #   roles:
 #     - inprov
+
+# Keep this play last.
+- name: Report the firewall state
+  hosts: surf
+  gather_facts: false
+  become: false
+  tags: firewall
+  tasks:
+    - name: Report the hosts without a firewall
+      ansible.builtin.import_role:
+        name: firewall
+        tasks_from: report

@@ -1,0 +1,20 @@
+# Managed by Ansible (role: firewall). Do not edit here, changes are overwritten.
+[Unit]
+Description=SURF host firewall
+Wants=network-pre.target
+Before=network-pre.target shutdown.target
+# Ubuntu's own nftables.service deletes all rules when it starts. It is off by
+# default. If someone turns it on, these rules load after it.
+After=nftables.service
+Conflicts=shutdown.target
+DefaultDependencies=no
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/surf-firewall/rules.nft
+ExecReload=/usr/sbin/nft -f /etc/surf-firewall/rules.nft
+ExecStop=/usr/sbin/nft delete table inet surf_firewall
+
+[Install]
+WantedBy=sysinit.target
