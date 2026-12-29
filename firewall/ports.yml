@@ -61,7 +61,7 @@ firewall_hosts:
         reason: The churn processors read the inventory over HTTPS
 
   brian-influx:
-    enforce: false
+    enforce: true
     ports:
       - service: SSH
         port: 22
