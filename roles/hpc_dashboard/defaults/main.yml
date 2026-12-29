@@ -12,9 +12,15 @@ hpc_dashboard_bind_address: 0.0.0.0
 hpc_dashboard_http_port: 80
 hpc_dashboard_internal_port: 9900
 
-# MySQL in Docker, local to this host. The app only ships a PyMySQL driver
-# (no Postgres driver), so database_dsn must be a mysql:// URL.
-hpc_dashboard_mysql_image: mysql:8.4
+# MariaDB in Docker, local to this host. The app only ships a PyMySQL driver
+# (no Postgres driver), so database_dsn must be a mysql:// URL - MariaDB
+# speaks the same wire protocol, so PyMySQL works against it unchanged.
+# mysql:8.4's own image needs the x86-64-v2 CPU baseline (sse4_2, popcnt,
+# etc.), which Proxmox's generic "Common KVM processor" vCPU type does not
+# expose - it fails at startup with "Fatal glibc error: CPU does not
+# support x86-64-v2". MariaDB's official image does not have this
+# requirement (confirmed working on this VM's CPU).
+hpc_dashboard_mysql_image: mariadb:11.4
 hpc_dashboard_mysql_db: hpc_dashboard
 hpc_dashboard_mysql_user: hpc_dashboard
 
