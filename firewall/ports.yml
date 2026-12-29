@@ -112,7 +112,7 @@ firewall_hosts:
         reason: Prometheus reads the state of the processors
 
   churn-rmq:
-    enforce: false
+    enforce: true
     ports:
       - service: SSH
         port: 22
