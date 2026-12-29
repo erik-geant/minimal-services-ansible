@@ -17,7 +17,7 @@
     content: "{{ item.value | to_nice_json(indent=2) }}\n"
     owner: "{{ churn_processor_user }}"
     group: "{{ churn_processor_group }}"
-    mode: "0644"
+    mode: "0600"
   loop: "{{ churn_processor_configs | dict2items }}"
   loop_control:
     label: "{{ item.key }}"
