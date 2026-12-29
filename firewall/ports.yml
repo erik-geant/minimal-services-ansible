@@ -140,7 +140,7 @@ firewall_hosts:
         reason: The churn processors write metrics
 
   idp:
-    enforce: false
+    enforce: true
     ports:
       - service: SSH
         port: 22
