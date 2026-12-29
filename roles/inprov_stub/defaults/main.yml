@@ -44,7 +44,7 @@ inprov_stub_compose:
 # production hieradata (hieradata/hostgroups/inprov.yaml of the Puppet
 # setup). The SNMP credentials are not stored here: vars/main.yml looks them
 # up per hostname in inprov_stub_snmp_secrets, which lives in
-# inventory/group_vars/inprov_stub/vault.yml.
+# inventory/group_vars/inventory_provider/vault.yml.
 inprov_stub_gws_direct:
   - nren: URAN
     isp: RETN

@@ -89,6 +89,6 @@ idp:
   hosts:
     idp:
 
-inprov_stub:
+inventory_provider:
   hosts:
     inprov:

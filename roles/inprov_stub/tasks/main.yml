@@ -14,7 +14,7 @@
          inprov_stub_snmp_secrets[item.1.hostname].sec_name is defined)
     fail_msg: >-
       {{ item.1.hostname }} has no usable entry in inprov_stub_snmp_secrets.
-      Add it to inventory/group_vars/inprov_stub/vault.yml, as a community
+      Add it to inventory/group_vars/inventory_provider/vault.yml, as a community
       (SNMP v2) or as sec_name with auth and priv (SNMP v3).
     quiet: true
   loop: "{{ inprov_stub_gws_direct | subelements('hosts') }}"
