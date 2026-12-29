@@ -38,12 +38,6 @@
   roles:
     - docker
 
-- name: Churn processors
-  hosts: churn_processor
-  become: true
-  roles:
-    - churn_processor
-
 - name: InfluxDB
   hosts: influxdb
   become: true
@@ -61,6 +55,24 @@
   become: true
   roles:
     - gn_reporting_provider
+
+- name: Churn RabbitMQ
+  hosts: churn_rabbitmq
+  become: true
+  roles:
+    - churn_rabbitmq
+
+- name: Churn processors
+  hosts: churn_processor
+  become: true
+  roles:
+    - churn_processor
+
+- name: Churn collector
+  hosts: churn_collector
+  become: true
+  roles:
+    - churn_collector
 
 # Add one play per service here. Copy this shape:
 #

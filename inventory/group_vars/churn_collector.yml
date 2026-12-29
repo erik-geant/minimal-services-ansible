@@ -1,0 +1,21 @@
+---
+# Select the supported feeds. The role stops until their settings and secrets
+# have been supplied; the remaining legacy feeds still need to be ported.
+churn_collector_feeds:
+  - aconet
+  - arnes
+  - csc
+  - restena
+  - garr
+  - fccn
+  - root_dns
+
+churn_collector_amqp_brokers:
+  - "amqp://{{ hostvars['churn-rmq'].ansible_host }}:5672/{{ hostvars['churn-rmq'].churn_rabbitmq_vhost | urlencode | replace('/', '%2F') }}"
+churn_collector_amqp_username: "{{ hostvars['churn-rmq'].churn_rabbitmq_user }}"
+
+# Root DNS used the availability database; the existing InfluxDB role creates
+# this database and grants the churn user access.
+churn_collector_influx_url: "http://{{ hostvars['brian-influx'].ansible_host }}:8086"
+churn_collector_influx_database: net_availability
+churn_collector_influx_username: churn

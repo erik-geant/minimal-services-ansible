@@ -1,0 +1,22 @@
+# Managed by the churn_rabbitmq role. Contains the initial admin password.
+services:
+  rabbitmq:
+    image: {{ churn_rabbitmq_image | to_json }}
+    hostname: churn-rmq
+    restart: unless-stopped
+    ports:
+      - "{{ churn_rabbitmq_bind_address }}:{{ churn_rabbitmq_amqp_port }}:5672"
+      - "127.0.0.1:{{ churn_rabbitmq_management_port }}:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: {{ churn_rabbitmq_admin_user | replace('$', '$$') | to_json }}
+      RABBITMQ_DEFAULT_PASS: {{ churn_rabbitmq_admin_password | replace('$', '$$') | to_json }}
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+
+volumes:
+  rabbitmq-data:

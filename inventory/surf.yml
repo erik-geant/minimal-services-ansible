@@ -59,7 +59,14 @@ docker:
 churn_processor:
   hosts:
     churn-processor01:
-    churn-processor02:
+
+churn_rabbitmq:
+  hosts:
+    churn-rmq:
+
+churn_collector:
+  hosts:
+    churn-collector:
 
 influxdb:
   hosts:

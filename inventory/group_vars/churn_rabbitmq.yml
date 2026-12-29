@@ -1,0 +1,4 @@
+---
+churn_rabbitmq_bind_address: 0.0.0.0
+churn_rabbitmq_vhost: /churn/prod
+churn_rabbitmq_user: telegraf

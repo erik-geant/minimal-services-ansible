@@ -19,6 +19,8 @@ Each service gets one role. A role brings its service up on a new VM from nothin
 | `roles/docker/` | Installs Docker |
 | `roles/authorized_keys/` | Checks the key list and writes `authorized_keys` for `geant` |
 | `roles/churn_processor/` | The churn processors |
+| `roles/churn_rabbitmq/` | Single-node RabbitMQ for churn |
+| `roles/churn_collector/` | Churn collectors (partial restoration) |
 | `roles/influxdb/` | InfluxDB 1.x, in Docker |
 | `roles/clickhouse/` | ClickHouse, in Docker |
 | `roles/<service>/` | One role per service |
@@ -55,6 +57,42 @@ ansible-playbook -i inventory/surf.yml site.yml --limit inprov
 A second run right after the first must report `changed=0`.
 
 `--check --diff` shows what a run would change, without changing it. It only works on a VM that has had one real run. On a new VM it stops at the first service, because check mode does not really install the package.
+
+## Churn recovery
+
+The inventory selects one processor, `churn-processor01`, plus one RabbitMQ
+and one InfluxDB host. Removing a host from a group does not stop any
+previously running services on that host.
+
+Before deploying, supply the encrypted secrets described in the role READMEs.
+The RabbitMQ application password must match the processor and collector
+credentials. The processor's InfluxDB passwords must match the database users.
+The old collector also needs recovered feed settings and external upstreams;
+starting the broker and database alone does not restore data collection.
+The collector role does not yet support all legacy feeds; see its README.
+
+The Vault files to create or edit are:
+
+| File | Values needed |
+|---|---|
+| `inventory/host_vars/churn-rmq/vault.yml` | Create it with the RabbitMQ admin and application passwords. |
+| `inventory/host_vars/churn-collector/vault.yml` | Create it with the broker password, GARR credentials, InfluxDB `churn` password, and non-public feed settings. |
+| `inventory/group_vars/churn_processor/vault.yml` | Existing encrypted file; check its RabbitMQ, InfluxDB and other required processor settings. |
+| `inventory/host_vars/brian-influx/vault.yml` | Existing encrypted file; check the InfluxDB admin and user passwords. |
+
+Use `ansible-vault create` for new files and `ansible-vault edit` for existing
+files; do not decrypt them to plaintext in this public repository. The
+collector and RabbitMQ role READMEs list the corresponding old Hiera keys.
+
+The current RabbitMQ and InfluxDB connections between VMs do not use TLS, and
+their published ports may be internet-reachable. Confirm network restrictions
+are in place before running the plays. A single node and a persistent volume
+are not a backup.
+
+After confirming the configuration and access, run the plays against one host
+at a time: InfluxDB first, then RabbitMQ, then the processor, and finally the
+collector. Follow the safe-run procedure for each host. Check that the services
+are healthy and that real measurements reach the intended databases.
 
 ## Safe-run procedure
 
