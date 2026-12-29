@@ -24,10 +24,10 @@ firewall_hosts:
     enforce: true
     ports:
       - service: HPC site service
-        port: 443
+        port: 80
         protocol: tcp
         sources: [churn-processor01, churn-processor02]
-        reason: The churn processors read the HPC sites over HTTPS
+        reason: The churn processors read the HPC sites over HTTP
 
   gn-reporting-provider:
     enforce: true
