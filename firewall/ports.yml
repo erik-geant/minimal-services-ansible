@@ -154,7 +154,7 @@ firewall_hosts:
         reason: Users and service providers log in over HTTPS
 
   dashboard:
-    enforce: false
+    enforce: true
     ports:
       - service: SSH
         port: 22
