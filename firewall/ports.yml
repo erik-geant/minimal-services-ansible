@@ -47,7 +47,7 @@ firewall_hosts:
         reason: Serves the SCID file over HTTP
 
   inprov:
-    enforce: false
+    enforce: true
     ports:
       - service: SSH
         port: 22
