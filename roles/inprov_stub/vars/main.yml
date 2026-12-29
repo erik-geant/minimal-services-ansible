@@ -1,0 +1,41 @@
+---
+# The body of the /poller/gws/direct response, built from inprov_stub_gws_direct
+# (defaults/main.yml) and inprov_stub_snmp_secrets (the vault). The real
+# provider also turns its gws-direct config into one record per interface,
+# with the counters expanded to field/oid/snmp triples, so the churn
+# processors can turn each record into a Telegraf config unchanged.
+
+inprov_stub_gws_direct_response: >-
+  {%- set ns = namespace(records=[]) -%}
+  {%- for nren_isp in inprov_stub_gws_direct -%}
+  {%- for host in nren_isp.hosts -%}
+  {%- set snmp = inprov_stub_snmp_secrets[host.hostname] -%}
+  {%- if snmp.community is defined -%}
+  {%- set snmp_params = {'community': snmp.community} -%}
+  {%- else -%}
+  {#- SNMP v3. The API spells sec-name with a dash. -#}
+  {%- set snmp_params = {'sec-name': snmp.sec_name} -%}
+  {%- if snmp.auth is defined -%}
+  {%- set _ = snmp_params.update({'auth': snmp.auth}) -%}
+  {%- endif -%}
+  {%- if snmp.priv is defined -%}
+  {%- set _ = snmp_params.update({'priv': snmp.priv}) -%}
+  {%- endif -%}
+  {%- endif -%}
+  {%- for ifc in host.interfaces -%}
+  {%- set counters = [] -%}
+  {%- for field in ifc.counters -%}
+  {%- set _ = counters.append(
+        {'field': field, 'oid': ifc.counters[field] | string, 'snmp': snmp_params}) -%}
+  {%- endfor -%}
+  {%- set record = {'nren': nren_isp.nren, 'isp': nren_isp.isp,
+                    'hostname': host.hostname, 'tag': ifc.tag,
+                    'counters': counters} -%}
+  {%- if ifc.info is defined -%}
+  {%- set _ = record.update({'info': ifc.info}) -%}
+  {%- endif -%}
+  {%- set _ = ns.records.append(record) -%}
+  {%- endfor -%}
+  {%- endfor -%}
+  {%- endfor -%}
+  {{ ns.records | to_json }}

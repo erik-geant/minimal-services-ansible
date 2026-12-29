@@ -41,11 +41,11 @@ firewall_hosts:
   inprov:
     enforce: true
     ports:
-      - service: Inventory provider
-        port: 443
+      - service: Inventory provider stub
+        port: 80
         protocol: tcp
         sources: [churn-processor01, churn-processor02]
-        reason: The churn processors read the inventory over HTTPS
+        reason: The churn processors read the inventory stub over HTTP
 
   brian-influx:
     enforce: true

@@ -1,0 +1,270 @@
+---
+# A tiny HTTP stub: stock nginx in Docker that serves hard-coded JSON for
+# the three inventory-provider paths that the churn processors read.
+
+inprov_stub_image: nginx:1.28.3
+# Folder on the VM that holds the compose file, the nginx config and the
+# served JSON files.
+inprov_stub_dir: /var/opt/inprov-stub
+
+# The churn processors must be able to reach the stub from other machines,
+# so the port is published on all addresses. roles/docker/README.md explains
+# what that means.
+inprov_stub_http_port: 80
+
+# The compose file, rendered from this object. The container starts again at
+# boot: the docker role enables the Docker daemon at boot, and this policy
+# makes Docker start containers that were running when it stopped. Only an
+# explicit 'docker compose stop' keeps it down, also across a reboot.
+inprov_stub_compose:
+  services:
+    inprov-stub:
+      image: "{{ inprov_stub_image }}"
+      container_name: inprov-stub
+      restart: unless-stopped
+      ports:
+        # 0.0.0.0 on purpose. daemon.json binds published ports to 127.0.0.1,
+        # and the churn processors must be able to reach this stub.
+        # roles/docker/README.md explains.
+        - "0.0.0.0:{{ inprov_stub_http_port }}:80"
+      volumes:
+        - "{{ inprov_stub_dir }}/nginx-default.conf:/etc/nginx/conf.d/default.conf:ro"
+        # The www folder is mounted, not the files in it. 'copy' replaces a
+        # file with a new inode, and a mount of a single file would keep
+        # serving the old one. New JSON is picked up without a restart.
+        - "{{ inprov_stub_dir }}/www:/srv/www:ro"
+      healthcheck:
+        test: ["CMD", "curl", "-sf", "http://localhost/poller/interfaces"]
+        interval: 10s
+        timeout: 3s
+        retries: 3
+        start_period: 10s
+
+# The gws-direct polling config, in the shape of the 'gws-direct' key of the
+# production hieradata (hieradata/hostgroups/inprov.yaml of the Puppet
+# setup). The SNMP credentials are not stored here: vars/main.yml looks them
+# up per hostname in inprov_stub_snmp_secrets, which lives in
+# inventory/group_vars/inprov_stub/vault.yml.
+inprov_stub_gws_direct:
+  - nren: URAN
+    isp: RETN
+    hosts:
+      - hostname: uran-ap1-geant.kie.ua.geant.net
+        interfaces:
+          - tag: a
+            info: 'ap1 - 603'
+            counters:
+              traffic_in: "1.3.6.1.2.1.31.1.1.1.6.603"
+              traffic_out: "1.3.6.1.2.1.31.1.1.1.10.603"
+  - nren: URAN
+    isp: RETN
+    hosts:
+      - hostname: uran-ap2-geant.kie.ua.geant.net
+        interfaces:
+          - tag: b
+            info: 'ap2 - 603'
+            counters:
+              traffic_in: "1.3.6.1.2.1.31.1.1.1.6.603"
+              traffic_out: "1.3.6.1.2.1.31.1.1.1.10.603"
+  - nren: GRENA
+    isp: Cogent
+    hosts:
+      - hostname: 62.40.96.32
+        # rt0.vie.at doesn't support SNMP over v6
+        interfaces:
+          - tag: a
+            info: '1/1/c2/2 - rt0.vie.at'
+            counters:
+              traffic_in: "1.3.6.1.2.1.31.1.1.1.6.1610899586"
+              traffic_out: "1.3.6.1.2.1.31.1.1.1.10.1610899586"
+  - nren: ARNES
+    isp: Cogent
+    hosts:
+      - hostname: rarnes2.bb.arnes.si
+        interfaces:
+          - tag: d
+            info: 'et-0/1/6 - rarnes2'
+            counters:
+              traffic_in: "1.3.6.1.2.1.31.1.1.1.6.559"
+              traffic_out: "1.3.6.1.2.1.31.1.1.1.10.559"
+  - nren: ARNES
+    isp: CenturyLink
+    hosts:
+      - hostname: rarnes1.bb.arnes.si
+        interfaces:
+          - tag: a
+            info: 'xe-0/0/1:0.0 - rarnes1'
+            counters:
+              traffic_in: "1.3.6.1.2.1.31.1.1.1.6.597"
+              traffic_out: "1.3.6.1.2.1.31.1.1.1.10.597"
+  - nren: CARNET
+    isp: Cogent
+    hosts:
+      - hostname: 62.40.124.10
+        interfaces:
+          - tag: a
+            info: 'TenGigE0/0/0/31 -> Core_COGENT'
+            counters:
+              traffic_in: "1.3.6.1.2.1.31.1.1.1.6.106"
+              traffic_out: "1.3.6.1.2.1.31.1.1.1.10.106"
+  - nren: CARNET
+    isp: CenturyLink
+    hosts:
+      - hostname: 212.162.29.98
+        interfaces:
+          - tag: a
+            info: 'TenGigE0/0/2/1 -> Core_LUMEN'
+            counters:
+              traffic_in: "1.3.6.1.2.1.31.1.1.1.6.23"
+              traffic_out: "1.3.6.1.2.1.31.1.1.1.10.23"
+  - nren: KIFU
+    isp: Telia
+    hosts:
+      - hostname: 195.111.97.110
+        interfaces:
+          - tag: b
+            info: 'Bundle-Ether3 --> TELIA Commodity Transit interface'
+            counters:
+              traffic_in: "1.3.6.1.2.1.31.1.1.1.6.129"
+              traffic_out: "1.3.6.1.2.1.31.1.1.1.10.129"
+  - nren: KIFU
+    isp: Cogent
+    hosts:
+      - hostname: 195.111.97.109
+        interfaces:
+          - tag: b
+            info: 'TenGigE0/0/0/21  --> COGENT Commodity Transit interface'
+            counters:
+              traffic_in: "1.3.6.1.2.1.31.1.1.1.6.196"
+              traffic_out: "1.3.6.1.2.1.31.1.1.1.10.196"
+  - nren: RedIRIS
+    isp: CenturyLink
+    hosts:
+      - hostname: 130.206.212.253
+        interfaces:
+          - tag: a
+            info: '100GE2/0/8'
+            counters:
+              traffic_in: "1.3.6.1.2.1.31.1.1.1.6.15"
+              traffic_out: "1.3.6.1.2.1.31.1.1.1.10.15"
+  - nren: RedIRIS
+    isp: Cogent
+    hosts:
+      - hostname: 130.206.206.253
+        interfaces:
+          - tag: b
+            info: '100GE1/0/6'
+            counters:
+              traffic_in: "1.3.6.1.2.1.31.1.1.1.6.13"
+              traffic_out: "1.3.6.1.2.1.31.1.1.1.10.13"
+  - nren: RedIRIS
+    isp: CenturyLink
+    hosts:
+      - hostname: interx.rt1.mad.red.rediris.es
+        interfaces:
+          - tag: c
+            info: 'ae8.0 - COLT PNI agregado 1x100GE'
+            counters:
+              traffic_in: "1.3.6.1.2.1.31.1.1.1.6.999"
+              traffic_out: "1.3.6.1.2.1.31.1.1.1.10.999"
+  - nren: RoEduNet
+    isp: Cogent
+    hosts:
+      - hostname: 149.6.50.173
+        interfaces:
+          - tag: a
+            counters:
+              traffic_in: "1.3.6.1.2.1.31.1.1.1.6.88"
+              traffic_out: "1.3.6.1.2.1.31.1.1.1.10.88"
+  - nren: RoEduNet
+    isp: CenturyLink
+    hosts:
+      - hostname: 212.162.45.194
+        interfaces:
+          - tag: a
+            counters:
+              traffic_in: "1.3.6.1.2.1.31.1.1.1.6.9"
+              traffic_out: "1.3.6.1.2.1.31.1.1.1.10.9"
+  - nren: EENet
+    isp: Telia
+    hosts:
+      - hostname: 193.40.133.2
+        interfaces:
+          - tag: a
+            info: 'Bundle-Ether5.1299, Telia Carrier IP traffic interface'
+            counters:
+              traffic_in: "1.3.6.1.2.1.31.1.1.1.6.215"
+              traffic_out: "1.3.6.1.2.1.31.1.1.1.10.215"
+  - nren: EENet
+    isp: Cogent
+    hosts:
+      - hostname: 193.40.133.4
+        interfaces:
+          - tag: a
+            counters:
+              traffic_in: "1.3.6.1.2.1.31.1.1.1.6.111"
+              traffic_out: "1.3.6.1.2.1.31.1.1.1.10.111"
+  - nren: PSNC
+    isp: CenturyLink
+    hosts:
+      - hostname: poznan-gw7.rtr.pionier.gov.pl
+        interfaces:
+          - tag: a
+            info: 'ae2.0'
+            counters:
+              traffic_in: "1.3.6.1.2.1.31.1.1.1.6.666"
+              traffic_out: "1.3.6.1.2.1.31.1.1.1.10.666"
+      - hostname: poznan-gw8.rtr.pionier.gov.pl
+        interfaces:
+          - tag: b
+            info: 'ae2.0'
+            counters:
+              traffic_in: "1.3.6.1.2.1.31.1.1.1.6.662"
+              traffic_out: "1.3.6.1.2.1.31.1.1.1.10.662"
+      - hostname: poznan-gw7.rtr.pionier.gov.pl
+        interfaces:
+          - tag: c
+            info: 'et-0/0/6'
+            counters:
+              traffic_in: "1.3.6.1.2.1.31.1.1.1.6.554"
+              traffic_out: "1.3.6.1.2.1.31.1.1.1.10.554"
+  - nren: PSNC
+    isp: Cogent
+    hosts:
+      - hostname: poznan-gw8.rtr.pionier.gov.pl
+        interfaces:
+          - tag: a
+            info: 'et-0/1/4.0'
+            counters:
+              traffic_in: "1.3.6.1.2.1.31.1.1.1.6.729"
+              traffic_out: "1.3.6.1.2.1.31.1.1.1.10.729"
+  - nren: FCCN
+    isp: Cogent
+    hosts:
+      - hostname: GT41.fccn.pt
+        interfaces:
+          - tag: a
+            info: 'Hu0/1/0/7'
+            counters:
+              traffic_in: "1.3.6.1.2.1.31.1.1.1.6.203"
+              traffic_out: "1.3.6.1.2.1.31.1.1.1.10.203"
+  - nren: HEANET
+    isp: GTT
+    hosts:
+      - hostname: core1-pw.nn.hea.net
+        interfaces:
+          - tag: a
+            info: 'et-3/1/0'
+            counters:
+              traffic_in: "1.3.6.1.2.1.31.1.1.1.6.752"
+              traffic_out: "1.3.6.1.2.1.31.1.1.1.10.752"
+  - nren: HEANET
+    isp: Cogent
+    hosts:
+      - hostname: core1-cwt.nn.hea.net
+        interfaces:
+          - tag: a
+            info: 'et-3/1/0'
+            counters:
+              traffic_in: "1.3.6.1.2.1.31.1.1.1.6.644"
+              traffic_out: "1.3.6.1.2.1.31.1.1.1.10.644"
