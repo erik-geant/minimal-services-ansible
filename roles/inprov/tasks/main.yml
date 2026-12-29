@@ -25,6 +25,27 @@
       (inventory/host_vars/inprov/vault.yml).
     quiet: true
 
+# The old inprov_stub container holds port 80 and starts again at boot. Stop it
+# once before the new Nginx starts, then remove its folder so later runs skip
+# these tasks.
+- name: Check for the old Inventory Provider stub
+  ansible.builtin.stat:
+    path: "{{ inprov_old_stub_dir }}/docker-compose.yml"
+  register: inprov_old_stub
+
+- name: Stop the old Inventory Provider stub
+  ansible.builtin.command:
+    cmd: docker compose down
+    chdir: "{{ inprov_old_stub_dir }}"
+  when: inprov_old_stub.stat.exists
+  changed_when: true
+
+- name: Remove the old Inventory Provider stub folder
+  ansible.builtin.file:
+    path: "{{ inprov_old_stub_dir }}"
+    state: absent
+  when: inprov_old_stub.stat.exists
+
 - name: Create the Inventory Provider folder
   ansible.builtin.file:
     path: "{{ inprov_dir }}"

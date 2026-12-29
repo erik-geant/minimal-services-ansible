@@ -13,6 +13,10 @@ inprov_nginx_image: nginx:1.28.3
 # Folder on the VM that holds the compose file and the configs.
 inprov_dir: /var/opt/inprov
 
+# Folder of the old inprov_stub role. The role stops that stack once and removes
+# the folder so the new Nginx can use port 80.
+inprov_old_stub_dir: /var/opt/inprov-stub
+
 # The churn processors on other VMs reach the provider through Nginx, so the
 # port is published on all addresses. firewall/ports.yml says who may connect.
 inprov_bind_address: 0.0.0.0

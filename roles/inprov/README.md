@@ -7,6 +7,7 @@ This role replaces `roles/inprov_stub/` on the host. Keep only one of the two pl
 ## What it does
 
 - Checks that `inprov_image` and `inprov_config` are set, and that `inprov_config` points at the Redis container (`redis`, port `6379`). It stops before it changes the VM when something is missing.
+- If the VM still has the old stub folder `/var/opt/inprov-stub/docker-compose.yml`, stops that stack with `docker compose down` and removes the folder. The stub's container published port 80, so this must happen before Nginx starts.
 - Writes `/var/opt/inprov`:
   - `docker-compose.yml`: Redis, `inventory-provider` and Nginx
   - `inventory-provider/config.json`: the provider config, written from `inprov_config`
@@ -48,6 +49,7 @@ These variables are secrets. They are empty in `defaults/main.yml`. Put the real
 | `inprov_redis_image` | `redis:8.12.2-alpine` | Redis image |
 | `inprov_nginx_image` | `nginx:1.28.3` | Nginx image |
 | `inprov_dir` | `/var/opt/inprov` | Folder for the compose file and the configs |
+| `inprov_old_stub_dir` | `/var/opt/inprov-stub` | Folder of the old stub, stopped and removed once |
 | `inprov_bind_address` | `0.0.0.0` | Address Nginx is published on |
 | `inprov_http_port` | `80` | HTTP port on the VM |
 | `inprov_redis_uid` | `999` | User id of the Redis user in the image |
