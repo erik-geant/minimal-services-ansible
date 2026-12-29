@@ -11,9 +11,11 @@ Each service gets one role. A role brings its service up on a new VM from nothin
 | `inventory/surf.yml` | The list of VMs and how to connect to them |
 | `inventory/group_vars/surf.yml` | The list of SSH public keys that may log in |
 | `inventory/group_vars/<group>.yml` | Settings for the service on the hosts in that group |
-| `site.yml` | Sets up the VMs. The base comes first, then Docker on the hosts in the `docker` group, then one play per service. |
+| `site.yml` | Sets up the VMs. The base comes first, then the firewall, then Docker on the hosts in the `docker` group, then one play per service. |
 | `provision-authorized-keys.yml` | Writes the SSH keys to the VMs |
+| `firewall/ports.yml` | Which ports are open on which VM, and for whom |
 | `roles/common/` | Base setup for every VM |
+| `roles/firewall/` | The host firewall, made from `firewall/ports.yml` |
 | `roles/docker/` | Installs Docker |
 | `roles/authorized_keys/` | Checks the key list and writes `authorized_keys` for `geant` |
 | `roles/churn_processor/` | The churn processors |
@@ -56,7 +58,7 @@ A second run right after the first must report `changed=0`.
 
 ## Safe-run procedure
 
-A wrong SSH key list or SSH setting can lock everyone out of a VM. Follow these steps for `provision-authorized-keys.yml`, and for the first run of `site.yml` on a VM.
+A wrong SSH key list or SSH setting can lock everyone out of a VM. Follow these steps for `provision-authorized-keys.yml`, for the first run of `site.yml` on a VM, and when you turn on or change its firewall.
 
 1. Open an SSH session to the VM and keep it open. If the run breaks SSH, you still have a working shell.
 2. Run the playbook against that one VM with `--limit <hostname>`.
@@ -113,9 +115,23 @@ The playbook stops before it changes any VM when the list is empty, an entry has
    ansible-lint
    ```
 
-If the service runs in Docker, add its host to the `docker` group in `inventory/surf.yml`. Only hosts in that group get Docker. Read `roles/docker/README.md` first. A published container port is open to the internet unless it is bound to a local address.
+If the service runs in Docker, add its host to the `docker` group in `inventory/surf.yml`. Only hosts in that group get Docker. Read `roles/docker/README.md` first.
 
-If the role needs a secret, read the next section.
+If other machines must reach the service, add its port to `firewall/ports.yml`. The next section explains how.
+
+If the role needs a secret, read the section about secrets.
+
+## Firewall
+
+`firewall/ports.yml` lists the open ports of every VM and who may connect to them. A VM with `enforce: true` in that file drops everything else, on IPv4 and IPv6. With `enforce: false`, a run does not touch the firewall of the VM. A VM that already has it keeps it until you remove it. `roles/firewall/README.md` has the command.
+
+To open a port, add an entry to that file and open a pull request. After it is merged, someone with access runs the firewall part for that VM:
+
+```bash
+ansible-playbook -i inventory/surf.yml site.yml --tags firewall --limit <hostname> --ask-vault-pass
+```
+
+The run starts with a list of what it will do with each VM. It ends with the result for each VM and the ports that stay closed because nobody has said who needs them. When a VM fails, the run stops there and names the VMs that it did not reach. `roles/firewall/README.md` explains the fields, the private addresses and the way back.
 
 ## Secrets
 

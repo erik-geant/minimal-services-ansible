@@ -1,0 +1,105 @@
+---
+# Loads new rules without locking anyone out. A timer on the host restores the
+# previous rules, unless a new SSH connection works first.
+
+# A host without Docker does not track connections yet. The kernel would then
+# see a connection that is already open as a new one, and the rules would block
+# it. So tracking runs for a while first, without blocking anything.
+- name: Track the open connections before the first rules are loaded
+  when: firewall_loaded.rc != 0
+  block:
+    - name: Install the rules that only track connections
+      ansible.builtin.copy:
+        src: tracking.nft
+        dest: "{{ firewall_dir }}/tracking.nft"
+        owner: root
+        group: root
+        mode: "0600"
+
+    - name: Start to track connections
+      ansible.builtin.command:
+        cmd: nft -f {{ firewall_dir }}/tracking.nft
+      changed_when: true
+
+    - name: Give the open connections time to be seen
+      ansible.builtin.pause:
+        seconds: "{{ firewall_tracking_seconds }}"
+
+- name: Load the new rules and prove that SSH still works
+  block:
+    - name: Start the timer that restores the previous rules
+      ansible.builtin.command:
+        cmd: >-
+          systemd-run --collect --unit=surf-firewall-rollback
+          --on-active={{ firewall_rollback_seconds }} --timer-property=AccuracySec=1s
+          {{ firewall_dir }}/rollback.sh
+      changed_when: true
+
+    - name: Load the new rules
+      ansible.builtin.command:
+        cmd: nft -f {{ firewall_dir }}/candidate.nft
+      changed_when: true
+
+    - name: Read the rules that were just loaded
+      ansible.builtin.command:
+        cmd: nft --stateless list table inet surf_firewall
+      register: firewall_new
+      changed_when: false
+      no_log: true
+
+    # The open connection would keep working even when new ones are blocked.
+    - name: Close the SSH connection
+      ansible.builtin.meta: reset_connection
+
+    - name: Open a new SSH connection
+      ansible.builtin.wait_for_connection:
+        connect_timeout: 5
+        sleep: 2
+        timeout: "{{ firewall_connect_seconds }}"
+
+    - name: Stop the timer
+      ansible.builtin.systemd_service:
+        name: surf-firewall-rollback.timer
+        state: stopped
+
+    - name: Check that the new rules are still loaded
+      ansible.builtin.command:
+        cmd: nft --stateless list table inet surf_firewall
+      register: firewall_after
+      changed_when: false
+      failed_when: firewall_after.stdout != firewall_new.stdout
+      no_log: true
+
+    - name: Keep the new rules for the next boot
+      ansible.builtin.copy:
+        src: "{{ firewall_dir }}/candidate.nft"
+        dest: "{{ firewall_dir }}/rules.nft"
+        remote_src: true
+        owner: root
+        group: root
+        mode: "0600"
+      diff: false
+
+    - name: Keep a copy of the loaded rules to compare with at the next run
+      ansible.builtin.copy:
+        content: "{{ firewall_new.stdout }}"
+        dest: "{{ firewall_dir }}/loaded.txt"
+        owner: root
+        group: root
+        mode: "0600"
+      diff: false
+      no_log: true
+  rescue:
+    - name: Wait until the host has restored its previous rules
+      ansible.builtin.wait_for_connection:
+        connect_timeout: 5
+        delay: "{{ firewall_rollback_seconds }}"
+        sleep: 2
+        timeout: "{{ firewall_rollback_seconds + 60 }}"
+
+    - name: Stop because the new rules did not work
+      ansible.builtin.fail:
+        msg: >-
+          The new firewall rules did not work on {{ inventory_hostname }}, so the
+          host went back to its previous rules. SSH works again. The rules that
+          failed are in {{ firewall_dir }}/candidate.nft on the host.

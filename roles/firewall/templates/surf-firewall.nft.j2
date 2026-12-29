@@ -1,0 +1,54 @@
+# Managed by Ansible (role: firewall). Do not edit here, changes are overwritten.
+# The open ports come from firewall/ports.yml in minimal-services-ansible.
+
+# The first two lines make a reload replace only this table, in one step.
+# Never add 'flush ruleset': it would also delete Docker's rules.
+table inet surf_firewall
+delete table inet surf_firewall
+
+table inet surf_firewall {
+  # This chain runs before Docker rewrites the destination of a packet. So one
+  # rule on the port that the client used covers processes and containers.
+  chain incoming {
+    type filter hook prerouting priority mangle; policy drop;
+
+    # The host itself and its containers.
+    iifname { "lo", "docker*", "br-*" } accept
+
+    # IPv6 stops working without these. They come before the 'ct' rule because
+    # neighbour discovery is not tracked.
+    icmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem, echo-request, nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert, mld-listener-query } accept
+    ip6 saddr fe80::/10 udp sport 547 udp dport 546 accept
+
+    # Replies to connections that the host or a container opened.
+    ct state established,related accept
+
+    icmp type { destination-unreachable, time-exceeded, parameter-problem, echo-request } accept
+
+{% for entry in firewall_hosts[inventory_hostname].ports if entry.sources != ['unknown'] %}
+    # {{ entry.service }}
+{% if entry.sources == ['everyone'] %}
+    {{ entry.protocol }} dport {{ entry.port }} accept
+{% else %}
+{% set addresses = namespace(all=[]) %}
+{% for source in entry.sources %}
+{% if source in groups['surf'] %}
+{% set addresses.all = addresses.all + [hostvars[source].ansible_host, hostvars[source].surf_ipv6] %}
+{% else %}
+{% set addresses.all = addresses.all + firewall_private_addresses[source] %}
+{% endif %}
+{% endfor %}
+{% for address in addresses.all | unique | reject('search', ':') %}
+    ip saddr {{ address }} {{ entry.protocol }} dport {{ entry.port }} accept
+{% endfor %}
+{% for address in addresses.all | unique | select('search', ':') %}
+    ip6 saddr {{ address }} {{ entry.protocol }} dport {{ entry.port }} accept
+{% endfor %}
+{% endif %}
+{% endfor %}
+
+    # Everything else is dropped. A few drops per minute go to the kernel log.
+    limit rate 10/minute log prefix "surf-firewall drop: "
+    counter
+  }
+}

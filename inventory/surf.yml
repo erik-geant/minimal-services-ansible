@@ -4,37 +4,37 @@ surf:
   hosts:
     hpc-dashboard:
       ansible_host: 194.171.167.70
-      # ansible_host: 2001:610:1:4975:194:171:167:70
+      surf_ipv6: 2001:610:1:4975:194:171:167:70
     gn-reporting-provider:
       ansible_host: 194.171.167.71
-      # ansible_host: 2001:610:1:4975:194:171:167:71
+      surf_ipv6: 2001:610:1:4975:194:171:167:71
     inprov:
       ansible_host: 194.171.167.72
-      # ansible_host: 2001:610:1:4975:194:171:167:72
+      surf_ipv6: 2001:610:1:4975:194:171:167:72
     brian-influx:
       ansible_host: 194.171.167.73
-      # ansible_host: 2001:610:1:4975:194:171:167:73
+      surf_ipv6: 2001:610:1:4975:194:171:167:73
     churn-collector:
       ansible_host: 194.171.167.74
-      # ansible_host: 2001:610:1:4975:194:171:167:74
+      surf_ipv6: 2001:610:1:4975:194:171:167:74
     churn-processor01:
       ansible_host: 194.171.167.75
-      # ansible_host: 2001:610:1:4975:194:171:167:75
+      surf_ipv6: 2001:610:1:4975:194:171:167:75
     churn-processor02:
       ansible_host: 194.171.167.76
-      # ansible_host: 2001:610:1:4975:194:171:167:76
+      surf_ipv6: 2001:610:1:4975:194:171:167:76
     churn-rmq:
       ansible_host: 194.171.167.77
-      # ansible_host: 2001:610:1:4975:194:171:167:77
+      surf_ipv6: 2001:610:1:4975:194:171:167:77
     brian-clickhouse:
       ansible_host: 194.171.167.78
-      # ansible_host: 2001:610:1:4975:194:171:167:78
+      surf_ipv6: 2001:610:1:4975:194:171:167:78
     idp:
       ansible_host: 194.171.167.79
-      # ansible_host: 2001:610:1:4975:194:171:167:79
+      surf_ipv6: 2001:610:1:4975:194:171:167:79
     dashboard:
       ansible_host: 194.171.167.80
-      # ansible_host: 2001:610:1:4975:194:171:167:80
+      surf_ipv6: 2001:610:1:4975:194:171:167:80
 
   vars:
     ansible_ssh_common_args: '-o StrictHostKeyChecking=accept-new'

@@ -1,0 +1,31 @@
+---
+# Puts the firewall on a host that has 'enforce: true' in firewall/ports.yml.
+# Every other host keeps what it has. roles/firewall/README.md explains how.
+
+- name: Read the firewall mapping
+  ansible.builtin.include_vars:
+    file: "{{ firewall_mapping_file }}"
+
+- name: Put the firewall on this host
+  when: (firewall_hosts[inventory_hostname] | default({})).enforce | default(false)
+  block:
+    - name: Install, load and save the rules
+      ansible.builtin.include_tasks: enforce.yml
+  rescue:
+    - name: Stop and name the hosts that were not reached
+      ansible.builtin.fail:
+        msg: >-
+          The firewall run failed on {{ inventory_hostname }}. The error is above.
+          The run stops here. Hosts that were not reached:
+          {{ ansible_play_hosts_all[ansible_play_hosts_all.index(inventory_hostname) + 1 :]
+          | join(', ') | default('none', true) }}.
+
+# A host that had the firewall before keeps its rules. The report says so.
+- name: Look for rules from an earlier run
+  ansible.builtin.command:
+    cmd: nft list tables
+  register: firewall_tables
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: not (firewall_hosts[inventory_hostname] | default({})).enforce | default(false)

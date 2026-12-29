@@ -1,0 +1,163 @@
+---
+# Which ports are open on which SURF VM, and for whom. The firewall rules are
+# made from this file. A port that is not listed here is closed.
+#
+# Service owners: check the ports of your host and add the ones that are missing.
+#
+# 'enforce: true' puts the firewall on the host at the next run of site.yml.
+#
+# sources: [everyone]        the whole internet
+#          [churn-rmq]       a host from inventory/surf.yml
+#          [some-name]       a name from firewall_private_sources below
+#          [unknown]         nobody has said who needs it, so it stays closed
+#
+# This repo is public. Never write an address in this file.
+# roles/firewall/README.md explains each field and how to add a private source.
+
+# Names of sources whose addresses are in firewall/vault.yml, encrypted.
+firewall_private_sources: []
+
+firewall_hosts:
+  hpc-dashboard:
+    enforce: false
+    ports:
+      - service: SSH
+        port: 22
+        protocol: tcp
+        sources: [everyone]
+        reason: Administration and Ansible. Login works with a listed key only.
+      - service: HPC site service
+        port: 443
+        protocol: tcp
+        sources: [churn-processor01, churn-processor02]
+        reason: The churn processors read the HPC sites over HTTPS
+
+  gn-reporting-provider:
+    enforce: false
+    ports:
+      - service: SSH
+        port: 22
+        protocol: tcp
+        sources: [everyone]
+        reason: Administration and Ansible. Login works with a listed key only.
+      - service: GN reporting provider
+        port: 80
+        protocol: tcp
+        sources: [everyone]
+        reason: Serves the SCID file over HTTP
+
+  inprov:
+    enforce: false
+    ports:
+      - service: SSH
+        port: 22
+        protocol: tcp
+        sources: [everyone]
+        reason: Administration and Ansible. Login works with a listed key only.
+      - service: Inventory provider
+        port: 443
+        protocol: tcp
+        sources: [churn-processor01, churn-processor02]
+        reason: The churn processors read the inventory over HTTPS
+
+  brian-influx:
+    enforce: false
+    ports:
+      - service: SSH
+        port: 22
+        protocol: tcp
+        sources: [everyone]
+        reason: Administration and Ansible. Login works with a listed key only.
+      - service: InfluxDB
+        port: 8086
+        protocol: tcp
+        sources: [churn-processor01, churn-processor02]
+        reason: The churn processors write metrics
+
+  churn-collector:
+    enforce: false
+    ports:
+      - service: SSH
+        port: 22
+        protocol: tcp
+        sources: [everyone]
+        reason: Administration and Ansible. Login works with a listed key only.
+
+  churn-processor01:
+    enforce: false
+    ports:
+      - service: SSH
+        port: 22
+        protocol: tcp
+        sources: [everyone]
+        reason: Administration and Ansible. Login works with a listed key only.
+      - service: node exporter
+        port: 9100
+        protocol: tcp
+        sources: [unknown]
+        reason: Prometheus reads the state of the processors
+
+  churn-processor02:
+    enforce: false
+    ports:
+      - service: SSH
+        port: 22
+        protocol: tcp
+        sources: [everyone]
+        reason: Administration and Ansible. Login works with a listed key only.
+      - service: node exporter
+        port: 9100
+        protocol: tcp
+        sources: [unknown]
+        reason: Prometheus reads the state of the processors
+
+  churn-rmq:
+    enforce: false
+    ports:
+      - service: SSH
+        port: 22
+        protocol: tcp
+        sources: [everyone]
+        reason: Administration and Ansible. Login works with a listed key only.
+      - service: RabbitMQ
+        port: 5672
+        protocol: tcp
+        sources: [churn-processor01, churn-processor02]
+        reason: The churn processors read messages
+
+  brian-clickhouse:
+    enforce: false
+    ports:
+      - service: SSH
+        port: 22
+        protocol: tcp
+        sources: [everyone]
+        reason: Administration and Ansible. Login works with a listed key only.
+      - service: ClickHouse HTTP
+        port: 8123
+        protocol: tcp
+        sources: [churn-processor01, churn-processor02]
+        reason: The churn processors write metrics
+
+  idp:
+    enforce: false
+    ports:
+      - service: SSH
+        port: 22
+        protocol: tcp
+        sources: [everyone]
+        reason: Administration and Ansible. Login works with a listed key only.
+      - service: IdP
+        port: 443
+        protocol: tcp
+        sources: [everyone]
+        reason: Users and service providers log in over HTTPS
+
+  dashboard:
+    enforce: false
+    ports:
+      - service: SSH
+        port: 22
+        protocol: tcp
+        sources: [everyone]
+        reason: Administration and Ansible. Login works with a listed key only.

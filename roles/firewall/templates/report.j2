@@ -1,0 +1,16 @@
+{% for host in ansible_play_hosts_all %}
+{% set map = firewall_hosts[host] | default({}) %}
+{% if host not in ansible_play_hosts %}
+FAILED {{ host }}: the run stopped on this host. The error is above.
+{% elif map.enforce | default(false) %}
+ON {{ host }}
+{% for entry in map.ports if entry.sources == ['unknown'] %}
+  CLOSED {{ entry.port }}/{{ entry.protocol }} ({{ entry.service }}): nobody has said who needs it.
+{% endfor %}
+{% else %}
+SKIPPED {{ host }}: it {{ "has 'enforce: false'" if map else 'is not in firewall/ports.yml' }}.
+{% if 'inet surf_firewall' in (hostvars[host].firewall_tables | default({})).stdout | default('') %}
+  WARNING: rules from an earlier run are still loaded. roles/firewall/README.md says how to remove them.
+{% endif %}
+{% endif %}
+{% endfor %}
