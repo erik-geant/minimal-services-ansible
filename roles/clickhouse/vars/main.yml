@@ -1,0 +1,94 @@
+---
+clickhouse_header: "# Managed by the clickhouse role (minimal-services-ansible).\n"
+
+# What the role writes into each file on the VM. Edit the settings here, not
+# the files: Ansible writes them out as YAML, with the right indentation and
+# quotes, so a typo here cannot leave a broken file behind.
+
+clickhouse_compose:
+  services:
+    clickhouse:
+      image: "{{ clickhouse_image }}"
+      container_name: clickhouse
+      restart: unless-stopped
+      networks: [clickhouse]
+      ports:
+        - "{{ clickhouse_http_bind_address }}:{{ clickhouse_http_port }}:8123"
+        - "127.0.0.1:{{ clickhouse_tcp_port }}:9000"
+      ulimits:
+        nofile: { soft: 262144, hard: 262144 }
+      volumes:
+        - "{{ clickhouse_dir }}/settings.yml:/etc/clickhouse-server/config.d/settings.yml:ro"
+        - "{{ clickhouse_dir }}/admin.yml:/etc/clickhouse-server/users.d/admin.yml:ro"
+        - clickhouse-data:/var/lib/clickhouse
+        - clickhouse-logs:/var/log/clickhouse-server
+      healthcheck:
+        test: [CMD, wget, --spider, -q, "http://localhost:8123/ping"]
+        interval: 10s
+        timeout: 3s
+        retries: 3
+        start_period: 30s
+  networks:
+    clickhouse:
+      ipam:
+        config:
+          - subnet: "{{ clickhouse_network_subnet }}"
+  volumes:
+    clickhouse-data: {}
+    clickhouse-logs: {}
+
+# Goes to config.d/. ClickHouse writes an XML attribute such as remove="remove"
+# as the key "@remove".
+clickhouse_settings:
+  logger:
+    level: information
+    size: 100M
+    count: 3
+  # Off: only for deep debugging and profiling.
+  trace_log: { "@remove": remove }
+  background_schedule_pool_log: { "@remove": remove }
+  processors_profile_log: { "@remove": remove }
+  # Keep the system logs for 7 days.
+  text_log:
+    level: warning
+    ttl: event_date + INTERVAL 7 DAY DELETE
+  query_log: { ttl: event_date + INTERVAL 7 DAY DELETE }
+  # Collect metrics every 15 seconds instead of every second.
+  metric_log:
+    ttl: event_date + INTERVAL 7 DAY DELETE
+    collect_interval_milliseconds: 15000
+  part_log: { ttl: event_date + INTERVAL 7 DAY DELETE }
+  asynchronous_metric_log: { ttl: event_date + INTERVAL 7 DAY DELETE }
+  asynchronous_metrics_update_period_s: 15
+  query_views_log: { ttl: event_date + INTERVAL 7 DAY DELETE }
+  asynchronous_insert_log: { ttl: event_date + INTERVAL 7 DAY DELETE }
+  # Keep 1 GiB free on the data disk. ClickHouse then refuses inserts and
+  # merges before the disk is full, which leaves room to drop partitions and
+  # recover.
+  storage_configuration:
+    disks:
+      default:
+        keep_free_space_bytes: 1073741824
+
+# Goes to users.d/. The default user may log in only from the container
+# itself. The admin user may also log in from the VM, whose connections come
+# from the Docker network.
+clickhouse_admin:
+  users: "{{ {'default': clickhouse_default_user_config, clickhouse_admin_user: clickhouse_admin_user_config} }}"
+
+# Ansible does not template dictionary keys, so clickhouse_admin above puts the
+# admin user under its name.
+clickhouse_default_user_config:
+  networks:
+    "@replace": replace
+    ip: ["::1", 127.0.0.1]
+clickhouse_admin_user_config:
+  password_sha256_hex: "{{ clickhouse_admin_password | hash('sha256') }}"
+  networks:
+    ip: ["::1", 127.0.0.1, "{{ clickhouse_network_subnet }}"]
+  profile: default
+  quota: default
+  access_management: 1
+  named_collection_control: 1
+  show_named_collections: 1
+  show_named_collections_secrets: 1
