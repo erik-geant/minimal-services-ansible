@@ -19,7 +19,7 @@ firewall_private_sources: []
 
 firewall_hosts:
   hpc-dashboard:
-    enforce: false
+    enforce: true
     ports:
       - service: SSH
         port: 22
