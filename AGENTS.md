@@ -67,7 +67,7 @@ Never write any of these into it:
 
 A secret may be in the repo only when it is encrypted with Ansible Vault. Before a commit, check that every `vault.yml` starts with `$ANSIBLE_VAULT`.
 
-When a role needs a secret, give the variable a clear name and an empty value in `defaults/main.yml`. The real value goes into `inventory/host_vars/<host>/vault.yml`, encrypted with `ansible-vault encrypt`. The README has the steps.
+When a role needs a secret, give the variable a clear name and an empty value in `defaults/main.yml`. The real value goes into `inventory/host_vars/<host>/vault.yml`, or into `inventory/group_vars/<group>/vault.yml` when every host in the group shares it, encrypted with `ansible-vault encrypt`. The README has the steps.
 
 ### Do not lock anyone out
 
