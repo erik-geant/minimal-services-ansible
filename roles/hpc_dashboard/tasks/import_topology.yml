@@ -1,0 +1,139 @@
+---
+# One-time import of NRENs, sites and connections from a topology export
+# (see README.md and files/README.md for the JSON shape and how to supply
+# it as an ansible-vault encrypted file). Safe to re-run: every create call
+# accepts a 409 conflict as "already there" and does nothing further for
+# that record. Existence of the seed file is already checked in main.yml.
+
+- name: Load the topology seed file
+  ansible.builtin.set_fact:
+    hpc_dashboard_seed_nrens: "{{ lookup('file', hpc_dashboard_topology_seed_file) | from_json }}"
+
+# The app has no bootstrap endpoint for its first API token, so this writes
+# one directly into the database it already owns (MYSQL_DATABASE grants it
+# full privileges there). Re-running only refreshes "enabled".
+- name: Create a read-write API token for the import
+  vars:
+    # Secrets can contain '$' (and other shell-special characters), which
+    # bash would otherwise try to expand inside the double-quoted echo
+    # below (e.g. "$2b$12$..." -> "$2" then "$12"). The mysql password is
+    # passed via MYSQL_PWD instead of -p, so it never touches bash quoting
+    # or the process list at all.
+    hpc_dashboard_import_api_token_escaped: "{{ vault_hpc_dashboard_import_api_token | replace('$', '\\$') }}"
+  # All continuation lines are kept at the same indentation on purpose:
+  # YAML's folded scalar (">-") only turns a line break into a literal
+  # newline when it follows a *more* indented line, which previously broke
+  # the pipe to "docker compose exec" onto its own statement. Keeping one
+  # indentation level makes every break fold into a plain space instead.
+  ansible.builtin.shell: >-
+    set -o pipefail &&
+    echo "INSERT INTO api_tokens (name, token_value, access_mode, enabled, created_at, updated_at)
+    VALUES ('ansible-topology-import', '{{ hpc_dashboard_import_api_token_escaped }}', 'read_write', 1, NOW(), NOW())
+    ON DUPLICATE KEY UPDATE enabled = 1;"
+    | docker compose exec -T -e MYSQL_PWD hpc-dashboard-db
+    mariadb -u {{ hpc_dashboard_mysql_user }} {{ hpc_dashboard_mysql_db }}
+  args:
+    chdir: "{{ hpc_dashboard_data_dir }}"
+    executable: /bin/bash
+  environment:
+    MYSQL_PWD: "{{ vault_hpc_dashboard_mysql_password }}"
+  changed_when: true
+  no_log: true
+
+- name: Create the NRENs
+  ansible.builtin.uri:
+    url: "http://localhost:{{ hpc_dashboard_http_port }}/api/v1/nrens"
+    method: POST
+    headers:
+      Authorization: "ApiKey {{ vault_hpc_dashboard_import_api_token }}"
+    body_format: json
+    body:
+      name: "{{ item.name }}"
+      country: "{{ item.country | default(omit) }}"
+      asn: "{{ item.asn }}"
+    status_code: [201, 409]
+  loop: "{{ hpc_dashboard_seed_nrens }}"
+  loop_control:
+    label: "{{ item.name }}"
+  no_log: true
+
+- name: Look up the created NRENs
+  ansible.builtin.uri:
+    url: "http://localhost:{{ hpc_dashboard_http_port }}/api/v1/nrens"
+    method: GET
+    headers:
+      Authorization: "ApiKey {{ vault_hpc_dashboard_import_api_token }}"
+    status_code: [200]
+  register: hpc_dashboard_nren_list
+  no_log: true
+
+- name: Map NREN names to their IDs in this deployment
+  ansible.builtin.set_fact:
+    hpc_dashboard_nren_id_map: "{{ dict(hpc_dashboard_nren_list.json | map(attribute='name') | zip(hpc_dashboard_nren_list.json | map(attribute='id'))) }}"
+
+- name: Flatten the seed file into (nren, site) pairs
+  ansible.builtin.set_fact:
+    hpc_dashboard_seed_site_pairs: "{{ hpc_dashboard_seed_nrens | subelements('sites') }}"
+
+- name: Create the sites
+  ansible.builtin.uri:
+    url: "http://localhost:{{ hpc_dashboard_http_port }}/api/v1/sites"
+    method: POST
+    headers:
+      Authorization: "ApiKey {{ vault_hpc_dashboard_import_api_token }}"
+    body_format: json
+    body:
+      name: "{{ item.1.name }}"
+      comment: "{{ item.1.comment | default(omit) }}"
+      nren_id: "{{ hpc_dashboard_nren_id_map[item.0.name] }}"
+    status_code: [201, 409]
+  loop: "{{ hpc_dashboard_seed_site_pairs }}"
+  loop_control:
+    label: "{{ item.1.name }}"
+  no_log: true
+
+- name: Look up the created sites
+  ansible.builtin.uri:
+    url: "http://localhost:{{ hpc_dashboard_http_port }}/api/v1/sites"
+    method: GET
+    headers:
+      Authorization: "ApiKey {{ vault_hpc_dashboard_import_api_token }}"
+    status_code: [200]
+  register: hpc_dashboard_site_list
+  no_log: true
+
+# Assumes site names are unique across the whole deployment, which matches
+# the source export. Revisit this if two NRENs ever share a site name.
+- name: Map site names to their IDs in this deployment
+  ansible.builtin.set_fact:
+    hpc_dashboard_site_id_map: "{{ dict(hpc_dashboard_site_list.json | map(attribute='name') | zip(hpc_dashboard_site_list.json | map(attribute='id'))) }}"
+
+- name: Flatten the seed file into (site, connection) pairs
+  ansible.builtin.set_fact:
+    hpc_dashboard_seed_connection_pairs: "{{ hpc_dashboard_seed_site_pairs | map(attribute=1) | list | subelements('connections') }}"
+
+- name: Create the connections
+  ansible.builtin.uri:
+    url: "http://localhost:{{ hpc_dashboard_http_port }}/api/v1/connections"
+    method: POST
+    headers:
+      Authorization: "ApiKey {{ vault_hpc_dashboard_import_api_token }}"
+    body_format: json
+    body:
+      site_id: "{{ hpc_dashboard_site_id_map[item.0.name] }}"
+      link_hostname: "{{ item.1.link_hostname }}"
+      interface_name: "{{ item.1.interface_name }}"
+      utilization_interface_name: "{{ item.1.utilization_interface_name | default(omit) }}"
+      ipv4_remote_peer: "{{ item.1.ipv4_remote_peer | default(omit) }}"
+      ipv6_remote_peer: "{{ item.1.ipv6_remote_peer | default(omit) }}"
+      peering_hostname: "{{ item.1.peering_hostname | default(omit) }}"
+      comment: "{{ item.1.comment | default(omit) }}"
+      icmp_nren: "{{ item.1.icmp_nren }}"
+      icmpv6_nren: "{{ item.1.icmpv6_nren | default(omit) }}"
+      icmp_poi: "{{ item.1.icmp_poi }}"
+      icmpv6_poi: "{{ item.1.icmpv6_poi | default(omit) }}"
+    status_code: [201, 409]
+  loop: "{{ hpc_dashboard_seed_connection_pairs }}"
+  loop_control:
+    label: "{{ item.0.name }}: {{ item.1.link_hostname }}:{{ item.1.interface_name }}"
+  no_log: true

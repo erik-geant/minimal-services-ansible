@@ -1,0 +1,14 @@
+---
+# hpc-dashboard: HPC dashboard app config. OTOBO/OIDC URLs and client ID are
+# in vault.yml, not here - see roles/hpc_dashboard/README.md.
+
+# Puppet pins this version (manifests/service.pp in the hpc_dashboard repo).
+hpc_dashboard_version: "0.19"
+# Same Artifactory repo prefix used by roles/churn_collector; confirmed the
+# image exists there with: docker manifest inspect
+# artifactory.software.geant.org/geant-swd-docker/geant-hpc-dashboard:0.19
+hpc_dashboard_image_repository: "artifactory.software.geant.org/geant-swd-docker"
+
+# Leave unset to skip the one-time topology import. This points at a file
+# on the Ansible control machine, not in this repo - see roles/hpc_dashboard/README.md.
+# hpc_dashboard_topology_seed_file: "/path/outside/this/repo/topology-export.json"

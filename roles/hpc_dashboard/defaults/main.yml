@@ -1,0 +1,39 @@
+---
+hpc_dashboard_data_dir: /var/opt/hpc-dashboard
+# Puppet pins this version (manifests/service.pp in the hpc_dashboard repo).
+hpc_dashboard_version: "0.19"
+hpc_dashboard_image_repository: ""
+
+# Browser/GUI and churn-processor API access both go over plain HTTP, port
+# 80 (firewall/ports.yml, sources: [everyone]) - no TLS certificate is
+# available yet, same no-SSL approach used elsewhere in this migration (see
+# churn_sensu).
+hpc_dashboard_bind_address: 0.0.0.0
+hpc_dashboard_http_port: 80
+hpc_dashboard_internal_port: 9900
+
+# MariaDB in Docker, local to this host. The app only ships a PyMySQL driver
+# (no Postgres driver), so database_dsn must be a mysql:// URL - MariaDB
+# speaks the same wire protocol, so PyMySQL works against it unchanged.
+# mysql:8.4's own image needs the x86-64-v2 CPU baseline (sse4_2, popcnt,
+# etc.), which Proxmox's generic "Common KVM processor" vCPU type does not
+# expose - it fails at startup with "Fatal glibc error: CPU does not
+# support x86-64-v2". MariaDB's official image does not have this
+# requirement (confirmed working on this VM's CPU).
+hpc_dashboard_mysql_image: mariadb:11.4
+hpc_dashboard_mysql_db: hpc_dashboard
+hpc_dashboard_mysql_user: hpc_dashboard
+
+# Path to a one-time topology export to import via the REST API on first
+# deploy, read on the Ansible control machine. Defaults to the file this
+# role expects to find already ansible-vault encrypted in the repo (see
+# files/README.md) - the import is skipped when it is absent. Pass
+# -e hpc_dashboard_topology_seed_file=/path/elsewhere to use a different,
+# unencrypted file instead without committing anything.
+hpc_dashboard_topology_seed_file: "{{ role_path }}/files/topology-seed.json"
+
+# Local (non-OIDC) admin account, used to sign into the GUI while OIDC is
+# not configured. Set vault_hpc_dashboard_admin_password to create it; leave
+# that vault var empty to skip. Local users always get the service_manager
+# (full admin) role in the app.
+hpc_dashboard_admin_username: "admin"
