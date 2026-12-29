@@ -32,7 +32,7 @@ It uses `community.clickhouse`. `requirements.yml` pins its version.
 | 8123 (HTTP) | all addresses | The churn processors on other VMs write to it. Every request needs a user and password. |
 | 9000 (native) | `127.0.0.1` | Only the role uses it, from the VM itself. |
 
-`firewall/ports.yml` says who may connect, on a VM with `enforce: true`. Without it, anyone who can reach the VM can reach port 8123. Set `clickhouse_http_bind_address` to `127.0.0.1` to keep port 8123 on the VM. `roles/docker/README.md` explains how Docker publishes ports.
+`firewall/ports.yml` says who may connect, on a VM that has the firewall. A VM that never had the firewall lets anyone who can reach it reach the port. Set `clickhouse_http_bind_address` to `127.0.0.1` to keep port 8123 on the VM. `roles/docker/README.md` explains how Docker publishes ports.
 
 The admin user may log in only from the VM itself. A connection from the VM reaches the container from the subnet of its Docker network, `clickhouse_network_subnet`, so `admin.xml` allows that subnet. Connections from other machines keep their own address and are refused for admin.
 

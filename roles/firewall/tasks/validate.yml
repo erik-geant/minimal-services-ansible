@@ -66,17 +66,26 @@
     label: "{{ item.0.key }} {{ item.1.port | default('?') }}/{{ item.1.protocol | default('?') }}"
   run_once: true
 
-- name: Check that every host in the mapping keeps SSH open
+# The SSH test in load.yml only proves that the control machine can log in. With
+# a shorter list of sources, that test could pass and lock out everybody else.
+- name: Check that every host in the mapping keeps SSH open to everyone
   ansible.builtin.assert:
     that:
-      - >-
-        item.value.ports | selectattr('port', 'equalto', 22) | selectattr('protocol', 'equalto', 'tcp')
-        | rejectattr('sources', 'equalto', ['unknown']) | list | length > 0
+      - firewall_ssh_entries | length > 0
+      - firewall_ssh_entries | rejectattr('sources', 'equalto', ['everyone']) | length == 0
     fail_msg: >-
-      firewall/ports.yml, host {{ item.key }}: there is no open entry for port 22/tcp.
-      The firewall would lock everyone out.
+      firewall/ports.yml, host {{ item.key }}: port 22/tcp must be listed with
+      'sources: [everyone]'. Anything else could lock people out.
     quiet: true
   loop: "{{ firewall_hosts | dict2items }}"
   loop_control:
     label: "{{ item.key }}"
+  run_once: true
+  vars:
+    firewall_ssh_entries: >-
+      {{ item.value.ports | selectattr('port', 'equalto', 22) | selectattr('protocol', 'equalto', 'tcp') | list }}
+
+- name: Say what this run will do with each host
+  ansible.builtin.debug:
+    msg: "{{ lookup('ansible.builtin.template', 'plan.j2') | trim | split('\n') }}"
   run_once: true

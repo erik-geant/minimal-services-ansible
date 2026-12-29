@@ -123,7 +123,7 @@ If the role needs a secret, read the section about secrets.
 
 ## Firewall
 
-`firewall/ports.yml` lists the open ports of every VM and who may connect to them. A VM with `enforce: true` in that file drops everything else, on IPv4 and IPv6. A VM with `enforce: false` has no firewall from this repo.
+`firewall/ports.yml` lists the open ports of every VM and who may connect to them. A VM with `enforce: true` in that file drops everything else, on IPv4 and IPv6. With `enforce: false`, a run does not touch the firewall of the VM. A VM that already has it keeps it until you remove it. `roles/firewall/README.md` has the command.
 
 To open a port, add an entry to that file and open a pull request. After it is merged, someone with access runs the firewall part for that VM:
 
@@ -131,7 +131,7 @@ To open a port, add an entry to that file and open a pull request. After it is m
 ansible-playbook -i inventory/surf.yml site.yml --tags firewall --limit <hostname> --ask-vault-pass
 ```
 
-The run ends with a list of the VMs that have the firewall, the ones that were skipped, and the ports that stay closed because nobody has said who needs them. `roles/firewall/README.md` explains the fields, the private addresses and the way back.
+The run starts with a list of what it will do with each VM. It ends with the result for each VM and the ports that stay closed because nobody has said who needs them. When a VM fails, the run stops there and names the VMs that it did not reach. `roles/firewall/README.md` explains the fields, the private addresses and the way back.
 
 ## Secrets
 

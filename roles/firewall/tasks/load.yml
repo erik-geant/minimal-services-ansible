@@ -40,6 +40,13 @@
         cmd: nft -f {{ firewall_dir }}/candidate.nft
       changed_when: true
 
+    - name: Read the rules that were just loaded
+      ansible.builtin.command:
+        cmd: nft --stateless list table inet surf_firewall
+      register: firewall_new
+      changed_when: false
+      no_log: true
+
     # The open connection would keep working even when new ones are blocked.
     - name: Close the SSH connection
       ansible.builtin.meta: reset_connection
@@ -57,10 +64,10 @@
 
     - name: Check that the new rules are still loaded
       ansible.builtin.command:
-        cmd: nft list table inet surf_firewall
+        cmd: nft --stateless list table inet surf_firewall
       register: firewall_after
       changed_when: false
-      failed_when: firewall_wanted_id not in firewall_after.stdout
+      failed_when: firewall_after.stdout != firewall_new.stdout
       no_log: true
 
     - name: Keep the new rules for the next boot
@@ -72,6 +79,16 @@
         group: root
         mode: "0600"
       diff: false
+
+    - name: Keep a copy of the loaded rules to compare with at the next run
+      ansible.builtin.copy:
+        content: "{{ firewall_new.stdout }}"
+        dest: "{{ firewall_dir }}/loaded.txt"
+        owner: root
+        group: root
+        mode: "0600"
+      diff: false
+      no_log: true
   rescue:
     - name: Wait until the host has restored its previous rules
       ansible.builtin.wait_for_connection:

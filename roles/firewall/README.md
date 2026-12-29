@@ -64,9 +64,11 @@ ansible-playbook -i inventory/surf.yml site.yml --tags firewall --limit gn-repor
 
 Add `--ask-vault-pass` when the host uses a private source, has a `vault.yml` of its own, or lists a churn processor as a source. Ansible then has to open a `vault.yml` file.
 
-The run checks the whole mapping before it changes any VM. It stops when a host or source does not exist, a field is missing or wrong, or a host has no open entry for SSH. The last lines of the run say which hosts have the firewall, which were skipped and why, and which ports stay closed because nobody has said who needs them.
+The run checks the whole mapping before it changes any VM. It stops when a host or source does not exist, a field is missing or wrong, or SSH (22/tcp) is not open to everyone on a host. Then it says what it will do with each host. The last lines of the run say which hosts have the firewall, which were skipped and why, and which ports stay closed because nobody has said who needs them.
 
-Hosts are done one at a time. When one fails, the run stops before the next one.
+Hosts are done one at a time. When one fails, the run stops before the next one and there is no report at the end. The error message names the hosts that were not reached.
+
+A run also loads the rules again when somebody changed them on the VM by hand, so the VM always matches the mapping after a run.
 
 ## How a mistake cannot lock you out
 
@@ -75,7 +77,7 @@ Hosts are done one at a time. When one fails, the run stops before the next one.
 3. The new rules are loaded, and Ansible opens a new SSH connection.
 4. If that works, the timer is stopped and the rules are saved for the next boot. If it does not, the timer restores the previous rules and the run fails.
 
-Ansible tests SSH only over the address it uses, which is IPv4 in `inventory/surf.yml`.
+Ansible tests SSH only from the machine it runs on, and only over the address it uses, which is IPv4 in `inventory/surf.yml`. That is why the mapping must open SSH to everyone. A shorter list could pass this test and lock out everybody else.
 
 On the first load the role tracks connections for 60 seconds before it blocks anything. Without this, a connection that is already open and only receives data would stop.
 
@@ -95,6 +97,7 @@ Outgoing traffic is not filtered.
 | Path | What it is |
 |---|---|
 | `/etc/surf-firewall/rules.nft` | The rules that load at boot |
+| `/etc/surf-firewall/loaded.txt` | How the loaded rules looked after the last good run. The next run compares with it. |
 | `/etc/systemd/system/surf-firewall.service` | Loads the rules before the network starts |
 
 The rules are one nftables table, `inet surf_firewall`. It works before Docker changes the destination of a packet, so `port` is always the port that the client used. The role never touches Docker's rules.
@@ -110,7 +113,7 @@ sudo journalctl -k --grep surf-firewall
 
 ## Turning it off
 
-`enforce: false` only stops Ansible from managing the firewall. The rules stay on the VM. To remove them, set `enforce: false` and run this on the VM:
+`enforce: false` only stops Ansible from managing the firewall. The rules stay on the VM, also after a reboot, and each run warns about them. To remove them, set `enforce: false` and run this on the VM:
 
 ```bash
 sudo systemctl disable --now surf-firewall

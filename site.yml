@@ -2,7 +2,7 @@
 # Sets up the VMs. The first play checks the firewall mapping and changes
 # nothing. Then every VM gets the base setup and the firewall, and the hosts in
 # the `docker` group get Docker. Each service adds one play of its own below.
-# The last play reports which hosts have no firewall.
+# The last play reports the state of the firewall on each host.
 
 - name: Check the firewall mapping
   hosts: surf
@@ -77,7 +77,7 @@
   become: false
   tags: firewall
   tasks:
-    - name: Report the hosts without a firewall
+    - name: Report each host
       ansible.builtin.import_role:
         name: firewall
         tasks_from: report

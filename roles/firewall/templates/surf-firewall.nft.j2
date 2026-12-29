@@ -7,8 +7,6 @@ table inet surf_firewall
 delete table inet surf_firewall
 
 table inet surf_firewall {
-  comment "{{ firewall_rules_id }}"
-
   # This chain runs before Docker rewrites the destination of a packet. So one
   # rule on the port that the client used covers processes and containers.
   chain incoming {

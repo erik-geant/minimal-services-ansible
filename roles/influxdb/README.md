@@ -22,7 +22,7 @@ It uses `community.general` for the InfluxDB modules. `requirements.yml` pins it
 
 ## Port 8086
 
-The churn processors on other VMs write to InfluxDB, so port 8086 is published on all addresses. `firewall/ports.yml` says who may connect, on a VM with `enforce: true`. Without it, anyone who can reach the VM can reach the port. Every request needs a user and password. Set `influxdb_bind_address` to `127.0.0.1` to keep the port on the VM. `roles/docker/README.md` explains how Docker publishes ports.
+The churn processors on other VMs write to InfluxDB, so port 8086 is published on all addresses. `firewall/ports.yml` says who may connect, on a VM that has the firewall. A VM that never had the firewall lets anyone who can reach it reach the port. Every request needs a user and password. Set `influxdb_bind_address` to `127.0.0.1` to keep the port on the VM. `roles/docker/README.md` explains how Docker publishes ports.
 
 ## Variables
 

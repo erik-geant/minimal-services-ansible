@@ -1,0 +1,9 @@
+{% for host in ansible_play_hosts_all %}
+{% if host not in firewall_hosts %}
+SKIP {{ host }}: it is not in firewall/ports.yml.
+{% elif not firewall_hosts[host].enforce %}
+SKIP {{ host }}: it has 'enforce: false'.
+{% else %}
+FIREWALL {{ host }}
+{% endif %}
+{% endfor %}
