@@ -1,7 +1,9 @@
 ---
 # brian-clickhouse: databases, roles and users, the same as in the
-# clickhouse-management-tools production config. That tool creates the
-# tables afterwards.
+# clickhouse-management-tools production config. The role creates the
+# tables with the migrations of this clickhouse-management-tools release.
+clickhouse_migrations_version: "0.3"
+
 # Passwords go into inventory/host_vars/brian-clickhouse/vault.yml.
 # roles/clickhouse/README.md lists them.
 
