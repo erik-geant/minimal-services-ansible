@@ -125,6 +125,7 @@ When a role needs a secret:
 
 1. Give the variable a clear name and an empty value in the role's `defaults/main.yml`. Say in the role's `README.md` that it is a secret.
 2. Write the real value into `inventory/host_vars/<host>/vault.yml` and encrypt that file before you commit it.
+   When every host in a group needs the same secret, use `inventory/group_vars/<group>/vault.yml` instead, so the value is in one file. `group_vars/<group>.yml` and the `group_vars/<group>/` folder can both exist, and Ansible reads both.
 
    ```bash
    ansible-vault encrypt inventory/host_vars/<host>/vault.yml
