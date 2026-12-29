@@ -119,3 +119,11 @@
     path: "{{ churn_collector_dir }}/{{ item }}"
     state: absent
   loop: "{{ ['aconet', 'arnes', 'csc', 'restena', 'garr', 'fccn', 'root_dns'] | difference(churn_collector_feeds) }}"
+
+- name: Configure the dynamic ingress manager
+  ansible.builtin.include_tasks: ingress.yml
+  when: churn_collector_ingress_enabled | bool
+
+- name: Configure the NETCONF agent
+  ansible.builtin.include_tasks: netconf.yml
+  when: churn_collector_netconf_enabled | bool

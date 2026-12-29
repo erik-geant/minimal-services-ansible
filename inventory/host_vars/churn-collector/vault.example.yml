@@ -1,0 +1,42 @@
+---
+# Copy this file to inventory/host_vars/churn-collector/vault.yml and replace
+# the placeholders with real values, then encrypt it:
+#
+#   cp inventory/host_vars/churn-collector/vault.example.yml \
+#      inventory/host_vars/churn-collector/vault.yml
+#   ansible-vault encrypt inventory/host_vars/churn-collector/vault.yml
+#
+# Do not commit a vault.yml that is not encrypted. The matching old Hiera
+# files are hostgroups/churn-collector.yaml and
+# hostgroups/churn-collector_production.yaml; recover values through the
+# team's authorised Hiera/EYAML procedure, not by copying them here.
+
+# Must match churn_rabbitmq_password in churn-rmq's own vault.
+churn_collector_amqp_password: "CHANGE_ME"
+
+# GARR Prometheus basic auth. Old Hiera: garr_prometheus_user (not secret,
+# "geant") and garr_prometheus_password (EYAML-encrypted).
+churn_collector_garr_username: "CHANGE_ME"
+churn_collector_garr_password: "CHANGE_ME"
+
+# Root DNS -> InfluxDB (net_availability database, "churn" user). Old Hiera:
+# churn_influxdb_v1_password (EYAML-encrypted) in churn-collector_production.yaml.
+churn_collector_influx_password: "CHANGE_ME"
+
+# Sensu backend admin account, co-located on this host (roles/churn_sensu).
+# Old Hiera equivalent: cluster_admin_password in
+# hostgroups/churn-manager_production.yaml, for the old clustered backend.
+# This is a new, single-node account; do not reuse the old password.
+churn_sensu_admin_password: "CHANGE_ME"
+
+# --- NETCONF agent (optional, disabled by default; see NETCONF.md) ---
+# churn_collector_netconf_username: "CHANGE_ME"
+# churn_collector_netconf_password: "CHANGE_ME"
+# churn_collector_netconf_juniper_key: |
+#   CHANGE_ME
+# churn_collector_netconf_tnms_key: |
+#   CHANGE_ME
+# churn_collector_netconf_ca: |
+#   CHANGE_ME
+# churn_collector_netconf_settings:
+#   CHANGE_ME: see NETCONF.md for the required shape

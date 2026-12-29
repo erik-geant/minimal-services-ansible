@@ -1,0 +1,18 @@
+[Unit]
+Description=Churn ingress {{ item }} Telegraf container
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/var/opt/telegraf-{{ item }}
+ExecStart=/usr/bin/docker compose -p churn-ingress-{{ item }} -f docker-compose.yml up -d --no-deps telegraf
+ExecStop=/usr/bin/docker compose -p churn-ingress-{{ item }} -f docker-compose.yml stop telegraf
+TimeoutStartSec=180
+Restart=on-failure
+RestartSec=15
+
+[Install]
+WantedBy=multi-user.target

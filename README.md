@@ -20,6 +20,7 @@ Each service gets one role. A role brings its service up on a new VM from nothin
 | `roles/authorized_keys/` | Checks the key list and writes `authorized_keys` for `geant` |
 | `roles/churn_processor/` | The churn processors |
 | `roles/churn_rabbitmq/` | Single-node RabbitMQ for churn |
+| `roles/churn_sensu/` | Single-node Sensu backend for churn (no TLS, no clustering) |
 | `roles/churn_collector/` | Churn collectors (partial restoration) |
 | `roles/influxdb/` | InfluxDB 1.x, in Docker |
 | `roles/clickhouse/` | ClickHouse, in Docker |
@@ -70,19 +71,31 @@ credentials. The processor's InfluxDB passwords must match the database users.
 The old collector also needs recovered feed settings and external upstreams;
 starting the broker and database alone does not restore data collection.
 The collector role does not yet support all legacy feeds; see its README.
+Sensu runs as a single node with no TLS or clustering in
+`roles/churn_sensu`, co-located on the collector host; see its README for
+what that does not cover. NETCONF and the related TNMS and BRIAN checks
+still need device credentials, inventory, checks and the Churn agent image
+before they can be enabled; see `roles/churn_collector/NETCONF.md`.
+The recovered `churn_manager` repository describes the old clustered,
+TLS-secured Sensu backend; this repository's `roles/churn_sensu` is a
+simplified stand-in, not a port of it. This repository provides RabbitMQ in
+`roles/churn_rabbitmq`, shared by both the processor and collector roles.
 
 The Vault files to create or edit are:
 
 | File | Values needed |
 |---|---|
-| `inventory/host_vars/churn-rmq/vault.yml` | Create it with the RabbitMQ admin and application passwords. |
-| `inventory/host_vars/churn-collector/vault.yml` | Create it with the broker password, GARR credentials, InfluxDB `churn` password, and non-public feed settings. |
+| `inventory/host_vars/churn-rmq/vault.yml` | Copy from the adjacent `vault.example.yml`: the RabbitMQ admin and application passwords. |
+| `inventory/host_vars/churn-collector/vault.yml` | Copy from the adjacent `vault.example.yml`: the broker password, GARR credentials, InfluxDB `churn` password, non-public feed settings, and the co-located `churn_sensu_admin_password`. |
 | `inventory/group_vars/churn_processor/vault.yml` | Existing encrypted file; check its RabbitMQ, InfluxDB and other required processor settings. |
 | `inventory/host_vars/brian-influx/vault.yml` | Existing encrypted file; check the InfluxDB admin and user passwords. |
 
-Use `ansible-vault create` for new files and `ansible-vault edit` for existing
-files; do not decrypt them to plaintext in this public repository. The
-collector and RabbitMQ role READMEs list the corresponding old Hiera keys.
+Use `cp <role>/vault.example.yml <host_vars>/vault.yml`, fill in the
+placeholders, then `ansible-vault encrypt` for new files; use
+`ansible-vault edit` for existing ones. Do not decrypt existing vaults to
+plaintext in this public repository, and never commit a `vault.yml` that
+is not encrypted. The collector and RabbitMQ role READMEs, and the
+`vault.example.yml` files themselves, list the corresponding old Hiera keys.
 
 The current RabbitMQ and InfluxDB connections between VMs do not use TLS, and
 their published ports may be internet-reachable. Confirm network restrictions

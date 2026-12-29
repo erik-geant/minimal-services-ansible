@@ -1,0 +1,13 @@
+{% set s = churn_collector_netconf_settings %}
+{% set common = {'sentry': s.sentry, 'rmq': s.rmq} %}
+{% if item == 'nokia-ssh-ingress' %}
+{{ (common | combine({'nokia': {'username': s.nokia.username, 'password': s.nokia.password, 'hostkey_verify': false}})) | to_nice_json }}
+{% elif item == 'juniper-ssh-ingress' %}
+{{ (common | combine({'juniper': {'username': s.juniper.username, 'key_filename': '/etc/churn/juniper.key', 'hostkey_verify': false}})) | to_nice_json }}
+{% elif item == 'trnbi-ingress' %}
+{{ (common | combine({'tnms': s.tnms_alarms})) | to_nice_json }}
+{% elif item == 'tnms-pm-ingress' %}
+{{ (common | combine({'tnms': {'ssh': {'hostname': s.tnms_pm.hostname, 'username': s.tnms_pm.username, 'port': s.tnms_pm.port | int, 'key_filename': '/etc/churn/tnms-ssh-private.key'}, 'pm_file_location': s.tnms_pm.pm_file_location}})) | to_nice_json }}
+{% elif item == 'brian-bag-check' %}
+{{ {'influxdb': {'host': s.brian.host, 'port': s.brian.port | int, 'ssl': s.brian.ssl, 'username': s.brian.username, 'password': s.brian.password}, 'database': s.brian.database, 'measurement': 'counters', 'inventory': s.inventory, 'output': {'measurement': 'counters', 'hostname': 'aggregate'}} | to_nice_json }}
+{% endif %}

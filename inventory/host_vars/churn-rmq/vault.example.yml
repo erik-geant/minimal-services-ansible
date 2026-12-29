@@ -1,0 +1,15 @@
+---
+# Copy this file to inventory/host_vars/churn-rmq/vault.yml and replace the
+# placeholders with real values, then encrypt it:
+#
+#   cp inventory/host_vars/churn-rmq/vault.example.yml \
+#      inventory/host_vars/churn-rmq/vault.yml
+#   ansible-vault encrypt inventory/host_vars/churn-rmq/vault.yml
+#
+# Do not commit a vault.yml that is not encrypted. The matching old Hiera
+# file is hostgroups/churn-rmq_production.yaml; recover its values through
+# the team's authorised Hiera/EYAML procedure, not by copying them here.
+churn_rabbitmq_admin_password: "CHANGE_ME"
+# Must match churn_processor_rabbitmq_password (group vault) and
+# churn_collector_amqp_password (this host's own vault, below).
+churn_rabbitmq_password: "CHANGE_ME"

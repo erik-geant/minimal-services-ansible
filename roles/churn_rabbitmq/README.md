@@ -17,11 +17,14 @@ binding. Put `churn_rabbitmq_admin_password` and `churn_rabbitmq_password` in
 The application password must match `churn_processor_rabbitmq_password` and
 the collector's RabbitMQ password.
 
-To create the new encrypted file:
+To create the new encrypted file, copy and edit the example, or use
+`ansible-vault create` directly:
 
 ```bash
 mkdir -p inventory/host_vars/churn-rmq
-ansible-vault create inventory/host_vars/churn-rmq/vault.yml
+cp inventory/host_vars/churn-rmq/vault.example.yml inventory/host_vars/churn-rmq/vault.yml
+# edit the placeholders, then:
+ansible-vault encrypt inventory/host_vars/churn-rmq/vault.yml
 ```
 
 Set `churn_rabbitmq_admin_password` and `churn_rabbitmq_password` in the

@@ -68,6 +68,11 @@ churn_collector:
   hosts:
     churn-collector:
 
+# Co-located on the collector host for now; see roles/churn_sensu/README.md.
+churn_sensu:
+  hosts:
+    churn-collector:
+
 influxdb:
   hosts:
     brian-influx:

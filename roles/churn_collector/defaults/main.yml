@@ -20,3 +20,30 @@ churn_collector_influx_url: ""
 churn_collector_influx_database: ""
 churn_collector_influx_username: ""
 churn_collector_influx_password: ""
+
+# geant-churn 0.38 is published to Artifactory; confirm it supports this
+# role's systemd-restart and Sensu-optional settings before enabling it.
+churn_collector_ingress_enabled: false
+churn_collector_ingress_sensu_enabled: false
+churn_collector_ingress_sensu_exclusive_namespace: false
+churn_collector_ingress_settings: {}
+churn_collector_ingress_pip_extra_args: ""
+churn_collector_ingress_package_version: "0.38"
+
+# NETCONF and related checks need a restored Sensu backend.
+churn_collector_netconf_enabled: false
+churn_collector_netconf_checks_ready: false
+churn_collector_netconf_image: ""
+churn_collector_netconf_backends: []
+churn_collector_netconf_name: ""
+churn_collector_netconf_namespace: ""
+churn_collector_netconf_username: ""
+churn_collector_netconf_password: ""
+# roles/churn_sensu has no trusted CA to hand out yet; the agent trusts
+# whatever certificate the backend presents instead. Set this to false and
+# supply churn_collector_netconf_ca once real certificates exist.
+churn_collector_netconf_insecure: true
+churn_collector_netconf_ca: ""
+churn_collector_netconf_juniper_key: ""
+churn_collector_netconf_tnms_key: ""
+churn_collector_netconf_settings: {}

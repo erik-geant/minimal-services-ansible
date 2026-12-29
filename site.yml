@@ -68,6 +68,12 @@
   roles:
     - churn_processor
 
+- name: Churn Sensu backend
+  hosts: churn_sensu
+  become: true
+  roles:
+    - churn_sensu
+
 - name: Churn collector
   hosts: churn_collector
   become: true

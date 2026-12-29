@@ -1,0 +1,19 @@
+[agent]
+interval = {{ ('10s' if item == 'ping' else '1s') | to_json }}
+flush_interval = "5s"
+metric_batch_size = 5000
+metric_buffer_limit = 200000
+hostname = {{ ansible_facts.hostname | replace('$', '$$') | to_json }}
+{% if item == 'gws-direct-snmp' %}
+
+[[outputs.amqp]]
+brokers = {{ churn_collector_ingress_settings.rmq.brokers | map('regex_replace', '^(.*)$', 'amqp://\\1:5672/' ~ churn_collector_ingress_settings.rmq.vhost) | map('replace', '$', '$$') | list | to_json }}
+username = {{ churn_collector_ingress_settings.rmq.username | replace('$', '$$') | to_json }}
+password = {{ churn_collector_ingress_settings.rmq.password | replace('$', '$$') | to_json }}
+auth_method = "PLAIN"
+exchange = "gws.direct.snmp"
+exchange_type = "fanout"
+exchange_durability = "transient"
+data_format = "json"
+delivery_mode = "2"
+{% endif %}

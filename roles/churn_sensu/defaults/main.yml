@@ -1,0 +1,28 @@
+---
+# Single Sensu Go backend, no clustering. It is the Sensu agent/API/dashboard
+# used by the churn_collector NETCONF agent and ingress manager checks.
+churn_sensu_image: "sensu/sensu:6.13.1"
+churn_sensu_dir: /var/opt/churn-sensu
+
+# The dashboard and API are for operator use; keep them off the network
+# until a firewall is in place. The agent port must accept connections from
+# the collector hosts, so it stays open for now; restrict it once firewalls
+# are added.
+churn_sensu_dashboard_bind_address: 127.0.0.1
+churn_sensu_dashboard_port: 3000
+churn_sensu_api_bind_address: 127.0.0.1
+churn_sensu_api_port: 8080
+churn_sensu_agent_bind_address: "0.0.0.0"
+churn_sensu_agent_port: 38081
+
+# Namespaces used by the old churn_manager setup. sensuctl must still create
+# them after the first bootstrap; this role only starts the backend.
+churn_sensu_namespaces:
+  - churn-ingress
+  - alarms
+
+# Secret: the initial cluster admin account. Set it in
+# inventory/host_vars/<host>/vault.yml. Sensu only honors this on the very
+# first start, when its data volume is empty.
+churn_sensu_admin_username: admin
+churn_sensu_admin_password: ""

@@ -1,0 +1,9 @@
+# Managed by the churn_collector role.
+services:
+  telegraf:
+    image: {{ churn_collector_telegraf_image | to_json }}
+    user: "0:0"
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - {{ ('/var/opt/telegraf-' ~ item ~ ':/etc/telegraf:ro') | to_json }}

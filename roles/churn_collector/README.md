@@ -15,13 +15,20 @@ telemetry on port 57500 by default. Root DNS queries both UDP and TCP and
 writes to both AMQP and InfluxDB 1.x. Supply the actual root server list.
 Telegraf is pinned to 1.38.1, the Puppet version.
 
-This only covers the static inputs. It does **not** run the Churn Python
-environment, ingress manager, Sensu NETCONF agent, Nokia production or lab
-gNMI, GWS direct SNMP, or ping feeds. Hiera supplies some of their settings,
-but the role does not reproduce Churn's dynamically generated configurations
-or the ingress manager. NETCONF also needs its Sensu backend, CA, device
-credentials and the matching Churn image and configuration. Puppet's
-conditional test-only IPFIX and Submerse services are also not implemented.
+Optional configuration for the ingress manager and dynamic Nokia production
+and lab gNMI, GWS direct SNMP and ping feeds is provided in [INGRESS.md](INGRESS.md).
+These remain disabled until their prerequisites are available. The role pins
+`geant-churn==0.38`, published to the GEANT Artifactory; whether it supports
+the systemd restart and Sensu-optional settings this role needs is not yet
+confirmed, and the role's own pre-install check fails loudly if it does not.
+
+The [NETCONF agent](NETCONF.md), TNMS and BRIAN checks need a Sensu backend.
+`roles/churn_sensu` now provides a single-node backend with no TLS or
+clustering, co-located on this host, so the agent and Sensu check management
+remain disabled only until device credentials, inventory, checks and the
+Churn agent image are supplied; see NETCONF.md. The old `churn_manager`
+repository describes the previous clustered, TLS-secured Sensu backend.
+Puppet's conditional test-only IPFIX and Submerse services are not implemented.
 Puppet's host certificate provisioning, Facter inventory, node exporter and
 old-service cleanup are not reproduced. Nothing here
 automatically migrates or stops an old Puppet/Swarm deployment: plan a cutover
@@ -51,8 +58,10 @@ must also have no embedded credentials. For GARR, add its URL under `garr`;
 for `arnes`, `csc`, or `restena`, add each selected URL under its name. Set
 `churn_collector_fccn_port` if the sender uses a different port.
 
-Create `inventory/host_vars/<host>/vault.yml` with `ansible-vault create`, or
-edit an existing file with `ansible-vault edit`. Set
+Create `inventory/host_vars/<host>/vault.yml` from
+`inventory/host_vars/churn-collector/vault.example.yml` (copy, fill in, then
+`ansible-vault encrypt`), or use `ansible-vault create`/`ansible-vault edit`
+directly. Set
 `churn_collector_amqp_username` and `churn_collector_amqp_password` for every
 feed; GARR also needs `churn_collector_garr_username` and
 `churn_collector_garr_password`; root DNS also needs
@@ -114,7 +123,7 @@ this README. Create that directory privately if needed, then use
 `ansible-vault edit` for an existing vault). Set the applicable role variables
 above there and save. Use `--ask-vault-pass` when running the playbook.
 
-For future work, `hostgroups/churn-collector_production.yaml` contains
+For the optional dynamic feeds, `hostgroups/churn-collector_production.yaml` contains
 `sensu_backend_hosts`, `sensu_backend_username`, encrypted
 `sensu_backend_password`, and `ingress_manager_sensu_api_base_urls` /
 `ingress_manager_sensu_api_key`. `hostgroups/churn-collector.yaml` contains
@@ -123,13 +132,12 @@ For future work, `hostgroups/churn-collector_production.yaml` contains
 Its `nokia_gnmi_password`, `nokia_ssh_password`, `juniper_ssh_key`,
 `tnms_pm_ssh_private_key`, and `tnms_nbapi_password` are EYAML-encrypted.
 Some other tokens and passwords in Hiera are plaintext: treat them as secrets
-even so. These keys are **not inputs to this role today**.
+even so. See [INGRESS.md](INGRESS.md) and [NETCONF.md](NETCONF.md) for the
+role variables and required dependencies.
 
-The legacy production Churn version is `0.36`; the availability and
-compatibility of its Python package and container image still need verification.
-Recover the Sensu trusted CA and inventory-provider data, verify device access
-and credentials, and implement/test the ingress manager, NETCONF agent and
-their generated configuration before claiming those feeds are restored.
+The legacy production Churn version was `0.36`. Recover the Sensu trusted CA
+and inventory-provider data and verify device access and credentials before
+enabling the remaining feeds. Their complete deployment has not been tested.
 
 Config changes recreate only the affected containers; removing a feed from a
 nonempty selection removes its container and config. To stop the last feed,

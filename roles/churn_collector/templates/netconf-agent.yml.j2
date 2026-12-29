@@ -1,0 +1,30 @@
+# Managed by the churn_collector role.
+backend-url: {{ churn_collector_netconf_backends | to_json }}
+name: {{ churn_collector_netconf_name | to_json }}
+agent-managed-entity: true
+subscriptions:
+  - churn-netconf-juniper
+  - churn-netconf-nokia
+  - churn-tnms-alarms
+  - churn-tnms-pm
+  - churn-brian-bag
+namespace: {{ churn_collector_netconf_namespace | to_json }}
+redact:
+  - password
+  - passwd
+  - pass
+  - api_key
+  - api_token
+  - access_key
+  - secret_key
+  - private_key
+user: {{ churn_collector_netconf_username | to_json }}
+password: {{ churn_collector_netconf_password | to_json }}
+{% if churn_collector_netconf_insecure | default(true) | bool %}
+# No trusted CA has been supplied; the agent accepts whatever certificate
+# the backend presents instead. Switch to trusted-ca-file once real
+# certificates are available.
+insecure-skip-tls-verify: true
+{% else %}
+trusted-ca-file: /etc/sensu/ssl/ca.pem
+{% endif %}
