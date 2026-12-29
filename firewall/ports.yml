@@ -2,6 +2,8 @@
 # Which ports are open on which SURF VM, and for whom. The firewall rules are
 # made from this file. A port that is not listed here is closed.
 #
+# SSH (22/tcp) is not listed here. The firewall always opens it to everyone.
+#
 # Service owners: check the ports of your host and add the ones that are missing.
 #
 # 'enforce: true' puts the firewall on the host at the next run of site.yml.
@@ -21,11 +23,6 @@ firewall_hosts:
   hpc-dashboard:
     enforce: true
     ports:
-      - service: SSH
-        port: 22
-        protocol: tcp
-        sources: [everyone]
-        reason: Administration and Ansible. Login works with a listed key only.
       - service: HPC site service
         port: 443
         protocol: tcp
@@ -35,11 +32,6 @@ firewall_hosts:
   gn-reporting-provider:
     enforce: true
     ports:
-      - service: SSH
-        port: 22
-        protocol: tcp
-        sources: [everyone]
-        reason: Administration and Ansible. Login works with a listed key only.
       - service: GN reporting provider
         port: 80
         protocol: tcp
@@ -49,11 +41,6 @@ firewall_hosts:
   inprov:
     enforce: true
     ports:
-      - service: SSH
-        port: 22
-        protocol: tcp
-        sources: [everyone]
-        reason: Administration and Ansible. Login works with a listed key only.
       - service: Inventory provider
         port: 443
         protocol: tcp
@@ -63,11 +50,6 @@ firewall_hosts:
   brian-influx:
     enforce: true
     ports:
-      - service: SSH
-        port: 22
-        protocol: tcp
-        sources: [everyone]
-        reason: Administration and Ansible. Login works with a listed key only.
       - service: InfluxDB
         port: 8086
         protocol: tcp
@@ -76,21 +58,11 @@ firewall_hosts:
 
   churn-collector:
     enforce: true
-    ports:
-      - service: SSH
-        port: 22
-        protocol: tcp
-        sources: [everyone]
-        reason: Administration and Ansible. Login works with a listed key only.
+    ports: []
 
   churn-processor01:
     enforce: true
     ports:
-      - service: SSH
-        port: 22
-        protocol: tcp
-        sources: [everyone]
-        reason: Administration and Ansible. Login works with a listed key only.
       - service: node exporter
         port: 9100
         protocol: tcp
@@ -100,11 +72,6 @@ firewall_hosts:
   churn-processor02:
     enforce: true
     ports:
-      - service: SSH
-        port: 22
-        protocol: tcp
-        sources: [everyone]
-        reason: Administration and Ansible. Login works with a listed key only.
       - service: node exporter
         port: 9100
         protocol: tcp
@@ -114,11 +81,6 @@ firewall_hosts:
   churn-rmq:
     enforce: true
     ports:
-      - service: SSH
-        port: 22
-        protocol: tcp
-        sources: [everyone]
-        reason: Administration and Ansible. Login works with a listed key only.
       - service: RabbitMQ
         port: 5672
         protocol: tcp
@@ -128,11 +90,6 @@ firewall_hosts:
   brian-clickhouse:
     enforce: true
     ports:
-      - service: SSH
-        port: 22
-        protocol: tcp
-        sources: [everyone]
-        reason: Administration and Ansible. Login works with a listed key only.
       - service: ClickHouse HTTP
         port: 8123
         protocol: tcp
@@ -142,11 +99,6 @@ firewall_hosts:
   idp:
     enforce: true
     ports:
-      - service: SSH
-        port: 22
-        protocol: tcp
-        sources: [everyone]
-        reason: Administration and Ansible. Login works with a listed key only.
       - service: IdP
         port: 443
         protocol: tcp
@@ -155,9 +107,4 @@ firewall_hosts:
 
   dashboard:
     enforce: true
-    ports:
-      - service: SSH
-        port: 22
-        protocol: tcp
-        sources: [everyone]
-        reason: Administration and Ansible. Login works with a listed key only.
+    ports: []

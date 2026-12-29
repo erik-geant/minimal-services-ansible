@@ -74,7 +74,7 @@ When a role needs a secret, give the variable a clear name and an empty value in
 ### Do not lock anyone out
 
 - Check every change to the SSH server config with `sshd -t` before SSH is reloaded. `roles/common/tasks/main.yml` shows how.
-- The host firewall opens only the ports in `firewall/ports.yml`. A VM gets it when its entry says `enforce: true`. Set it only after the person you work with says so. Every host in that file must keep port 22/tcp open to everyone.
+- The host firewall opens only SSH and the ports in `firewall/ports.yml`. A VM gets it when its entry says `enforce: true`. Set it only after the person you work with says so. The role always opens 22/tcp to everyone. Do not limit it, and do not list it in that file.
 - Load firewall rules only through the `firewall` role. It restores the old rules when a new SSH connection fails. Never write `flush ruleset` in a rules file, because it also deletes Docker's rules.
 - A service that needs an open port gets an entry in `firewall/ports.yml`. Never write an address in that file. Private addresses go into `firewall/vault.yml`, encrypted.
 - A new VM needs `ansible_host` and `surf_ipv6` in `inventory/surf.yml`, and an entry in `firewall/ports.yml`. Without the entry it gets no firewall. Without `surf_ipv6`, the firewall run stops on every host that lists the VM as a source.

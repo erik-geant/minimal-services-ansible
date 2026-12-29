@@ -25,6 +25,9 @@ table inet surf_firewall {
 
     icmp type { destination-unreachable, time-exceeded, parameter-problem, echo-request } accept
 
+{# SSH is always open, so no mapping can lock anyone out. #}
+    # SSH
+    tcp dport 22 accept
 {% for entry in firewall_hosts[inventory_hostname].ports if entry.sources != ['unknown'] %}
     # {{ entry.service }}
 {% if entry.sources == ['everyone'] %}
