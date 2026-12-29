@@ -23,11 +23,11 @@ firewall_hosts:
   hpc-dashboard:
     enforce: true
     ports:
-      - service: HPC site service
-        port: 443
+      - service: HPC dashboard (GUI and site API)
+        port: 80
         protocol: tcp
-        sources: [churn-processor01, churn-processor02]
-        reason: The churn processors read the HPC sites over HTTPS
+        sources: [everyone]
+        reason: The GUI is used from the web; the churn processors also read the HPC sites
 
   gn-reporting-provider:
     enforce: true

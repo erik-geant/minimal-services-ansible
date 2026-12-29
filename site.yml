@@ -94,6 +94,12 @@
   roles:
     - inprov_stub
 
+- name: HPC dashboard
+  hosts: hpc_dashboard
+  become: true
+  roles:
+    - hpc_dashboard
+
 # Keep this play last.
 - name: Report the firewall state
   hosts: surf

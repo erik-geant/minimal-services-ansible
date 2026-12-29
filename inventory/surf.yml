@@ -92,3 +92,7 @@ idp:
 inventory_provider:
   hosts:
     inprov:
+
+hpc_dashboard:
+  hosts:
+    hpc-dashboard:

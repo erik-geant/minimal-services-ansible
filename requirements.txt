@@ -1,2 +1,5 @@
 ansible-core==2.22.1
 ansible-lint==26.11.1
+# Needed on the control machine for roles/hpc_dashboard's password_hash('bcrypt') filter.
+passlib==1.9.6
+bcrypt==5.1.0

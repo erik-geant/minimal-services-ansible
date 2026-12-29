@@ -1,5 +1,32 @@
 ---
 services:
+  hpc-dashboard-db:
+    image: "{{ hpc_dashboard_mysql_image }}"
+    restart: always
+    networks:
+      - hpc-dashboard-network
+    environment:
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+      MYSQL_DATABASE: "{{ hpc_dashboard_mysql_db }}"
+      MYSQL_USER: "{{ hpc_dashboard_mysql_user }}"
+      MYSQL_PASSWORD: "{{ vault_hpc_dashboard_mysql_password }}"
+    volumes:
+      - hpc-dashboard-mysql-data:/var/lib/mysql
+    healthcheck:
+      test:
+        - CMD
+        - mysqladmin
+        - ping
+        - -h
+        - localhost
+        - -u
+        - "{{ hpc_dashboard_mysql_user }}"
+        - "-p{{ vault_hpc_dashboard_mysql_password }}"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
   hpc-dashboard-web:
     image: "{{ hpc_dashboard_image_repository }}/geant-hpc-dashboard:{{ hpc_dashboard_version }}"
     pull_policy: always
@@ -7,12 +34,15 @@ services:
     networks:
       - hpc-dashboard-network
     ports:
-      - "127.0.0.1:{{ hpc_dashboard_http_port }}:{{ hpc_dashboard_internal_port }}"
+      - "{{ hpc_dashboard_bind_address }}:{{ hpc_dashboard_http_port }}:{{ hpc_dashboard_internal_port }}"
     environment:
       SETTINGS_FILENAME: /settings.json
       LISTEN_PORT: "{{ hpc_dashboard_internal_port }}"
     volumes:
       - "{{ hpc_dashboard_data_dir }}/settings.json:/settings.json:ro"
+    depends_on:
+      hpc-dashboard-db:
+        condition: service_healthy
     healthcheck:
       test:
         - CMD
@@ -27,3 +57,6 @@ services:
 networks:
   hpc-dashboard-network:
     driver: bridge
+
+volumes:
+  hpc-dashboard-mysql-data:
