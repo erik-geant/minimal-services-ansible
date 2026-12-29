@@ -1,12 +1,14 @@
 # Sensu NETCONF agent
 
-**Keep NETCONF disabled for now:** `roles/churn_sensu` now runs a single-node
-Sensu backend, co-located on this host (see its README for what that does
-not cover: no clustering, no externally trusted TLS, no firewall). That
-backend has no device credentials, checks, or namespaces set up yet, and
-the Churn image for this agent is still unverified. `churn_collector_netconf_enabled`
-defaults to `false` until those are supplied. Static collector feeds do not
-depend on Sensu.
+**NETCONF is now enabled for this deployment**, accepting known open risks:
+`roles/churn_sensu` runs a single-node Sensu backend, co-located on this host
+(see its README for what that does not cover: no clustering, no externally
+trusted TLS, no firewall). `churn_collector_netconf_checks_ready` has been
+set `true` without full external verification that the Sensu checks are
+correct -- expect to fix issues found at runtime rather than blocking on a
+full pre-verification. The Churn agent image is pinned and confirmed to
+exist (`artifactory.software.geant.org/geant-swd-docker/churn:0.38`, see
+"Operator setup" below). Static collector feeds do not depend on Sensu.
 
 This is the agent side of the production Puppet service, not a complete
 replacement for the collector. It runs the Churn image with a Sensu agent,
@@ -71,7 +73,7 @@ The role defaults keep NETCONF off and all required settings empty:
 ```yaml
 churn_collector_netconf_enabled: false
 churn_collector_netconf_checks_ready: false
-churn_collector_netconf_image: ""
+churn_collector_netconf_image: "artifactory.software.geant.org/geant-swd-docker/churn:0.38"
 churn_collector_netconf_backends: []
 churn_collector_netconf_name: ""
 churn_collector_netconf_namespace: ""
@@ -85,11 +87,17 @@ churn_collector_netconf_settings: {}
 ```
 
 `inventory/group_vars/churn_collector.yml` already sets
-`churn_collector_netconf_backends`, `churn_collector_netconf_namespace` and
-`churn_collector_netconf_name` to point at the co-located `churn_sensu`
-backend; it has no exclusive-namespace enforcement yet, so create the
-`churn-ingress` namespace there before pointing any check-writing tooling
-at it.
+`churn_collector_netconf_backends` to `wss://127.0.0.1:{{ churn_sensu_agent_port }}`,
+`churn_collector_netconf_namespace` and `churn_collector_netconf_name` to
+point at the co-located `churn_sensu` backend; it has no exclusive-namespace
+enforcement yet, so create the `churn-ingress` namespace there before
+pointing any check-writing tooling at it. Using `127.0.0.1` (rather than the
+host's public address) means no `firewall/ports.yml` entry is needed for the
+agent port: loopback traffic is always allowed, and this also avoids
+depending on `churn_sensu_agent_bind_address` being reachable from outside
+the host. If `churn_sensu` ever moves to a dedicated VM, this backend URL
+must change to that host's address, and a firewall entry will be needed for
+the agent port on the new host (see `roles/churn_sensu/README.md`).
 
 After restoring Sensu, verifying the manager and its checks, and supplying the
 settings below, set `churn_collector_netconf_enabled: true` and

@@ -11,16 +11,30 @@ and HPC settings together; there is no supported way to enable just one.
 
 ## Enabling the manager
 
-The manager is disabled by default. Its role defaults are:
+The role defaults keep the manager off unless overridden; this deployment
+overrides it on (`inventory/group_vars/churn_collector.yml`):
 
 ```yaml
-churn_collector_ingress_enabled: false
+churn_collector_ingress_enabled: false  # role default; true for this deployment
 churn_collector_ingress_sensu_enabled: false
 churn_collector_ingress_sensu_exclusive_namespace: false
 churn_collector_ingress_settings: {}
 churn_collector_ingress_pip_extra_args: ""
 churn_collector_ingress_package_version: "0.38"
 ```
+
+**Two known open risks accepted when enabling this for this deployment:**
+1. `inventory.base_urls` now points at the production inventory provider
+   (`prod-inprov0{1,2,3}.geant.org`) from the old hieradata, but no Ansible
+   role manages that service and its reachability from this host is
+   unconfirmed. If unreachable, the manager will fail at runtime; fix by
+   restoring/confirming that service, not by changing this role.
+2. `nokia_gnmi.churn_influx_v1` reuses the root_dns feed's InfluxDB target
+   (`churn` user / `net_availability` db on `brian-influx`). The old Puppet
+   source (`churn_collector::churn::environment`) pointed this at a
+   *different* instance instead (`monitoring_influxdb1_hostname`, database
+   `nokia_nmi`, user `admin`). If gNMI counters land in the wrong database,
+   switch `churn_influx_v1` in `vault.yml` to that instance instead.
 
 Set `churn_collector_ingress_enabled: true` after supplying the settings
 below. It also uses the pinned
@@ -167,6 +181,12 @@ unrecognized files there. Root-only directories and `UMask=0077`
 protect generated plaintext credentials; protect backups and Docker access.
 The image runs as root to read these files and perform ping. Dynamic services
 use host networking, like the old setup. Broker traffic is unencrypted.
+gNMI, SNMP and ping are all collector-initiated (dial-out to routers, the
+inventory provider and ping targets), so unlike FCCN's gRPC telemetry
+(`roles/churn_collector/README.md`), none of these need an inbound entry in
+`firewall/ports.yml`; the collector's own outbound connections are never
+blocked by that firewall. They do need the destination routers, inventory
+provider and HPC site service to allow connections from `churn-collector`.
 
 The manager is `churn-ingress-manager.service`; its four oneshot systemd
 services are `telegraf-{nokia-gnmi,nokia-lab-gnmi,gws-direct-snmp,ping}.service`.

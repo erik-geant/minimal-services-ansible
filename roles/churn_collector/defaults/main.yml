@@ -33,7 +33,7 @@ churn_collector_ingress_package_version: "0.38"
 # NETCONF and related checks need a restored Sensu backend.
 churn_collector_netconf_enabled: false
 churn_collector_netconf_checks_ready: false
-churn_collector_netconf_image: ""
+churn_collector_netconf_image: "artifactory.software.geant.org/geant-swd-docker/churn:0.38"
 churn_collector_netconf_backends: []
 churn_collector_netconf_name: ""
 churn_collector_netconf_namespace: ""

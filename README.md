@@ -97,9 +97,15 @@ plaintext in this public repository, and never commit a `vault.yml` that
 is not encrypted. The collector and RabbitMQ role READMEs, and the
 `vault.example.yml` files themselves, list the corresponding old Hiera keys.
 
-The current RabbitMQ and InfluxDB connections between VMs do not use TLS, and
-their published ports may be internet-reachable. Confirm network restrictions
-are in place before running the plays. A single node and a persistent volume
+The current RabbitMQ and InfluxDB connections between VMs do not use TLS.
+`firewall/ports.yml` has `enforce: true` for every SURF host, and restricts
+RabbitMQ (5672 on `churn-rmq`) and InfluxDB (8086 on `brian-influx`) to the
+churn processor and collector hosts as sources; keep that mapping current if
+the set of callers changes. FCCN's gRPC telemetry (port 57500 on
+`churn-collector`) is the one still-closed inbound port the collector needs:
+its source is `sources: [unknown]` until someone adds the router's real
+address, so that feed will not receive data until then (see
+`roles/churn_collector/README.md`). A single node and a persistent volume
 are not a backup.
 
 After confirming the configuration and access, run the plays against one host

@@ -1,10 +1,5 @@
 # Churn collector
 
-This is a **partial restoration**, not a replacement for the complete Puppet
-collector. It runs one Telegraf container per selected feed on one Docker host.
-It does not install Docker or use Swarm. Add the host to the shared `docker`
-role and call this role from a play after Docker has been installed.
-
 ## What is implemented
 
 The static Puppet inputs for `aconet`, `arnes`, `csc`, `restena`, `garr`,
@@ -17,16 +12,21 @@ Telegraf is pinned to 1.38.1, the Puppet version.
 
 Optional configuration for the ingress manager and dynamic Nokia production
 and lab gNMI, GWS direct SNMP and ping feeds is provided in [INGRESS.md](INGRESS.md).
-These remain disabled until their prerequisites are available. The role pins
+**Both the ingress manager and the NETCONF agent are now enabled** on this
+deployment (`churn_collector_ingress_enabled` and `churn_collector_netconf_enabled`
+are `true` in `inventory/group_vars/churn_collector.yml`), accepting two known
+open risks: the inventory provider's reachability from this host is
+unconfirmed (no Ansible role manages it yet), and `nokia_gnmi`'s InfluxDB v1
+target may not match the old Puppet setup (see INGRESS.md). The role pins
 `geant-churn==0.38`, published to the GEANT Artifactory; whether it supports
 the systemd restart and Sensu-optional settings this role needs is not yet
 confirmed, and the role's own pre-install check fails loudly if it does not.
 
 The [NETCONF agent](NETCONF.md), TNMS and BRIAN checks need a Sensu backend.
 `roles/churn_sensu` now provides a single-node backend with no TLS or
-clustering, co-located on this host, so the agent and Sensu check management
-remain disabled only until device credentials, inventory, checks and the
-Churn agent image are supplied; see NETCONF.md. The old `churn_manager`
+clustering, co-located on this host. See NETCONF.md for its remaining
+caveats (no trusted CA yet, checks-readiness accepted without full external
+verification). The old `churn_manager`
 repository describes the previous clustered, TLS-secured Sensu backend.
 Puppet's conditional test-only IPFIX and Submerse services are not implemented.
 Puppet's host certificate provisioning, Facter inventory, node exporter and
@@ -58,86 +58,23 @@ must also have no embedded credentials. For GARR, add its URL under `garr`;
 for `arnes`, `csc`, or `restena`, add each selected URL under its name. Set
 `churn_collector_fccn_port` if the sender uses a different port.
 
-Create `inventory/host_vars/<host>/vault.yml` from
-`inventory/host_vars/churn-collector/vault.example.yml` (copy, fill in, then
-`ansible-vault encrypt`), or use `ansible-vault create`/`ansible-vault edit`
-directly. Set
-`churn_collector_amqp_username` and `churn_collector_amqp_password` for every
-feed; GARR also needs `churn_collector_garr_username` and
-`churn_collector_garr_password`; root DNS also needs
-`churn_collector_influx_username` and `churn_collector_influx_password`.
-Pass `--ask-vault-pass` when running the playbook. All secret defaults are
-empty. The generated configs are root-only and contain plaintext credentials;
-containers run as root to read them. Protect backups and Docker access too.
+`inventory/host_vars/churn-collector/vault.yml` already holds the recovered,
+encrypted secrets for the seven implemented feeds:
+`churn_collector_amqp_username`/`_password` (shared by every feed),
+`churn_collector_garr_username`/`_password`, and
+`churn_collector_influx_username`/`_password` (the last of these is kept in
+sync with the `churn` entry in `inventory/host_vars/brian-influx/vault.yml`,
+the InfluxDB role's own vault — update both together if it ever rotates). Use
+`ansible-vault edit inventory/host_vars/churn-collector/vault.yml` to review
+or change it, and pass `--ask-vault-pass` when running the playbook. For a
+new host, copy `vault.example.yml` instead and fill it in. The generated
+configs are root-only and contain plaintext credentials; containers run as
+root to read them. Protect backups and Docker access too.
 
-### Recovering production settings from Hiera
-
-The source paths below are relative to the recovered `hieradata` repository.
-The two production collector
-host-specific files contain network configuration, not overrides for the
-implemented feed keys. Verify the effective Hiera hierarchy and the intended
-new broker and database before using any old setting; these files alone do not
-prove that a value is current.
-
-These are YAML files with **individual PKCS7 EYAML-encrypted values**, not
-whole-file Ansible Vault files. For all selected feeds, recover
-`rabbitmq_password` from `hostgroups/churn-collector_production.yaml`. For
-GARR, also recover `garr_prometheus_password` from
-`hostgroups/churn-collector.yaml`. For root DNS, also recover
-`churn_influxdb_v1_password` from
-`hostgroups/churn-collector_production.yaml`. Other listed settings in those
-rows are not EYAML-encrypted, but may still be confidential.
-
-Use authorized EYAML tooling in a private environment with the matching PKCS7
-private key. The recovered repository has `keys/public_key.pkcs7.pem`, but no
-private key in its `keys` directory. Obtain the matching private key securely;
-the public key alone cannot decrypt. EYAML decryption outputs plaintext: do
-not print it into terminal scrollback or logs, save it in shell history or a
-file in this public repository, or pass secret values as command-line
-arguments. In a private session, `eyaml edit` with `--pkcs7-private-key` and
-`--pkcs7-public-key` can open each listed source file in an editor; configure
-its temporary storage and editor to avoid unprotected swap, backups and session
-logs, and exit without
-changing the Hiera file. Transfer the needed values into an encrypted Ansible
-Vault using a similarly protected editor. EYAML and Ansible Vault are different
-formats; do not paste EYAML ciphertext as the password.
-
-| Role variable | Source and action |
-| --- | --- |
-| `churn_collector_amqp_brokers` | `hostgroups/churn-collector_production.yaml`: `rabbitmq_brokers` and `rabbitmq_vhost`. Construct one URL per broker with port 5672 and the URL-encoded vhost; omit credentials. Verify the new broker and vhost rather than assuming the old ones remain valid. |
-| `churn_collector_amqp_username`, `churn_collector_amqp_password` | Same file: `rabbitmq_username`, `rabbitmq_password`. Use the intended broker account; encrypt both in Vault. |
-| `churn_collector_prometheus_urls.garr` | `hostgroups/churn-collector.yaml`: `garr_prometheus_uri`. |
-| `churn_collector_garr_username`, `churn_collector_garr_password` | Same file: `garr_prometheus_user`, `garr_prometheus_password`. Encrypt both in Vault. |
-| `churn_collector_prometheus_urls.aconet`, `.arnes`, `.csc`, `.restena` | Not Hiera keys: the legacy Puppet `manifests/nren/<feed>.pp` files contain the endpoints. Obtain and verify current endpoints privately. |
-| `churn_collector_influx_url`, `churn_collector_influx_database` | The SURF inventory uses the new InfluxDB host and `net_availability`. The old Hiera keys are `churn_influxdb_v1_host` and `churn_influxdb_v1_database` in `hostgroups/churn-collector_production.yaml`. |
-| `churn_collector_influx_username`, `churn_collector_influx_password` | The SURF inventory uses `churn`. Set the password to the same value as the new InfluxDB `churn` user in Vault. The old Hiera keys are `churn_influxdb_v1_username` and `churn_influxdb_v1_password`. |
-| `churn_collector_dns_servers` | Not a Hiera key: the legacy Puppet `manifests/eurohpc/root_dns_pings.pp` contains the root server list. Verify the list before use. |
-| `churn_collector_fccn_port` | Not a Hiera key: production `manifests/nren.pp` selects 57500, already the role default. |
-| `churn_collector_feeds`, `churn_collector_dir`, `churn_collector_telegraf_image` | Role selection, local directory and pinned image; not Hiera keys. |
-
-Place the actual endpoints, account names, passwords and other non-public
-settings in `inventory/host_vars/churn-collector/vault.yml`, encrypted with
-Ansible Vault; do not copy old internal endpoints into plaintext inventory or
-this README. Create that directory privately if needed, then use
-`ansible-vault create inventory/host_vars/churn-collector/vault.yml` (or
-`ansible-vault edit` for an existing vault). Set the applicable role variables
-above there and save. Use `--ask-vault-pass` when running the playbook.
-
-For the optional dynamic feeds, `hostgroups/churn-collector_production.yaml` contains
-`sensu_backend_hosts`, `sensu_backend_username`, encrypted
-`sensu_backend_password`, and `ingress_manager_sensu_api_base_urls` /
-`ingress_manager_sensu_api_key`. `hostgroups/churn-collector.yaml` contains
-`sensu_agent_listen_port`, `sensu_backend_namespace`,
-`inventory_provider_urls`, and the Nokia, Juniper and TNMS connection settings.
-Its `nokia_gnmi_password`, `nokia_ssh_password`, `juniper_ssh_key`,
-`tnms_pm_ssh_private_key`, and `tnms_nbapi_password` are EYAML-encrypted.
-Some other tokens and passwords in Hiera are plaintext: treat them as secrets
-even so. See [INGRESS.md](INGRESS.md) and [NETCONF.md](NETCONF.md) for the
-role variables and required dependencies.
-
-The legacy production Churn version was `0.36`. Recover the Sensu trusted CA
-and inventory-provider data and verify device access and credentials before
-enabling the remaining feeds. Their complete deployment has not been tested.
+The optional dynamic feeds (NETCONF agent, TNMS, BRIAN, Nokia gNMI, GWS SNMP,
+ping) are not yet enabled and need their own secrets and settings; see
+[INGRESS.md](INGRESS.md) and [NETCONF.md](NETCONF.md) for what they need and
+where in Vault it goes. The legacy production Churn version was `0.36`.
 
 Config changes recreate only the affected containers; removing a feed from a
 nonempty selection removes its container and config. To stop the last feed,
@@ -147,12 +84,22 @@ A failed validation also leaves any previously running containers untouched.
 
 ## Network and limitations
 
-No firewall is configured. This assumes required inter-VM ports are open.
-FCCN uses host networking and listens on all interfaces without TLS, as in
-Puppet. AMQP can also be unencrypted if `amqp://` is used. ACONET deliberately
-skips TLS certificate verification, matching Puppet. These are exposure and
-confidentiality risks; restrict network access outside this role and verify
-the transport with operators. The other feeds also use host networking. DNS,
-Prometheus, AMQP and Influx endpoints must be reachable; the role does not
-create exchanges, queues, users, databases, certificates or routing rules.
-Container startup alone does not prove any feed is delivering data.
+`firewall/ports.yml` has `enforce: true` for `churn-collector` (and every
+other SURF host). It only filters *inbound* connections, so the outbound
+writes this role makes (to RabbitMQ, InfluxDB, GARR, aconet/arnes/csc/restena)
+are never blocked by it; those destination hosts list `churn-collector` as an
+allowed source instead (see `roles/churn_rabbitmq/README.md` and
+`roles/influxdb/README.md`). FCCN is the exception: it needs an *inbound* rule
+because its router dials out to the collector on port 57500, and the real
+source address is not known yet, so `firewall/ports.yml` lists it as
+`sources: [unknown]` — the port stays closed and the FCCN feed will not
+receive data until someone adds the router's address via a private source in
+`firewall/vault.yml` and updates that entry. FCCN still uses host networking
+and listens on all interfaces without TLS, as in Puppet. AMQP can also be
+unencrypted if `amqp://` is used. ACONET deliberately skips TLS certificate
+verification, matching Puppet. These are exposure and confidentiality risks
+beyond what the firewall addresses; verify the transport with operators. The
+other feeds also use host networking. DNS, Prometheus, AMQP and Influx
+endpoints must be reachable; the role does not create exchanges, queues,
+users, databases, certificates or routing rules. Container startup alone does
+not prove any feed is delivering data.
