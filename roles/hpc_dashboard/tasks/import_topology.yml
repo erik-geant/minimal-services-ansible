@@ -1,9 +1,12 @@
 ---
 # One-time import of NRENs, sites and connections from a topology export
 # (see README.md and files/README.md for the JSON shape and how to supply
-# it as an ansible-vault encrypted file). Safe to re-run: every create call
-# accepts a 409 conflict as "already there" and does nothing further for
-# that record. Existence of the seed file is already checked in main.yml.
+# it as an ansible-vault encrypted file). Safe to re-run: NRENs are
+# rejected by the app with a 409 when the name or ASN already exists, but
+# sites and connections have no such database constraint (the app would
+# happily create duplicates), so this looks each one up by its natural key
+# first and only creates what is missing. Existence of the seed file is
+# already checked in main.yml.
 
 - name: Load the topology seed file
   ansible.builtin.set_fact:
@@ -75,7 +78,29 @@
   ansible.builtin.set_fact:
     hpc_dashboard_seed_site_pairs: "{{ hpc_dashboard_seed_nrens | subelements('sites') }}"
 
-- name: Create the sites
+# Sites have no database uniqueness constraint (see the note at the top of
+# this file), so every re-run must check what already exists itself instead
+# of relying on the app to reject duplicates.
+- name: Look up sites that already exist before importing
+  ansible.builtin.uri:
+    url: "http://localhost:{{ hpc_dashboard_http_port }}/api/v1/sites"
+    method: GET
+    headers:
+      Authorization: "ApiKey {{ vault_hpc_dashboard_import_api_token }}"
+    status_code: [200]
+  register: hpc_dashboard_existing_sites
+  no_log: true
+
+- name: Build the (nren_id, name) key of each site that already exists
+  ansible.builtin.set_fact:
+    hpc_dashboard_existing_site_keys: >-
+      {{ hpc_dashboard_existing_sites.json
+         | map(attribute='nren_id')
+         | zip(hpc_dashboard_existing_sites.json | map(attribute='name'))
+         | list }}
+  no_log: true
+
+- name: Create the sites that do not exist yet
   ansible.builtin.uri:
     url: "http://localhost:{{ hpc_dashboard_http_port }}/api/v1/sites"
     method: POST
@@ -90,6 +115,9 @@
   loop: "{{ hpc_dashboard_seed_site_pairs }}"
   loop_control:
     label: "{{ item.1.name }}"
+  when: >-
+    [hpc_dashboard_nren_id_map[item.0.name], item.1.name]
+    not in hpc_dashboard_existing_site_keys
   no_log: true
 
 - name: Look up the created sites
@@ -112,7 +140,29 @@
   ansible.builtin.set_fact:
     hpc_dashboard_seed_connection_pairs: "{{ hpc_dashboard_seed_site_pairs | map(attribute=1) | list | subelements('connections') }}"
 
-- name: Create the connections
+# Connections have no database uniqueness constraint either, same reason as
+# sites above.
+- name: Look up connections that already exist before importing
+  ansible.builtin.uri:
+    url: "http://localhost:{{ hpc_dashboard_http_port }}/api/v1/connections"
+    method: GET
+    headers:
+      Authorization: "ApiKey {{ vault_hpc_dashboard_import_api_token }}"
+    status_code: [200]
+  register: hpc_dashboard_existing_connections
+  no_log: true
+
+- name: Build the (site_id, link_hostname, interface_name) key of each connection that already exists
+  ansible.builtin.set_fact:
+    hpc_dashboard_existing_connection_keys: >-
+      {{ hpc_dashboard_existing_connections.json
+         | map(attribute='site_id')
+         | zip(hpc_dashboard_existing_connections.json | map(attribute='link_hostname'),
+               hpc_dashboard_existing_connections.json | map(attribute='interface_name'))
+         | list }}
+  no_log: true
+
+- name: Create the connections that do not exist yet
   ansible.builtin.uri:
     url: "http://localhost:{{ hpc_dashboard_http_port }}/api/v1/connections"
     method: POST
@@ -136,4 +186,7 @@
   loop: "{{ hpc_dashboard_seed_connection_pairs }}"
   loop_control:
     label: "{{ item.0.name }}: {{ item.1.link_hostname }}:{{ item.1.interface_name }}"
+  when: >-
+    [hpc_dashboard_site_id_map[item.0.name], item.1.link_hostname, item.1.interface_name]
+    not in hpc_dashboard_existing_connection_keys
   no_log: true
