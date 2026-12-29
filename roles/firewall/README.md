@@ -37,7 +37,13 @@ A source is one of these.
 This repo is public, so an address that is not in the inventory goes into an encrypted file.
 
 1. Add a name to `firewall_private_sources` in `firewall/ports.yml`. The name is public.
-2. Put the addresses into `firewall/vault.yml`. Use plain addresses or networks, not host names.
+2. Open the encrypted file. It uses the same vault password as the other `vault.yml` files, and it is encrypted again when you save it.
+
+   ```bash
+   ansible-vault edit firewall/vault.yml
+   ```
+
+3. Add the addresses under the same name. Use plain addresses or networks, not host names. If the file still says `firewall_private_addresses: {}`, replace that line.
 
    ```yaml
    firewall_private_addresses:
@@ -46,7 +52,9 @@ This repo is public, so an address that is not in the inventory goes into an enc
        - 2001:db8::/48
    ```
 
-3. Encrypt the file with `ansible-vault encrypt firewall/vault.yml` before you commit it. It uses the same vault password as the other `vault.yml` files.
+4. Use the name in `sources` in `firewall/ports.yml`.
+
+Before you commit, check that `firewall/vault.yml` starts with `$ANSIBLE_VAULT`.
 
 ## Running it
 
