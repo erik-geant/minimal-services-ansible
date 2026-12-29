@@ -66,9 +66,9 @@
     label: "{{ item.0.key }} {{ item.1.port | default('?') }}/{{ item.1.protocol | default('?') }}"
   run_once: true
 
-# An entry for SSH would look like a way to limit it, but the rules always open
-# it to everyone. The SSH test in load.yml only proves that the control machine
-# can log in, so a limit could pass that test and lock out everybody else.
+# The rules always open 22/tcp to everyone. An entry for it would claim a
+# limit that does not exist, and with 'unknown' the report would call SSH
+# closed. So the mapping may not list it.
 - name: Check that no host lists SSH
   ansible.builtin.assert:
     that:
