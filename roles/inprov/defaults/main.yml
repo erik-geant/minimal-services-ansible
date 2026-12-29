@@ -1,0 +1,34 @@
+---
+# Inventory Provider, Redis and Nginx in Docker.
+
+# Secret: the full image reference, including the Artifactory registry,
+# repository, image name and tag. Set it in
+# inventory/host_vars/inprov/vault.yml. The registry URL is internal, so it
+# stays out of this public repo.
+inprov_image: ""
+
+inprov_redis_image: redis:8.12.2-alpine
+inprov_nginx_image: nginx:1.28.3
+
+# Folder on the VM that holds the compose file and the configs.
+inprov_dir: /var/opt/inprov
+
+# The churn processors on other VMs reach the provider through Nginx, so the
+# port is published on all addresses. firewall/ports.yml says who may connect.
+inprov_bind_address: 0.0.0.0
+inprov_http_port: 80
+
+# User and group of the redis user in the pinned redis image. The Redis data
+# folder and dump.rdb must belong to it.
+inprov_redis_uid: "999"
+inprov_redis_gid: "1000"
+
+# Optional path on the machine running Ansible to an initial dump.rdb. The role
+# copies it only when the VM has no dump yet. Leave it empty to keep existing
+# data, or to start with an empty Redis.
+inprov_redis_dump_file: ""
+
+# Secret: the full Inventory Provider config.json as a mapping. Set it in
+# inventory/host_vars/inprov/vault.yml. redis.hostname must be redis and
+# redis.port must be 6379.
+inprov_config: {}

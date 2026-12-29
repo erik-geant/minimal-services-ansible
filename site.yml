@@ -86,13 +86,13 @@
   roles:
     - idp
 
-# Add one play per service here. Copy the shape of the plays above.
-
-- name: Inventory provider stub
+- name: Inventory provider
   hosts: inventory_provider
   become: true
   roles:
-    - inprov_stub
+    - inprov
+
+# Add one play per service here. Copy the shape of the plays above.
 
 - name: HPC dashboard
   hosts: hpc_dashboard
