@@ -10,13 +10,18 @@ Each service gets one role. A role brings its service up on a new VM from nothin
 |---|---|
 | `inventory/surf.yml` | The list of VMs and how to connect to them |
 | `inventory/group_vars/surf.yml` | The list of SSH public keys that may log in |
+| `inventory/group_vars/<group>.yml` | Settings for the service on the hosts in that group |
 | `site.yml` | Sets up the VMs. The base comes first, then Docker on the hosts in the `docker` group, then one play per service. |
 | `provision-authorized-keys.yml` | Writes the SSH keys to the VMs |
 | `roles/common/` | Base setup for every VM |
 | `roles/docker/` | Installs Docker |
 | `roles/authorized_keys/` | Checks the key list and writes `authorized_keys` for `geant` |
+| `roles/churn_processor/` | The churn processors |
+| `roles/influxdb/` | InfluxDB 1.x, in Docker |
+| `roles/clickhouse/` | ClickHouse, in Docker |
 | `roles/<service>/` | One role per service |
 | `requirements.txt` | The Ansible tools and their versions |
+| `requirements.yml` | The Galaxy collections that the roles need, and their versions |
 
 Each role has a `README.md` that says what it does.
 
@@ -28,6 +33,7 @@ You need Python 3, network access to the VMs, and your own public key in `invent
 python3 -m venv ~/.virtualenvs/minimal-services-ansible
 source ~/.virtualenvs/minimal-services-ansible/bin/activate
 pip install -r requirements.txt
+ansible-galaxy collection install -r requirements.yml
 ```
 
 Any folder works for the virtualenv. Check that you can reach the VMs:
@@ -127,3 +133,5 @@ When a role needs a secret:
 3. Run the playbook with `--ask-vault-pass`.
 
 `ansible-vault view` shows an encrypted file, and `ansible-vault edit` changes it.
+
+All `vault.yml` files use one vault password. It is kept in Keeper under the name "Ansible-Vault for recovery minimal-setup". Use that password to encrypt a new `vault.yml`, so that one `--ask-vault-pass` opens every file.

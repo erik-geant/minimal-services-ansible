@@ -15,6 +15,24 @@
   roles:
     - docker
 
+- name: Churn processors
+  hosts: churn_processor
+  become: true
+  roles:
+    - churn_processor
+
+- name: InfluxDB
+  hosts: influxdb
+  become: true
+  roles:
+    - influxdb
+
+- name: ClickHouse
+  hosts: clickhouse
+  become: true
+  roles:
+    - clickhouse
+
 # Add one play per service here. Copy this shape:
 #
 # - name: Inventory provider

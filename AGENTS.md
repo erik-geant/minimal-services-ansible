@@ -11,13 +11,18 @@ The repo is public on GitHub. `main` has no branch protection, so a push to `mai
 ```
 inventory/surf.yml              the VMs, how to connect, and the `docker` group
 inventory/group_vars/surf.yml   SSH public keys that may log in (surf_authorized_keys)
+inventory/group_vars/<group>.yml  settings for the service on that group
 site.yml                        base setup for every VM, Docker on the `docker` group, then one play per service
 provision-authorized-keys.yml   writes the SSH keys to the VMs
 roles/common/                   base setup: security updates, UTC, chrony, key-only SSH
 roles/docker/                   Docker from Docker's apt repository
 roles/authorized_keys/          checks the key list, writes authorized_keys for geant
+roles/churn_processor/          churn processors (no Docker)
+roles/influxdb/                 InfluxDB 1.x in Docker
+roles/clickhouse/               ClickHouse in Docker
 roles/<service>/                one role per service
 requirements.txt                ansible-core and ansible-lint, pinned
+requirements.yml                Galaxy collections, pinned
 .ansible-lint-ignore            lint findings that are accepted, each with its reason
 ```
 
@@ -25,6 +30,7 @@ requirements.txt                ansible-core and ansible-lint, pinned
 
 ```bash
 pip install -r requirements.txt
+ansible-galaxy collection install -r requirements.yml
 ansible-playbook -i inventory/surf.yml --syntax-check site.yml provision-authorized-keys.yml
 ansible-lint
 ansible-inventory -i inventory/surf.yml --list

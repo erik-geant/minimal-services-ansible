@@ -54,3 +54,17 @@ docker:
     brian-clickhouse:
     idp:
     dashboard:
+
+# One group per service. Hosts and connection settings come from the surf group.
+churn_processor:
+  hosts:
+    churn-processor01:
+    churn-processor02:
+
+influxdb:
+  hosts:
+    brian-influx:
+
+clickhouse:
+  hosts:
+    brian-clickhouse:

@@ -1,0 +1,121 @@
+---
+# Install
+churn_processor_user: churn
+churn_processor_group: churn
+churn_processor_home: "/home/{{ churn_processor_user }}"
+churn_processor_venv: "{{ churn_processor_home }}/venv"
+churn_processor_bin_dir: "{{ churn_processor_venv }}/bin"
+churn_processor_config_dir: "{{ churn_processor_home }}/config"
+
+churn_processor_package: geant-churn
+churn_processor_version: "0.38"
+# Python package index that serves geant-churn. Secret: it is an internal URL.
+churn_processor_pypi_index: ""
+churn_processor_pip_extra_args: "{{ ('--extra-index-url ' ~ churn_processor_pypi_index) if churn_processor_pypi_index else '' }}"
+
+churn_processor_apt_packages:
+  - python3.12
+  - python3.12-venv
+  - python3.12-dev
+  - build-essential
+  - pkg-config
+  - libpq-dev
+  - yq
+  # needed for become_user to an unprivileged user
+  - acl
+
+# Sentry "environment" tag written into every config.
+churn_processor_environment: production
+
+# Optional processors, off by default.
+churn_processor_zrplus_metrics_to_clickhouse_enabled: false
+churn_processor_brian_clickhouse_counters_enabled: false
+
+# Turn off single processors, for example while an upstream is not rebuilt yet.
+churn_processor_disabled_services: []
+
+# Upstreams. inventory/group_vars/churn_processor.yml sets the ones that exist.
+churn_processor_rabbitmq_brokers: []
+churn_processor_rabbitmq_vhost: ""
+churn_processor_rabbitmq_username: ""
+churn_processor_inventory_provider_urls: []
+churn_processor_hpc_site_service_urls: []
+
+churn_processor_brian_influx_hostname: ""
+churn_processor_brian_influx_port: 8086
+churn_processor_brian_influx_ssl: true
+churn_processor_brian_influx_username: ""
+churn_processor_brian_influx_counters_db: ""
+churn_processor_brian_influx_db: ""
+churn_processor_brian_influx_retention_policy: brian
+
+churn_processor_influx_cluster_hostname: ""
+churn_processor_influx_cluster_port: 8086
+churn_processor_influx_cluster_ssl: true
+churn_processor_influx_cluster_username: ""
+churn_processor_influx_cluster_availability_database: ""
+churn_processor_influx_cluster_twamp_measurement: ""
+churn_processor_availability_snapshot_interval_seconds: 300
+
+churn_processor_availability_hosts: []
+churn_processor_redis_sentinel_port: 26379
+churn_processor_redis_master_name: churn_master
+
+churn_processor_monitoring_influxdb1_hostname: ""
+churn_processor_monitoring_influxdb1_port: 8086
+churn_processor_monitoring_influxdb1_ssl: true
+churn_processor_monitoring_influxdb1_username: ""
+churn_processor_swd_monitoring_influxdb3_hostname: ""
+churn_processor_swd_monitoring_influxdb3_port: 58181
+churn_processor_swd_monitoring_influxdb3_ssl: true
+churn_processor_swd_monitoring_clickhouse_hostname: ""
+churn_processor_swd_monitoring_clickhouse_port: 58123
+churn_processor_swd_monitoring_clickhouse_username: default
+
+churn_processor_brian_clickhouse_hostname: ""
+churn_processor_brian_clickhouse_port: 8123
+churn_processor_brian_clickhouse_username: default
+churn_processor_brian_clickhouse_database: default
+churn_processor_brian_clickhouse_secure: false
+
+churn_processor_dashboard_rabbitmq_brokers: []
+churn_processor_dashboard_rabbitmq_vhost: /dashboard
+churn_processor_dashboard_rabbitmq_username: dashboard
+
+churn_processor_reporting_provider_urls: []
+churn_processor_reporting_provider_refresh_interval_seconds: 300
+
+# brian-influx-copy tool config (not a service). Written only when a source
+# host is set. Otherwise the file is removed.
+churn_processor_brian_influx_copy_source_hostname: ""
+churn_processor_brian_influx_copy_source_port: 8086
+churn_processor_brian_influx_copy_source_ssl: true
+churn_processor_brian_influx_copy_source_username: ""
+churn_processor_brian_influx_copy_source_counters_db: ""
+churn_processor_brian_influx_copy_source_db: ""
+churn_processor_brian_influx_copy_verify_ssl: false
+churn_processor_brian_influx_copy_derive_scid_rates: true
+churn_processor_brian_influx_copy_pad_before_minutes: 5
+churn_processor_brian_influx_copy_pad_after_minutes: 10
+
+# Secrets. Leave them empty here. The real values go into
+# inventory/group_vars/churn_processor/vault.yml, encrypted with ansible-vault.
+churn_processor_sentry_dsn: ""
+churn_processor_rabbitmq_password: ""
+churn_processor_hpc_site_service_apikey: ""
+churn_processor_brian_influx_password: ""
+churn_processor_influx_cluster_password: ""
+churn_processor_redis_password: ""
+churn_processor_monitoring_influxdb1_password: ""
+churn_processor_swd_monitoring_influxdb3_token: ""
+churn_processor_swd_monitoring_clickhouse_password: ""
+churn_processor_brian_clickhouse_password: ""
+churn_processor_dashboard_rabbitmq_password: ""
+churn_processor_reporting_provider_api_key: ""
+churn_processor_brian_influx_copy_source_password: ""
+
+# Restart churn-cpm-stats-to-influx every 15 minutes (known upstream issue SWDMON-48).
+churn_processor_cpm_stats_restart_cron: true
+
+# prometheus-node-exporter with only the systemd collector (port 9100).
+churn_processor_node_exporter: true

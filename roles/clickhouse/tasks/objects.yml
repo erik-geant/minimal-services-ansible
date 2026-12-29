@@ -1,0 +1,54 @@
+---
+- name: Ensure databases
+  community.clickhouse.clickhouse_db:
+    login_host: 127.0.0.1
+    login_port: "{{ clickhouse_tcp_port }}"
+    login_user: "{{ clickhouse_admin_user }}"
+    login_password: "{{ clickhouse_admin_password }}"
+    name: "{{ item }}"
+    state: present
+  loop: "{{ clickhouse_databases }}"
+
+- name: Ensure roles
+  community.clickhouse.clickhouse_role:
+    login_host: 127.0.0.1
+    login_port: "{{ clickhouse_tcp_port }}"
+    login_user: "{{ clickhouse_admin_user }}"
+    login_password: "{{ clickhouse_admin_password }}"
+    name: "{{ item.name }}"
+    state: present
+  loop: "{{ clickhouse_roles }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+# exclusive: the role ends up with exactly these privileges.
+- name: Ensure role grants
+  community.clickhouse.clickhouse_grants:
+    login_host: 127.0.0.1
+    login_port: "{{ clickhouse_tcp_port }}"
+    login_user: "{{ clickhouse_admin_user }}"
+    login_password: "{{ clickhouse_admin_password }}"
+    grantee: "{{ item.name }}"
+    privileges: "{{ item.privileges }}"
+    exclusive: true
+  loop: "{{ clickhouse_roles }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Ensure users
+  community.clickhouse.clickhouse_user:
+    login_host: 127.0.0.1
+    login_port: "{{ clickhouse_tcp_port }}"
+    login_user: "{{ clickhouse_admin_user }}"
+    login_password: "{{ clickhouse_admin_password }}"
+    name: "{{ item.name }}"
+    password: "{{ clickhouse_user_passwords[item.name] }}"
+    type_password: sha256_password
+    update_password: on_create
+    roles: ["{{ item.role }}"]
+    default_roles: ["{{ item.role }}"]
+    state: present
+  loop: "{{ clickhouse_users }}"
+  loop_control:
+    label: "{{ item.name }}"
+  no_log: true

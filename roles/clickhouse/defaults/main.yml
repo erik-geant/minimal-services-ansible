@@ -1,0 +1,39 @@
+---
+# ClickHouse server in a Docker container. One node, without Keeper or
+# replication.
+
+clickhouse_image: clickhouse/clickhouse-server:26.3
+# Folder on the VM that holds the compose file and the config files.
+clickhouse_dir: /var/opt/clickhouse
+
+# The churn processors on other VMs write to the HTTP port, so it is public.
+# Use 127.0.0.1 to keep it on the VM. roles/docker/README.md explains why.
+clickhouse_http_bind_address: 0.0.0.0
+clickhouse_http_port: 8123
+# The native port is only for the role itself, so it stays on the VM.
+clickhouse_tcp_port: 9000
+
+# Subnet of the container's Docker network. Connections from the VM itself
+# reach ClickHouse from this subnet.
+clickhouse_network_subnet: 172.30.0.0/24
+
+# Admin user with access management; the role logs in as it. It may log in
+# only from the VM itself.
+clickhouse_admin_user: admin
+# Secret: set it in inventory/host_vars/<host>/vault.yml.
+clickhouse_admin_password: ""
+
+# Python venv with clickhouse-driver for community.clickhouse modules.
+clickhouse_ansible_venv: /opt/ansible-clickhouse
+
+# Objects, in community.clickhouse module format.
+clickhouse_databases: []
+# - name: brian_reader
+#   privileges:
+#     - object: "brian.*"
+#       privs: { SELECT: false }
+clickhouse_roles: []
+# - { name: brian_svc, role: brian_reader }
+clickhouse_users: []
+# Secret: user name -> password. Set it in inventory/host_vars/<host>/vault.yml.
+clickhouse_user_passwords: {}

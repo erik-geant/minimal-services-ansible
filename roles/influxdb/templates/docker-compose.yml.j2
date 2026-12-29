@@ -1,0 +1,26 @@
+# Managed by the influxdb role (minimal-services-ansible).
+services:
+  influxdb:
+    image: {{ influxdb_image }}
+    container_name: influxdb
+    restart: unless-stopped
+    ports:
+      - "{{ influxdb_bind_address }}:{{ influxdb_http_port }}:8086"
+    environment:
+      # The image creates the admin user only on the first start, when the
+      # data volume is still empty.
+      INFLUXDB_ADMIN_USER: "{{ influxdb_admin_user }}"
+      INFLUXDB_ADMIN_PASSWORD: "{{ influxdb_admin_password }}"
+      INFLUXDB_HTTP_AUTH_ENABLED: "true"
+      INFLUXDB_REPORTING_DISABLED: "true"
+    volumes:
+      - influxdb-data:/var/lib/influxdb
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8086/ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 30s
+
+volumes:
+  influxdb-data:

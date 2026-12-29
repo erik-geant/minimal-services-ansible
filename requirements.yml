@@ -1,0 +1,10 @@
+---
+# Galaxy collections the roles need. Install them with:
+#   ansible-galaxy collection install -r requirements.yml
+collections:
+  # influxdb_database, influxdb_user, influxdb_retention_policy
+  - name: community.general
+    version: 11.4.0
+  # clickhouse_db, clickhouse_role, clickhouse_grants, clickhouse_user
+  - name: community.clickhouse
+    version: 2.1.0
