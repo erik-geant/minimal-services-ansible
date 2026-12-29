@@ -1,0 +1,94 @@
+---
+# Serves hard-coded JSON at the three /poller paths that the churn
+# processors read: /poller/interfaces, /poller/gws/direct and
+# /poller/gws/indirect, with a stock nginx container.
+# roles/inprov_stub/README.md has the details.
+
+- name: Check every gws-direct host has SNMP secrets
+  ansible.builtin.assert:
+    that:
+      - inprov_stub_snmp_secrets is defined
+      - >-
+        item.1.hostname in inprov_stub_snmp_secrets and
+        (inprov_stub_snmp_secrets[item.1.hostname].community is defined or
+         inprov_stub_snmp_secrets[item.1.hostname].sec_name is defined)
+    fail_msg: >-
+      {{ item.1.hostname }} has no usable entry in inprov_stub_snmp_secrets.
+      Add it to inventory/group_vars/inprov_stub/vault.yml, as a community
+      (SNMP v2) or as sec_name with auth and priv (SNMP v3).
+    quiet: true
+  loop: "{{ inprov_stub_gws_direct | subelements('hosts') }}"
+  loop_control:
+    label: "{{ item.1.hostname }}"
+
+- name: Create the stub folder
+  ansible.builtin.file:
+    path: "{{ inprov_stub_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Write the compose file
+  ansible.builtin.copy:
+    dest: "{{ inprov_stub_dir }}/docker-compose.yml"
+    content: "{{ inprov_stub_compose | to_nice_yaml }}"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Write the nginx config
+  ansible.builtin.copy:
+    src: nginx-default.conf
+    dest: "{{ inprov_stub_dir }}/nginx-default.conf"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart inprov-stub
+
+- name: Create the folder for the served files
+  ansible.builtin.file:
+    path: "{{ inprov_stub_dir }}/www"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Copy the poller interfaces snapshot
+  ansible.builtin.copy:
+    src: poller-interfaces.json
+    dest: "{{ inprov_stub_dir }}/www/poller-interfaces.json"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Copy the gws-indirect response
+  ansible.builtin.copy:
+    src: poller-gws-indirect.json
+    dest: "{{ inprov_stub_dir }}/www/poller-gws-indirect.json"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Write the gws-direct response
+  ansible.builtin.copy:
+    dest: "{{ inprov_stub_dir }}/www/poller-gws-direct.json"
+    content: "{{ inprov_stub_gws_direct_response }}\n"
+    owner: root
+    group: root
+    mode: "0644"
+
+# A restart on a new VM does nothing, because no container exists yet.
+- name: Apply config changes now
+  ansible.builtin.meta: flush_handlers
+
+# Creates or recreates the container when the compose file changed, and
+# waits until it is healthy. The container starts again at boot: the docker
+# role enables Docker at boot, and the compose file sets restart policy
+# unless-stopped.
+- name: Start the stub
+  ansible.builtin.command:
+    cmd: docker compose up -d --wait
+    chdir: "{{ inprov_stub_dir }}"
+  register: inprov_stub_up
+  changed_when: inprov_stub_up.stderr is search('Creat|Recreat|Start')

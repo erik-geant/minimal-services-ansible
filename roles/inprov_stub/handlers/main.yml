@@ -1,0 +1,6 @@
+---
+- name: Restart inprov-stub
+  ansible.builtin.command:
+    cmd: docker compose restart
+    chdir: "{{ inprov_stub_dir }}"
+  changed_when: true

@@ -88,3 +88,7 @@ gn_reporting_provider:
 idp:
   hosts:
     idp:
+
+inprov_stub:
+  hosts:
+    inprov:

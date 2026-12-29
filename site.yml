@@ -86,13 +86,13 @@
   roles:
     - idp
 
-# Add one play per service here. Copy this shape:
-#
-# - name: Inventory provider
-#   hosts: inprov
-#   become: true
-#   roles:
-#     - inprov
+# Add one play per service here. Copy the shape of the plays above.
+
+- name: Inventory provider stub
+  hosts: inprov_stub
+  become: true
+  roles:
+    - inprov_stub
 
 # Keep this play last.
 - name: Report the firewall state
