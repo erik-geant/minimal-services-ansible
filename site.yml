@@ -89,7 +89,7 @@
 # Add one play per service here. Copy the shape of the plays above.
 
 - name: Inventory provider stub
-  hosts: inprov_stub
+  hosts: inventory_provider
   become: true
   roles:
     - inprov_stub

@@ -59,7 +59,7 @@ reboot.
 
 The `/poller/gws/direct` response contains real SNMP communities and v3
 passwords, so they are not in this public repo unencrypted. They live in
-`inventory/group_vars/inprov_stub/vault.yml` under `inprov_stub_snmp_secrets`,
+`inventory/group_vars/inventory_provider/vault.yml` under `inprov_stub_snmp_secrets`,
 keyed by hostname:
 
 ```yaml
@@ -82,7 +82,7 @@ an entry; the role stops with a clear message when one is missing. To edit
 the secrets:
 
 ```bash
-ansible-vault edit --vault-password-file vault-password-ignored.txt inventory/group_vars/inprov_stub/vault.yml
+ansible-vault edit --vault-password-file vault-password-ignored.txt inventory/group_vars/inventory_provider/vault.yml
 ```
 
 The rendered `www/poller-gws-direct.json` on the VM contains those
