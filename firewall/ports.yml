@@ -44,8 +44,19 @@ firewall_hosts:
       - service: Inventory provider stub
         port: 80
         protocol: tcp
-        sources: [churn-processor01, churn-processor02]
-        reason: The churn processors read the inventory stub over HTTP
+        sources:
+          - hpc-dashboard
+          - gn-reporting-provider
+          - inprov
+          - brian-influx
+          - churn-collector
+          - churn-processor01
+          - churn-processor02
+          - churn-rmq
+          - brian-clickhouse
+          - idp
+          - dashboard
+        reason: The SURF VMs read the inventory stub over HTTP
 
   brian-influx:
     enforce: true
