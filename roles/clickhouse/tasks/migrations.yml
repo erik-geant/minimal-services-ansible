@@ -1,0 +1,30 @@
+---
+# Creates and updates the tables with the schema step of
+# clickhouse-management-tools. Users, roles and grants stay with objects.yml.
+
+- name: Install clickhouse-management-tools
+  ansible.builtin.pip:
+    name: "geant-clickhouse-management-tools=={{ clickhouse_migrations_version }}"
+    virtualenv: "{{ clickhouse_migrations_venv }}"
+    virtualenv_command: python3 -m venv
+    extra_args: "--extra-index-url {{ clickhouse_pypi_index }}"
+
+# The file holds the admin password, so only root may read it.
+- name: Write the clickhouse-management-tools config
+  ansible.builtin.copy:
+    content: "{{ clickhouse_migrations_config | to_nice_json }}"
+    dest: "{{ clickhouse_dir }}/management-tools.json"
+    owner: root
+    group: root
+    mode: "0600"
+  diff: false
+
+# Alembic prints "Running upgrade" for each migration it applies, and nothing
+# like it when the tables are up to date.
+- name: Run the schema migrations
+  ansible.builtin.command:
+    cmd: >-
+      {{ clickhouse_migrations_venv }}/bin/python -m geant_clickhouse_management_tools.schema
+      --config {{ clickhouse_dir }}/management-tools.json
+  register: clickhouse_migrations
+  changed_when: (clickhouse_migrations.stdout ~ clickhouse_migrations.stderr) is search('Running upgrade')

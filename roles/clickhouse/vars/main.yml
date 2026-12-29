@@ -69,6 +69,33 @@ clickhouse_settings:
     disks:
       default:
         keep_free_space_bytes: 1073741824
+  # The clickhouse-management-tools migrations expect a cluster: they run
+  # ON CLUSTER and create Replicated tables. This makes the server a cluster of
+  # one node, with its own Keeper inside the container. The Keeper ports are
+  # not published, so nothing outside the container can reach them.
+  remote_servers: "{{ {clickhouse_cluster_name: {'shard': {'replica': {'host': 'localhost', 'port': 9000}}}} }}"
+  keeper_server:
+    tcp_port: 9181
+    server_id: 1
+    log_storage_path: /var/lib/clickhouse/coordination/log
+    snapshot_storage_path: /var/lib/clickhouse/coordination/snapshots
+    raft_configuration:
+      server: { id: 1, hostname: localhost, port: 9234 }
+  zookeeper:
+    node: { host: localhost, port: 9181 }
+  # Filled in for {shard} and {replica} in the paths of Replicated tables.
+  macros: { shard: "01", replica: "01" }
+
+# Config for clickhouse-management-tools. It logs in as admin from the VM.
+clickhouse_migrations_config:
+  clickhouse:
+    host: localhost
+    port: "{{ clickhouse_http_port }}"
+    native_port: "{{ clickhouse_tcp_port }}"
+    username: "{{ clickhouse_admin_user }}"
+    password: "{{ clickhouse_admin_password }}"
+    database: "{{ clickhouse_migrations_database }}"
+    cluster: "{{ clickhouse_cluster_name }}"
 
 # Goes to users.d/. The default user may log in only from the container
 # itself. The admin user may also log in from the VM, whose connections come
