@@ -62,6 +62,12 @@
   roles:
     - gn_reporting_provider
 
+- name: Identity provider
+  hosts: idp
+  become: true
+  roles:
+    - idp
+
 # Add one play per service here. Copy this shape:
 #
 # - name: Inventory provider

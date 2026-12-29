@@ -21,6 +21,7 @@ Each service gets one role. A role brings its service up on a new VM from nothin
 | `roles/churn_processor/` | The churn processors |
 | `roles/influxdb/` | InfluxDB 1.x, in Docker |
 | `roles/clickhouse/` | ClickHouse, in Docker |
+| `roles/idp/` | SimpleSAMLphp identity provider on Apache |
 | `roles/<service>/` | One role per service |
 | `requirements.txt` | The Ansible tools and their versions |
 | `requirements.yml` | The Galaxy collections that the roles need, and their versions |

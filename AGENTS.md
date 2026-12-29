@@ -22,6 +22,7 @@ roles/authorized_keys/          checks the key list, writes authorized_keys for 
 roles/churn_processor/          churn processors (no Docker)
 roles/influxdb/                 InfluxDB 1.x in Docker
 roles/clickhouse/               ClickHouse in Docker
+roles/idp/                      SimpleSAMLphp identity provider on Apache
 roles/<service>/                one role per service
 requirements.txt                ansible-core and ansible-lint, pinned
 requirements.yml                Galaxy collections, pinned

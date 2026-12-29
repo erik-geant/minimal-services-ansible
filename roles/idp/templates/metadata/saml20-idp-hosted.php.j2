@@ -1,0 +1,216 @@
+<?php
+/**
+ * SAML 2.0 IdP configuration for simpleSAMLphp.
+ *
+ * See: https://simplesamlphp.org/docs/stable/simplesamlphp-reference-idp-hosted
+ */
+
+/*
+ Generate dynamic entityID based on the base URL
+ This will make test, uat, and prod all work and
+ only depend on DNS.
+ Another benefit is that the entity does not contain
+ any references to a specific software implementation.
+ If we ever change then the entityid can stay the same.
+*/
+use SimpleSAML\Utils\HTTP;
+$http = new HTTP();
+
+$neutral_entityid = $http->getSelfURLHost();
+
+// Base display name
+$orgdisplayname = "GEANT Staff Identity Provider";
+
+// Append (UAT/PROD/TEST) to the displayname if detected in hostname
+// Again, portable code for uat/test/prod.
+if(preg_match('/^(uat|prod|test)-idp.geant\.org$/i', $http->getSelfHost(), $matches)){
+        $orgdisplayname .= " (" . strtoupper($matches[1]) . ")";
+}
+
+
+$metadata[$neutral_entityid] = array(
+    /*
+     * The hostname of the server (VHOST) that will use this SAML entity.
+     *
+     * Can be '__DEFAULT__', to use this entry by default.
+     */
+    'host' => '__DEFAULT__',
+
+    /* X.509 key and certificate. Relative to the cert directory. */
+    'privatekey' => 'saml.key',
+    'certificate' => 'saml.crt',
+    'sign.logout' => TRUE,
+
+    /*
+     * Authentication source to use. Must be one that is configured in
+     * 'config/authsources.php'.
+     */
+    'auth' => '{{ idp_auth_source | replace("\\", "\\\\") | replace("'", "\\'") }}',
+
+    'name' => array(
+        'en' => 'GÉANT',
+    ),
+
+    'OrganizationName' => array(
+        'en' => 'GÉANT',
+    ),
+
+    'description' => array(
+        'en' => 'GÉANT',
+    ),
+
+    'OrganizationDisplayName' => array(
+        'en' => $orgdisplayname,
+    ),
+
+    'OrganizationURL' => 'https://www.geant.org',
+
+    // UIInfo
+    // See https://simplesamlphp.org/docs/stable/simplesamlphp-metadata-extensions-ui#section_1
+    'UIInfo' => array(
+
+      // This is what is being shown on SP proxy
+      'DisplayName' => array(
+        'en' => $orgdisplayname,
+      ),
+
+      'InformationURL' => array(
+        'en' => 'https://www.geant.org',
+      ),
+
+      'Keywords' => array(
+        'en' => array('geant'),
+        'nl' => array('geant'),
+      ),
+
+      'PrivacyStatementURL' => array(
+        'en'  =>  'https://www.geant.org/privacy-notice/Pages/GEANT-Privacy-Notice.aspx',
+      ),
+
+      'Logo' => array(
+        array(
+          'url'     => 'https://idp.geant.org/module.php/geant/resources/fancytheme/GEANT_logo_lo_res.jpg',
+          'height'  =>  324,
+          'width'   =>  700,
+          'lang'    =>  'en',
+        ),
+      ),
+
+      'DiscoHints'  => array(
+
+        'DomainHint' => array(
+          'geant.org',
+        ),
+
+        'GeolocationHint'  => array(
+          // Amsterdam office
+          'geo:52.3672847,4.8891733',
+          // Cambridge office
+          'geo:52.1917609,0.1338814',
+        ),
+      ),
+    ),
+
+    /*
+     * WARNING: SHA-1 is disallowed starting January the 1st, 2014.
+     *
+     * Uncomment the following option to start using SHA-256 for your signatures.
+     * Currently, simpleSAMLphp defaults to SHA-1, which has been deprecated since
+     * 2011, and will be disallowed by NIST as of 2014. Please refer to the following
+     * document for more information:
+     *
+     * http://csrc.nist.gov/publications/nistpubs/800-131A/sp800-131A.pdf
+     *
+     * If you are uncertain about service providers supporting SHA-256 or other
+     * algorithms of the SHA-2 family, you can configure it individually in the
+     * SP-remote metadata set for those that support it. Once you are certain that
+     * all your configured SPs support SHA-2, you can safely remove the configuration
+     * options in the SP-remote metadata set and uncomment the following option.
+     *
+     * Please refer to the IdP hosted reference for more information.
+     */
+    'signature.algorithm' => 'http://www.w3.org/2001/04/xmldsig-more#rsa-sha256',
+    'attributes.NameFormat' => 'urn:oasis:names:tc:SAML:2.0:attrname-format:uri',
+    'userid.attribute' => 'sAMAccountName',
+
+    'authproc' => array(
+
+        20 => array(
+            'class' => 'ldap:AttributeAddUsersGroups',
+            'authsource' => '{{ idp_auth_source | replace("\\", "\\\\") | replace("'", "\\'") }}',
+            'ldap.debug' => TRUE,
+            'ldap.product' => 'ActiveDirectory',
+            'ldap.timeout' => {{ idp_ldap_timeout | int }},
+        ),
+
+        30 => array(
+                'class' => 'core:PHP',
+                'code' => '
+        foreach($attributes as $name => $values) {
+            foreach($values as $value) {
+                # This checks if the value is a valid UTF-8 string
+                if( ! preg_match("//u", $value)) {
+                    \SimpleSAML\Logger::debug("Value for attribute \'$name\' is invalid UTF-8, zapping it. ".
+                    "For reference, its base64 encoded value is: \'". base64_encode($value) . "\'.");
+                    unset($attributes[$name]);
+                }
+            }
+        }
+        \SimpleSAML\Logger::debug("Attributes: " . var_export($attributes,1));
+                ',
+        ),
+
+        45 => array(
+            'class' => 'core:AttributeMap',
+            'userPrincipalName' => 'eduPersonPrincipalName',
+        ),
+
+        60 => array(
+            'class' => 'core:TargetedID',
+            'identifyingAttribute' => 'sAMAccountName',
+        ),
+
+        // Mixed case attribute values that should be lower case.
+        // Note: mail should be kept as mixed case because buggy e-mail clients do case sensitive comparison of the
+        // value when verifying S/MIME signatures.
+        70 => array(
+            'class' => 'core:PHP',
+            'code' => '
+            $mixed  = array("sAMAccountName");
+            foreach($mixed as $m) {
+                if(isset($attributes[$m])) {
+                    $attributes[$m] = array_map("strtolower", $attributes[$m]);
+                }
+            }',
+        ),
+
+        75 => array(
+            'class' => 'core:AttributeMap',
+            'department'     => 'l',
+            'sAMAccountName' => 'uid',
+        ),
+
+        80 => array(
+            'class' => 'core:AttributeAdd',
+            '%replace',
+            'o' => array('GÉANT'),
+        ),
+
+        100 => array(
+            'class' => 'consent:Consent',
+            'store' => 'consent:Cookie',
+            'checked' => TRUE,
+            'identifyingAttribute' => 'uid',
+            'focus' => 'yes',
+        ),
+
+        110 => array (
+            'class' => 'core:AttributeAdd',
+            'schacHomeOrganization' => array('geant.org'),
+        ),
+
+
+    ),
+
+
+);

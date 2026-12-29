@@ -1,0 +1,67 @@
+msgid ""
+msgstr ""
+"X-Domain: geant\n"
+
+msgid "Error"
+msgstr "Error"
+
+msgid "Enter your username and password"
+msgstr "Enter your username and password"
+
+msgid "A service has requested you to authenticate yourself. Please enter your username and password in the form below."
+msgstr "A service has requested you to authenticate yourself. Please enter your username and password in the form below."
+
+msgid "Login"
+msgstr "Login"
+
+msgid "Username"
+msgstr "Username"
+
+msgid "Organisation"
+msgstr "Organisation"
+
+msgid "Password"
+msgstr "Password"
+
+msgid "Help! I don't remember my password."
+msgstr "Help! I don't remember my password."
+
+msgid "Bummer! Without a valid username and password you cannot authenticate yourself for access to the service. Please contact <a href='mailto:support%40it.geant.org?subject=Forgot%20my%20password...&body=I%20tried%20to%20log%20in%20to%20the%20G%C3%89ANT%20IdP%20but%20it%20would%20not%20accept%20my%20username%2Fpassword%20combo.%20Can%20you%20please%20help%3F%0A%0AThanks%2C'>GÉANT IT Support</a> for help."
+msgstr "Bummer! Without a valid username and password you cannot authenticate yourself for access to the service. Please contact <a href='mailto:support%40it.geant.org?subject=Forgot%20my%20password...&body=I%20tried%20to%20log%20in%20to%20the%20G%C3%89ANT%20IdP%20but%20it%20would%20not%20accept%20my%20username%2Fpassword%20combo.%20Can%20you%20please%20help%3F%0A%0AThanks%2C'>GÉANT IT Support</a> for help."
+
+msgid "You sent something to the login page, but for some reason the password was not sent. Try again please."
+msgstr "You sent something to the login page, but for some reason the password was not sent. Try again please."
+
+msgid "Incorrect username or password."
+msgstr "Incorrect username or password."
+
+msgid "Choose your home organization"
+msgstr "Choose your home organization"
+
+msgid "Next"
+msgstr "Next"
+
+msgid "Change your home organization"
+msgstr "Change your home organization"
+
+msgid "You have chosen <b>%HOMEORG%</b> as your home organization. If this is wrong you may choose another one."
+msgstr "You have chosen <b>%HOMEORG%</b> as your home organization. If this is wrong you may choose another one."
+
+msgid "Choose home organization"
+msgstr "Choose home organization"
+
+msgid "Help desk homepage"
+msgstr "Help desk homepage"
+
+msgid "Send e-mail to help desk"
+msgstr "Send e-mail to help desk"
+
+msgid "Contact information:"
+msgstr "Contact information:"
+
+msgid "Remember my username"
+msgstr "Remember my username"
+
+msgid "Remember me"
+msgstr "Remember me"
+

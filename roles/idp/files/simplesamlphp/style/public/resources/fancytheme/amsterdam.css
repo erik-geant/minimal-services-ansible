@@ -1,0 +1,62 @@
+.geant-header {
+	text-align:center;
+	height:200px;
+	background: #f5f5f5;
+	padding:25px 0 25px 0;
+}
+.login-info {
+	margin: 25px 0 25px 0;
+}
+
+.col-centered {
+  float: none;
+  margin: 0 auto;
+}
+html,
+body {
+  height: 100%;
+  /* The html and body elements cannot have any padding or margin. */
+}
+
+/* Wrapper for page content to push down footer */
+#wrap {
+  min-height: 100%;
+  height: auto !important;
+  height: 100%;
+  /* Negative indent footer by it's height */
+  margin: 0 auto -60px;
+}
+
+/* Set the fixed height of the footer here */
+#push,
+#footer-geant {
+  height: 60px;
+}
+#footer-geant {
+  background-color: #f5f5f5;
+  padding:12px;
+  text-align:center;
+}
+
+/* Lastly, apply responsive CSS fixes as necessary */
+@media (max-width: 767px) {
+  #footer-geant {
+  	margin-top:25px;
+    margin-left: -20px;
+    margin-right: -20px;
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+}
+#submit {
+	color: #FFF;
+	background-color: #CB007E;
+	border-color: #CB007E;
+}
+#submit:hover {
+	background-color: #98005e;
+	border-color: #98005e;
+}
+.alert-danger {
+	margin-top: 25px;
+}

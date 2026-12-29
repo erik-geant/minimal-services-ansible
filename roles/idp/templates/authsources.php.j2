@@ -1,0 +1,43 @@
+<?php
+
+$config = [
+  '{{ idp_auth_source | replace("\\", "\\\\") | replace("'", "\\'") }}' => [
+    'ldap:Ldap',
+    'connection_string' => '{{ "ldaps" if idp_ldap_encryption == "ssl" else "ldap" }}://{{ idp_ldap_host | replace("\\", "\\\\") | replace("'", "\\'") }}',
+    'encryption' => '{{ idp_ldap_encryption }}',
+    'timeout' => {{ idp_ldap_timeout | int }},
+    'attributes' => null,
+    'search.enable' => true,
+    'search.base' => ['{{ idp_ldap_search_base | replace("\\", "\\\\") | replace("'", "\\'") }}'],
+    'search.attributes' => ['{{ idp_ldap_search_attribute | replace("\\", "\\\\") | replace("'", "\\'") }}'],
+    'search.username' => '{{ idp_ldap_search_user | replace("\\", "\\\\") | replace("'", "\\'") }}',
+    'search.password' => '{{ idp_ldap_search_password | replace("\\", "\\\\") | replace("'", "\\'") }}',
+    'debug' => false,
+    'options' => [
+      'referrals' => false,
+      'network_timeout' => {{ idp_ldap_timeout | int }},
+    ],
+  ],
+
+  'admin' => [
+    // The default is to use core:AdminPassword, but it can be replaced with
+    // any authentication source.
+    'core:AdminPassword',
+  ],
+
+  'default-sp' => [
+    'saml:SP',
+
+    // The entity ID of this SP.
+    // Can be NULL/unset, in which case an entity ID is generated based on the metadata URL.
+    'entityID' => null,
+
+    // The entity ID of the IdP this SP should contact.
+    // Can be NULL/unset, in which case the user will be shown a list of available IdPs.
+    'idp' => null,
+
+    // The URL to the discovery service.
+    // Can be NULL/unset, in which case a builtin discovery service will be used.
+    'discoURL' => null,
+  ],
+];

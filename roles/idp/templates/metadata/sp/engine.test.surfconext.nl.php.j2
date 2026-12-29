@@ -1,0 +1,200 @@
+<?php
+// See also https://wiki.surfnet.nl/display/surfconextdev/SimpleSAMLphp
+$metadata['https://engine.test.surfconext.nl/authentication/sp/metadata'] = array (
+  'entityid' => 'https://engine.test.surfconext.nl/authentication/sp/metadata',
+  'consent.disable' => true,
+
+  'authproc' => array(
+
+    // Add attributes
+    10 => array(
+      'class' => 'core:AttributeAdd',
+      'schacHomeOrganization' => 'geant.org',
+      'eduPersonAffiliation' => array(
+        'staff',
+        'member',
+      ),
+      'eduPersonEntitlement' => array(
+        // Authorise users for various TCS portals
+        'urn:mace:terena.org:tcs:personal-user',
+      ),
+
+    ),
+
+{% if idp_eduvpn_admin_group_dn | length > 0 %}
+    # Needed for eduVPN
+    # TODO: move tcs:personal-user here, based on AD group - but there is no memberOf for all staf....
+    79 => array(
+      'class' => 'core:AttributeValueMap',
+      'sourceattribute' => 'memberOf',
+      'targetattribute' => 'eduPersonEntitlement',
+      '%keep',
+      'values' => array(
+        'urn:mace:surfnet.nl:surfconext.nl:surfnet.nl:eduvpn:admin' => array(
+          '{{ idp_eduvpn_admin_group_dn | replace("\\", "\\\\") | replace("'", "\\'") }}',
+        ),
+      ),
+    ),
+{% endif %}
+
+    80 => array(
+      'class' => 'core:ScopeAttribute',
+      'scopeAttribute' => 'schacHomeOrganization',
+      'sourceAttribute' => 'eduPersonAffiliation',
+      'targetAttribute' => 'eduPersonScopedAffiliation',
+    ),
+
+    // Limit what attributes are released to SURFconext
+    88 => array(
+        'class' => 'core:AttributeLimit',
+        // Basic attributes (must release)
+        // https://wiki.surfnet.nl/display/surfconextdev/Vereiste+attributen
+        'uid',
+        'schacHomeOrganization',
+        'displayName',
+        'cn',
+        'givenName',
+        'sn',
+        'mail',
+        'eduPersonPrincipalName',
+        'eduPersonAffiliation',
+        'eduPersonScopedAffiliation',
+
+        // Optional (used for some services)
+        // https://wiki.surfnet.nl/display/surfconextdev/Attributes+in+SURFconext
+        'eduPersonEntitlement',
+    ),
+
+    // Add URN prefix
+    90 => array(
+        'class' => 'core:AttributeMap',
+        'name2urn',
+        'sAMAccountName' => 'uid',
+      ),
+  ),
+
+
+  'description' =>
+  array (
+    'nl' => 'SURFconext is een samenwerkingsinfrastructuur die nieuwe vormen van samenwerken mogelijk maakt door diensten van verschillende aanbieders te combineren.',
+    'en' => 'SURFconext is a collaboration infrastructure that creates new opportunities to collaborate online based on a combination of applications from different providers.',
+  ),
+  'OrganizationName' =>
+  array (
+    'nl' => 'SURFnet BV',
+    'en' => 'SURFnet BV',
+  ),
+  'name' =>
+  array (
+    'nl' => 'SURFconext TEST | SURFnet',
+    'en' => 'SURFconext TEST | SURFnet',
+  ),
+  'OrganizationDisplayName' =>
+  array (
+    'nl' => 'SURFnet',
+    'en' => 'SURFnet',
+  ),
+  'url' =>
+  array (
+    'nl' => 'http://www.surfnet.nl/nl/Pages/default.aspx',
+    'en' => 'http://www.surfnet.nl/en/Pages/default.aspx',
+  ),
+  'OrganizationURL' =>
+  array (
+    'nl' => 'http://www.surfnet.nl/nl/Pages/default.aspx',
+    'en' => 'http://www.surfnet.nl/en/Pages/default.aspx',
+  ),
+  'contacts' =>
+  array (
+    0 =>
+    array (
+      'contactType' => 'support',
+      'givenName' => 'SURFconext',
+      'surName' => 'Helpdesk',
+      'emailAddress' =>
+      array (
+        0 => 'help@surfconext.nl',
+      ),
+    ),
+    1 =>
+    array (
+      'contactType' => 'technical',
+      'givenName' => 'SURFconext',
+      'surName' => 'Technical Support',
+      'emailAddress' =>
+      array (
+        0 => 'support@surfconext.nl',
+      ),
+    ),
+    2 =>
+    array (
+      'contactType' => 'administrative',
+      'givenName' => 'SURFconext',
+      'surName' => 'Administrative Contact',
+      'emailAddress' =>
+      array (
+        0 => 'support@surfconext.nl',
+      ),
+    ),
+  ),
+  'metadata-set' => 'saml20-sp-remote',
+  'AssertionConsumerService' =>
+  array (
+    0 =>
+    array (
+      'Binding' => 'urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST',
+      'Location' => 'https://engine.test.surfconext.nl/authentication/sp/consume-assertion',
+      'index' => 0,
+    ),
+  ),
+  'SingleLogoutService' =>
+  array (
+  ),
+
+  'attributes.NameFormat' => 'urn:oasis:names:tc:SAML:2.0:attrname-format:uri',
+
+
+
+  'keys' =>
+  array (
+    0 =>
+    array (
+      'encryption' => false,
+      'signing' => true,
+      'type' => 'X509Certificate',
+      'X509Certificate' => 'MIIEATCCAumgAwIBAgIULxKkZBLB4NcvlnV253iUmoreAqIwDQYJKoZIhvcNAQELBQAwgYoxCzAJBgNVBAYTAk5MMRAwDgYDVQQIDAdVdHJlY2h0MRAwDgYDVQQHDAdVdHJlY2h0MRUwEwYDVQQKDAxTVVJGbmV0IEIuVi4xEzARBgNVBAsMClNVUkZjb25leHQxKzApBgNVBAMMImVuZ2luZS50ZXN0LnN1cmZjb25leHQubmwgMjAxODAyMDgwHhcNMTkwMjA4MTI0OTE1WhcNMjMxMTEzMTI0OTE1WjCBijELMAkGA1UEBhMCTkwxEDAOBgNVBAgMB1V0cmVjaHQxEDAOBgNVBAcMB1V0cmVjaHQxFTATBgNVBAoMDFNVUkZuZXQgQi5WLjETMBEGA1UECwwKU1VSRmNvbmV4dDErMCkGA1UEAwwiZW5naW5lLnRlc3Quc3VyZmNvbmV4dC5ubCAyMDE4MDIwODCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBANAJtsoE3s5adBMuO3BjV3mWaT4dLwgqHwyS/07Nnr/EwC4QlzryEwDXvxh/ZVSeyDa/VCOQZrx5hKcyUcoyCT+FCTfm5mF+90ROeyoIgMxK3S9vXPAwWugysUYEw2ZAV7xYSjZ/63rpFdJJ1dDgLdjOPsnEuYzrRIM9akBQlcg6xb4plRwRDwxkZvTEyD/xzEc3Xi62g6ag1cnhRubuxoGCdGUW+5U8WNyW4tY5NEN/t/pZPXqmEvAwlU3C5XZX0+aKbq1n73gsRv10nJzmDpwl/JYx73sgS6vrnIAdl942c9TnSiTxvL4SDtGP/mP2iq+q6ewZAPSkfEIl+5p4zAMCAwEAAaNdMFswHQYDVR0OBBYEFC7iwe/L6YQHDhtxYBdxBiIiaVnbMB8GA1UdIwQYMBaAFC7iwe/L6YQHDhtxYBdxBiIiaVnbMAwGA1UdEwQFMAMBAf8wCwYDVR0PBAQDAgeAMA0GCSqGSIb3DQEBCwUAA4IBAQC6MXBNfAPL5RSYuall2y0v2PjBigHD42zKC48h1Dp2K1zctTusPEStB1MfFTUA0dNYu+w10ablEtin8Nnk3UyNqOAqR55mNL0xDVnH/IG+iuGhmWmtv9DjI540hA9wR3bflzrpv4iBx3mlxpVO0+qvR+gwWZcDwC//g67TpGyRxFOZBS6g7FAnVJD0m72N68gQJ/zly8/ZfMjTrrLl5Gr3bqPJTG2JQazCXhE+2T9QRzdk+dyoTj0v9yrTlGkXFyOMn27Z0s5aW8iOrkJNClwSI5VO6i/g4p+g3aNVpcjzdRoX+YlC1fmoL9T66Uw2yVsmwRmQRmNghG8m27MuhRwO
+',
+    ),
+  ),
+  'saml20.sign.assertion' => true,
+  'UIInfo' =>
+  array (
+    'DisplayName' =>
+    array (
+      'nl' => 'SURFconext TEST | SURFnet',
+      'en' => 'SURFconext TEST | SURFnet',
+    ),
+    'Description' =>
+    array (
+      'nl' => 'SURFconext is een samenwerkingsinfrastructuur die nieuwe vormen van samenwerken mogelijk maakt door diensten van verschillende aanbieders te combineren.',
+      'en' => 'SURFconext is a collaboration infrastructure that creates new opportunities to collaborate online based on a combination of applications from different providers.',
+    ),
+    'InformationURL' =>
+    array (
+    ),
+    'PrivacyStatementURL' =>
+    array (
+    ),
+    'Logo' =>
+    array (
+      0 =>
+      array (
+        'url' => 'https://static.surfconext.nl/media/idp/surfnet.png',
+        'height' => 44,
+        'width' => 108,
+      ),
+    ),
+  ),
+);
+
+?>

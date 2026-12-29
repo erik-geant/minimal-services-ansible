@@ -1,0 +1,216 @@
+---
+- name: Create the SimpleSAMLphp config folder
+  ansible.builtin.file:
+    path: "{{ idp_config_dir }}"
+    state: directory
+    owner: root
+    group: www-data
+    mode: "0750"
+
+- name: Create the SimpleSAMLphp certificate folder
+  ansible.builtin.file:
+    path: "{{ idp_config_dir }}/cert"
+    state: directory
+    owner: root
+    group: www-data
+    mode: "0750"
+
+- name: Write the LDAP authentication source
+  ansible.builtin.template:
+    src: authsources.php.j2
+    dest: "{{ idp_config_dir }}/authsources.php"
+    owner: root
+    group: www-data
+    mode: "0640"
+  no_log: true
+  diff: false
+  notify: Restart apache2
+
+- name: Write the SimpleSAMLphp config
+  ansible.builtin.template:
+    src: config.php.j2
+    dest: "{{ idp_config_dir }}/config.php"
+    owner: root
+    group: www-data
+    mode: "0640"
+  no_log: true
+  diff: false
+  notify: Restart apache2
+
+- name: Write the sample config notes
+  ansible.builtin.template:
+    src: sample.conf.j2
+    dest: "{{ idp_config_dir }}/sample.conf"
+    owner: root
+    group: www-data
+    mode: "0644"
+
+- name: Write the MFA skip list
+  ansible.builtin.template:
+    src: skip_mfa.yml.j2
+    dest: "{{ idp_config_dir }}/skip_mfa.yml"
+    owner: root
+    group: www-data
+    mode: "0640"
+  no_log: true
+
+- name: Copy the SimpleSAMLphp metadata
+  ansible.builtin.copy:
+    src: simplesamlphp/metadata/
+    dest: "{{ idp_config_dir }}/metadata/"
+    owner: root
+    group: www-data
+    mode: "0640"
+    directory_mode: "0750"
+  notify: Restart apache2
+
+- name: Write the hosted IdP metadata
+  ansible.builtin.template:
+    src: metadata/saml20-idp-hosted.php.j2
+    dest: "{{ idp_config_dir }}/metadata/saml20-idp-hosted.php"
+    owner: root
+    group: www-data
+    mode: "0640"
+  notify: Restart apache2
+
+- name: Write the SURFconext test SP metadata
+  ansible.builtin.template:
+    src: metadata/sp/engine.test.surfconext.nl.php.j2
+    dest: "{{ idp_config_dir }}/metadata/sp/engine.test.surfconext.nl.php"
+    owner: root
+    group: www-data
+    mode: "0640"
+  no_log: true
+  diff: false
+  notify: Restart apache2
+
+- name: Write the SURFconext SP metadata
+  ansible.builtin.template:
+    src: metadata/sp/surfconext.php.j2
+    dest: "{{ idp_config_dir }}/metadata/sp/surfconext.php"
+    owner: root
+    group: www-data
+    mode: "0640"
+  no_log: true
+  diff: false
+  notify: Restart apache2
+
+- name: Copy the SAML signing certificate
+  ansible.builtin.copy:
+    src: simplesamlphp/cert/saml.crt
+    dest: "{{ idp_config_dir }}/cert/saml.crt"
+    owner: root
+    group: www-data
+    mode: "0644"
+  notify: Restart apache2
+
+- name: Copy the SURF SFO signing certificate
+  ansible.builtin.copy:
+    src: simplesamlphp/cert/sa_production_saml_signing_certificate_2020_pem.crt
+    dest: "{{ idp_config_dir }}/cert/sa_production_saml_signing_certificate_2020_pem.crt"
+    owner: root
+    group: www-data
+    mode: "0644"
+  notify: Restart apache2
+
+- name: Write the SAML signing private key
+  ansible.builtin.copy:
+    content: "{{ idp_saml_private_key | trim }}\n"
+    dest: "{{ idp_config_dir }}/cert/saml.key"
+    owner: root
+    group: www-data
+    mode: "0640"
+  no_log: true
+  diff: false
+  notify: Restart apache2
+
+- name: Create the theme module folder
+  ansible.builtin.file:
+    path: "{{ idp_install_dir }}/modules/geant"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the theme module files
+  ansible.builtin.copy:
+    src: simplesamlphp/style/
+    dest: "{{ idp_install_dir }}/modules/geant/"
+    owner: root
+    group: root
+    mode: "0644"
+    directory_mode: "0755"
+  notify: Restart apache2
+
+- name: Check whether the stepupsfo module is installed
+  ansible.builtin.stat:
+    path: "{{ idp_install_dir }}/modules/simplesamlphp-module-stepupsfo-{{ idp_stepupsfo_version }}"
+  register: idp_stepupsfo_installed
+
+- name: Download the stepupsfo module
+  ansible.builtin.get_url:
+    url: >-
+      https://github.com/OpenConextApps/simplesamlphp-module-stepupsfo/archive/refs/tags/v{{ idp_stepupsfo_version }}.tar.gz
+    dest: "/tmp/simplesamlphp-module-stepupsfo-v{{ idp_stepupsfo_version }}.tar.gz"
+    mode: "0644"
+  when: not idp_stepupsfo_installed.stat.exists
+
+- name: Extract the stepupsfo module
+  ansible.builtin.unarchive:
+    src: "/tmp/simplesamlphp-module-stepupsfo-v{{ idp_stepupsfo_version }}.tar.gz"
+    dest: "{{ idp_install_dir }}/modules"
+    remote_src: true
+    creates: "{{ idp_install_dir }}/modules/simplesamlphp-module-stepupsfo-{{ idp_stepupsfo_version }}"
+
+- name: Check whether the cirrusgeneral module is installed
+  ansible.builtin.stat:
+    path: "{{ idp_install_dir }}/modules/simplesamlphp-module-cirrusgeneral-{{ idp_cirrusgeneral_version }}"
+  register: idp_cirrusgeneral_installed
+
+- name: Download the cirrusgeneral module
+  ansible.builtin.get_url:
+    url: >-
+      https://github.com/cirrusidentity/simplesamlphp-module-cirrusgeneral/archive/refs/tags/v{{ idp_cirrusgeneral_version }}.tar.gz
+    dest: "/tmp/simplesamlphp-module-cirrusgeneral-v{{ idp_cirrusgeneral_version }}.tar.gz"
+    mode: "0644"
+  when: not idp_cirrusgeneral_installed.stat.exists
+
+- name: Extract the cirrusgeneral module
+  ansible.builtin.unarchive:
+    src: "/tmp/simplesamlphp-module-cirrusgeneral-v{{ idp_cirrusgeneral_version }}.tar.gz"
+    dest: "{{ idp_install_dir }}/modules"
+    remote_src: true
+    creates: "{{ idp_install_dir }}/modules/simplesamlphp-module-cirrusgeneral-{{ idp_cirrusgeneral_version }}"
+
+- name: Link the SimpleSAMLphp module names
+  ansible.builtin.file:
+    src: "{{ item.target }}"
+    dest: "{{ idp_install_dir }}/modules/{{ item.name }}"
+    state: link
+  loop:
+    - name: stepupsfo
+      target: "simplesamlphp-module-stepupsfo-{{ idp_stepupsfo_version }}"
+    - name: cirrusgeneral
+      target: "simplesamlphp-module-cirrusgeneral-{{ idp_cirrusgeneral_version }}"
+  notify: Restart apache2
+
+- name: Read the installed predis version
+  ansible.builtin.command:
+    cmd: composer show predis/predis --no-interaction
+    chdir: "{{ idp_install_dir }}"
+  register: idp_predis_installed
+  changed_when: false
+  failed_when: false
+
+- name: Install predis with Composer
+  ansible.builtin.command:
+    cmd: "composer require predis/predis:{{ idp_predis_version }} --no-interaction"
+    chdir: "{{ idp_install_dir }}"
+  environment:
+    COMPOSER_HOME: /root/.composer
+    COMPOSER_ALLOW_SUPERUSER: "1"
+  when: >-
+    idp_predis_installed.rc != 0
+    or idp_predis_version not in idp_predis_installed.stdout
+  changed_when: true
+  notify: Restart apache2
