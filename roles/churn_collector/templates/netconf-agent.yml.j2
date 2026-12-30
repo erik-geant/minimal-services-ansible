@@ -4,7 +4,9 @@ name: {{ churn_collector_netconf_name | to_json }}
 agent-managed-entity: true
 subscriptions:
   - churn-netconf-juniper
-  - churn-netconf-nokia
+  # churn-netconf-nokia intentionally omitted: Nokia routers do not do
+  # NETCONF; Nokia telemetry comes only via the nokia_gnmi ingress feed.
+  # See NETCONF.md.
   - churn-tnms-alarms
   - churn-tnms-pm
   - churn-brian-bag

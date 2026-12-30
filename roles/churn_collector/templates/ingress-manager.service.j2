@@ -6,7 +6,13 @@ Wants=network-online.target telegraf-nokia-gnmi.service telegraf-nokia-lab-gnmi.
 [Service]
 Type=simple
 User=root
-UMask=0077
+# Group matches churn_collector_telegraf_gid: churn-ingress-manager writes
+# telegraf.d/amqp_outputs.conf (containing the RMQ output credentials) as
+# root at runtime; the official telegraf Docker image drops root to its
+# internal telegraf user (churn_collector_telegraf_uid/gid) before reading
+# its config, so the file must be group-readable by that GID, not world.
+Group={{ churn_collector_telegraf_gid }}
+UMask=0027
 ExecStart=/var/opt/churn-ingress-manager/venv/bin/churn-ingress-manager --config /var/opt/churn-ingress-manager/config.json
 Restart=always
 RestartSec=5

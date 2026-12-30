@@ -10,9 +10,19 @@ full pre-verification. The Churn agent image is pinned and confirmed to
 exist (`artifactory.software.geant.org/geant-swd-docker/churn:0.38`, see
 "Operator setup" below). Static collector feeds do not depend on Sensu.
 
+**Nokia NETCONF is intentionally disabled.** Nokia routers do not run a
+NETCONF server reachable this way; their telemetry comes only through the
+`nokia_gnmi` ingress feed (see [INGRESS.md](INGRESS.md)). The agent omits the
+`churn-netconf-nokia` subscription and the `nokia-ssh-ingress` check config,
+so no Nokia NETCONF SSH connection is ever attempted, even though
+`churn-ingress-manager` still creates per-router Nokia NETCONF check
+definitions under `polling_checks` (that mapping's `nokia_netconf` block is a
+required field upstream and cannot be omitted); those checks simply have no
+agent subscribed and never run. Juniper NETCONF stays enabled.
+
 This is the agent side of the production Puppet service, not a complete
 replacement for the collector. It runs the Churn image with a Sensu agent,
-five subscriptions, the five check configurations, the two SSH private keys,
+four subscriptions, four check configurations, the two SSH private keys,
 and (once real certificates exist) the Sensu trusted CA. The image must
 contain the Sensu agent and Churn check commands and have a working default
 entrypoint. Puppet used the Churn image from the GEANT Artifactory Docker
@@ -77,7 +87,7 @@ The role defaults keep NETCONF off and all required settings empty:
 ```yaml
 churn_collector_netconf_enabled: false
 churn_collector_netconf_checks_ready: false
-churn_collector_netconf_image: "artifactory.software.geant.org/geant-swd-docker/churn:0.39"
+churn_collector_netconf_image: "artifactory.software.geant.org/geant-swd-docker/churn:0.40"
 churn_collector_netconf_backends: []
 churn_collector_netconf_name: ""
 churn_collector_netconf_namespace: ""
@@ -130,9 +140,8 @@ churn_collector_netconf_settings:
     password: "<password>"
   inventory:
     base_urls: ["https://inventory.example.org"]
-  nokia:
-    username: "<username>"
-    password: "<password>"
+  # nokia: not used by this agent (NETCONF disabled for Nokia; see above).
+  # Keep it out of this mapping unless Nokia NETCONF is re-enabled.
   juniper:
     username: "<username>"
   tnms_alarms:
