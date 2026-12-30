@@ -1,0 +1,123 @@
+---
+brian_processor_header: "# Managed by the brian_processor role (minimal-services-ansible).\n"
+
+# What the role writes into docker-compose.yml on the VM. Edit the settings
+# here, not the file: Ansible writes it out as YAML.
+brian_processor_compose:
+  services:
+    kapacitor:
+      image: "{{ brian_processor_image }}"
+      container_name: kapacitor
+      restart: unless-stopped
+      # A UDF stops for good when it cannot load its data at the start. So wait
+      # for both providers first, for example when all VMs boot together.
+      command:
+        - sh
+        - -c
+        - |
+          until curl -sf -m 60 -o /dev/null {{ brian_processor_inventory_url }}/poller/speeds &&
+                curl -sf -m 60 -o /dev/null {{ brian_processor_reporting_url }}/scid/current; do
+            echo "Waiting for the inventory provider and the reporting provider"
+            sleep 10
+          done
+          exec kapacitord
+      # Kapacitor reads these on top of kapacitor.conf. INFLUXDB_0 is the
+      # first [[influxdb]] block in that file ("read"), INFLUXDB_1 the second
+      # ("write").
+      environment:
+        # InfluxDB sends its data to this address. Without it the image uses
+        # the container ID, which the InfluxDB VM cannot reach.
+        KAPACITOR_HOSTNAME: "{{ brian_processor_advertise_address }}"
+        KAPACITOR_INFLUXDB_0_URLS_0: "{{ brian_processor_influx_url }}"
+        KAPACITOR_INFLUXDB_0_USERNAME: "{{ brian_processor_influx_username }}"
+        KAPACITOR_INFLUXDB_0_PASSWORD: "{{ brian_processor_compose_password }}"
+        KAPACITOR_INFLUXDB_1_URLS_0: "{{ brian_processor_influx_url }}"
+        KAPACITOR_INFLUXDB_1_USERNAME: "{{ brian_processor_influx_username }}"
+        KAPACITOR_INFLUXDB_1_PASSWORD: "{{ brian_processor_compose_password }}"
+      ports:
+        - "{{ brian_processor_bind_address }}:9092:9092"
+      volumes:
+        - ./config:/etc/kapacitor:ro
+        # Holds the Kapacitor ID. InfluxDB knows Kapacitor by this ID, so a new
+        # one leaves the old subscription behind and every point arrives twice.
+        - kapacitor-data:/var/lib/kapacitor
+      healthcheck:
+        test: [CMD, curl, -sf, "http://localhost:9092/kapacitor/v1/ping"]
+        interval: 10s
+        timeout: 5s
+        retries: 6
+        start_period: 60s
+  volumes:
+    kapacitor-data:
+
+# Docker Compose reads $ in a value as the start of a variable. $$ is a plain $.
+brian_processor_compose_password: "{{ brian_processor_influx_password | replace('$', '$$') }}"
+
+# Each entry gives two Kapacitor tasks:
+#   <name>                 counters -> <name>_raw, in the counters database
+#   remove_spikes_<name>   <name>_raw -> <name>, in the rates database
+#
+# The remove_spikes UDF knows these measurement names. It rejects other names.
+brian_processor_rates:
+  - name: interface_rates
+    counters: counters
+    group_by: [hostname, interface_name]
+    # counter field: rate field
+    fields:
+      ingressOctets: ingress
+      ingressOctetsv6: ingressv6
+      egressOctets: egress
+      egressOctetsv6: egressv6
+      ingressErrors: errorsIn
+      egressErrors: errorsOut
+      inMulticastOctets: ingressMulticast
+      outMulticastOctets: egressMulticast
+      ingressDiscards: discardsIn
+      egressDiscards: discardsOut
+  - name: gwsd_rates
+    counters: gwsd_counters
+    group_by: [nren, isp, tag]
+    fields:
+      traffic_in: ingress
+      traffic_out: egress
+      errors_in: errorsIn
+      errors_out: errorsOut
+      discards_in: discardsIn
+      discards_out: discardsOut
+  - name: dscp32_rates
+    counters: dscp32_counters
+    group_by: [hostname, interface_name]
+    fields:
+      ingressOctets: ingress
+      egressOctets: egress
+
+# These tasks add a scid tag to the rates in the measurement and write them
+# to scid_rates. Churn writes lambda_rates itself.
+brian_processor_enrichments:
+  - name: service_enrichment
+    measurement: interface_rates
+  - name: service_enrichment_lambda
+    measurement: lambda_rates
+
+# Fields that copy_packet_counters copies to packet_counters, and the other
+# fields of the same measurement that it leaves out.
+brian_processor_packet_fields:
+  - ingressPackets
+  - ingressPacketsv6
+  - egressPackets
+  - egressPacketsv6
+brian_processor_packet_dropped_fields:
+  - egressErrors
+  - egressOctets
+  - egressOctetsv6
+  - ingressDiscards
+  - ingressErrors
+  - ingressOctets
+  - ingressOctetsv6
+
+# Every task that must run. tasks/main.yml checks this list.
+brian_processor_tasks: >-
+  {{ brian_processor_rates | map(attribute='name')
+     + brian_processor_rates | map(attribute='name') | map('regex_replace', '^', 'remove_spikes_')
+     + brian_processor_enrichments | map(attribute='name')
+     + ['copy_packet_counters'] }}

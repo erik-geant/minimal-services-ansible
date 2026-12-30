@@ -1,0 +1,17 @@
+// Managed by the brian_processor role (minimal-services-ansible).
+// Drops rates that are higher than the interface speed.
+dbrp "brian_counters"."autogen"
+
+stream
+    |from()
+        .measurement('{{ item.name }}_raw')
+    @remove_spikes()
+        .inventory_url('{{ brian_processor_inventory_url }}')
+        .refresh(30)
+        .measurement('{{ item.name }}')
+    |influxDBOut()
+        .cluster('write')
+        .database('brian')
+        .retentionPolicy('brian')
+        .measurement('{{ item.name }}')
+        .precision('s')

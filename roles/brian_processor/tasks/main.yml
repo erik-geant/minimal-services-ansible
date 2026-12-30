@@ -1,0 +1,159 @@
+---
+# Runs Kapacitor with the BRIAN poller UDFs in Docker. It turns the counters
+# in InfluxDB into rates.
+
+- name: Check that the required settings are set
+  ansible.builtin.assert:
+    that:
+      - brian_processor_advertise_address | length > 0
+      - brian_processor_influx_url is match('^https?://[^/]+$')
+      - brian_processor_inventory_url is match('^https?://[^/]+$')
+      - brian_processor_reporting_url is match('^https?://[^/]+$')
+      - brian_processor_influx_username | length > 0
+      - brian_processor_influx_password | length > 0
+    fail_msg: >-
+      Set brian_processor_advertise_address, the three URLs without a slash at
+      the end, and brian_processor_influx_password.
+      See roles/brian_processor/README.md.
+    quiet: true
+
+# Without this data no final rates are made. A 404 means that the provider has
+# no data yet.
+- name: Check that the inventory and reporting providers answer
+  ansible.builtin.uri:
+    url: "{{ item }}"
+  loop:
+    - "{{ brian_processor_inventory_url }}/poller/speeds"
+    - "{{ brian_processor_reporting_url }}/scid/current"
+  check_mode: false
+
+- name: Create the Kapacitor folder
+  ansible.builtin.file:
+    path: "{{ brian_processor_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Create the config folders
+  ansible.builtin.file:
+    path: "{{ brian_processor_dir }}/{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - config
+    - config/load
+    - config/load/tasks
+
+# Kapacitor does not run as root in the container, so the config files must be
+# readable for everyone.
+- name: Write the Kapacitor config
+  ansible.builtin.copy:
+    src: kapacitor.conf
+    dest: "{{ brian_processor_dir }}/config/kapacitor.conf"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Kapacitor
+
+- name: Write the logging config of the UDFs
+  ansible.builtin.copy:
+    src: udf-logging.json
+    dest: "{{ brian_processor_dir }}/config/udf-logging.json"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Kapacitor
+
+- name: Write the rate tasks
+  ansible.builtin.template:
+    src: rates.tick.j2
+    dest: "{{ brian_processor_dir }}/config/load/tasks/{{ item.name }}.tick"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ brian_processor_rates }}"
+  loop_control:
+    label: "{{ item.name }}"
+  notify: Restart Kapacitor
+
+- name: Write the spike removal tasks
+  ansible.builtin.template:
+    src: remove_spikes.tick.j2
+    dest: "{{ brian_processor_dir }}/config/load/tasks/remove_spikes_{{ item.name }}.tick"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ brian_processor_rates }}"
+  loop_control:
+    label: "{{ item.name }}"
+  notify: Restart Kapacitor
+
+- name: Write the service enrichment tasks
+  ansible.builtin.template:
+    src: service_enrichment.tick.j2
+    dest: "{{ brian_processor_dir }}/config/load/tasks/{{ item.name }}.tick"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ brian_processor_enrichments }}"
+  loop_control:
+    label: "{{ item.name }}"
+  notify: Restart Kapacitor
+
+- name: Write the packet counter task
+  ansible.builtin.template:
+    src: copy_packet_counters.tick.j2
+    dest: "{{ brian_processor_dir }}/config/load/tasks/copy_packet_counters.tick"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Kapacitor
+
+# The file holds the InfluxDB password, so only root may read it.
+- name: Write the compose file
+  ansible.builtin.copy:
+    content: "{{ brian_processor_header ~ brian_processor_compose | to_nice_yaml(indent=2, sort_keys=false) }}"
+    dest: "{{ brian_processor_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0600"
+  diff: false
+
+# On a new VM this does nothing, because no container exists yet.
+- name: Apply config changes now
+  ansible.builtin.meta: flush_handlers
+
+# Creates or recreates the container when the compose file changed, and waits
+# until it is healthy. The container starts again at boot.
+- name: Start Kapacitor
+  ansible.builtin.command:
+    cmd: docker compose up -d --wait
+    chdir: "{{ brian_processor_dir }}"
+  register: brian_processor_up
+  changed_when: brian_processor_up.stderr is search('Creat|Recreat|Start')
+
+# A UDF needs some seconds before it can fail. A check right after the start
+# would see the task as running.
+- name: Give the UDFs time to load their data
+  ansible.builtin.pause:
+    seconds: 15
+  when: brian_processor_up is changed or brian_processor_restart is defined
+
+# Kapacitor can be healthy while a task is stopped. The answer has the error
+# of each task that does not run.
+- name: Check that every task runs
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:9092/kapacitor/v1/tasks?fields=executing&fields=error"
+    return_content: true
+  register: brian_processor_state
+  vars:
+    brian_processor_running: >-
+      {{ (brian_processor_state.json | default({})).tasks | default([])
+         | selectattr('executing') | map(attribute='id') | list }}
+  until: brian_processor_tasks | difference(brian_processor_running) | length == 0
+  retries: 3
+  delay: 5
+  check_mode: false

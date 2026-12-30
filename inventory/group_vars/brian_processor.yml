@@ -1,0 +1,12 @@
+---
+# brian-processor: Kapacitor, which makes the BRIAN rates.
+# The password goes into inventory/host_vars/brian-processor/vault.yml.
+# roles/brian_processor/README.md has the details.
+
+# InfluxDB sends the counters to this address.
+brian_processor_advertise_address: "{{ ansible_host }}"
+
+# Plain HTTP: these services have no TLS yet.
+brian_processor_influx_url: "http://{{ hostvars['brian-influx'].ansible_host }}:8086"
+brian_processor_inventory_url: "http://{{ hostvars['inprov'].ansible_host }}"
+brian_processor_reporting_url: "http://{{ hostvars['gn-reporting-provider'].ansible_host }}"

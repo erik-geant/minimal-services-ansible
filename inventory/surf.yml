@@ -59,6 +59,7 @@ docker:
     churn-collector:
     churn-rmq:
     brian-clickhouse:
+    brian-processor:
     dashboard:
 
 # One group per service. Hosts and connection settings come from the surf group.
@@ -90,6 +91,10 @@ clickhouse:
 gn_reporting_provider:
   hosts:
     gn-reporting-provider:
+
+brian_processor:
+  hosts:
+    brian-processor:
 
 idp:
   hosts:

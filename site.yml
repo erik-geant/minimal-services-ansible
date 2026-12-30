@@ -92,6 +92,14 @@
   roles:
     - inprov
 
+# After InfluxDB, the reporting provider and the inventory provider, because
+# Kapacitor needs all three to start its tasks.
+- name: BRIAN processor
+  hosts: brian_processor
+  become: true
+  roles:
+    - brian_processor
+
 # Add one play per service here. Copy the shape of the plays above.
 
 - name: HPC dashboard

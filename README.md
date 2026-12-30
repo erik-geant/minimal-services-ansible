@@ -23,6 +23,7 @@ Each service gets one role. A role brings its service up on a new VM from nothin
 | `roles/churn_sensu/` | Single-node Sensu backend for churn (no TLS, no clustering) |
 | `roles/churn_collector/` | Churn collectors (partial restoration) |
 | `roles/influxdb/` | InfluxDB 1.x, in Docker |
+| `roles/brian_processor/` | Kapacitor with the BRIAN poller UDFs, in Docker. Makes the BRIAN rates. |
 | `roles/clickhouse/` | ClickHouse, in Docker |
 | `roles/idp/` | SimpleSAMLphp identity provider on Apache |
 | `roles/inprov/` | Inventory Provider, Redis and Nginx, in Docker |
@@ -91,6 +92,7 @@ The Vault files to create or edit are:
 | `inventory/host_vars/churn-collector/vault.yml` | Copy from the adjacent `vault.example.yml`: the broker password, GARR credentials, InfluxDB `churn` password, non-public feed settings, and the co-located `churn_sensu_admin_password`. |
 | `inventory/group_vars/churn_processor/vault.yml` | Existing encrypted file; check its RabbitMQ, InfluxDB and other required processor settings. |
 | `inventory/host_vars/brian-influx/vault.yml` | Existing encrypted file; check the InfluxDB admin and user passwords. |
+| `inventory/host_vars/brian-processor/vault.yml` | New file: `brian_processor_influx_password`, the same as `influxdb_user_passwords.kapacitor` in the `brian-influx` vault. |
 
 Use `cp <role>/vault.example.yml <host_vars>/vault.yml`, fill in the
 placeholders, then `ansible-vault encrypt` for new files; use
@@ -102,8 +104,8 @@ is not encrypted. The collector and RabbitMQ role READMEs, and the
 The current RabbitMQ and InfluxDB connections between VMs do not use TLS.
 `firewall/ports.yml` has `enforce: true` for every SURF host, and restricts
 RabbitMQ (5672 on `churn-rmq`) and InfluxDB (8086 on `brian-influx`) to the
-churn processor and collector hosts as sources; keep that mapping current if
-the set of callers changes. FCCN's gRPC telemetry (port 57500 on
+churn processor and collector hosts as sources. InfluxDB is also open to
+`brian-processor`. Keep that mapping current if the set of callers changes. FCCN's gRPC telemetry (port 57500 on
 `churn-collector`) is the one still-closed inbound port the collector needs:
 its source is `sources: [unknown]` until someone adds the router's real
 address, so that feed will not receive data until then (see

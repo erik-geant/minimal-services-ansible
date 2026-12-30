@@ -54,6 +54,7 @@ firewall_hosts:
           - churn-processor02
           - churn-rmq
           - brian-clickhouse
+          - brian-processor
           - idp
           - dashboard
         reason: The SURF VMs read the inventory provider over HTTP
@@ -64,8 +65,10 @@ firewall_hosts:
       - service: InfluxDB
         port: 8086
         protocol: tcp
-        sources: [churn-processor01, churn-processor02, churn-collector]
-        reason: The churn processors write metrics; the collector writes root_dns metrics
+        sources: [churn-processor01, churn-processor02, churn-collector, brian-processor]
+        reason: >-
+          The churn processors write metrics, the collector writes root_dns
+          metrics, and Kapacitor writes the BRIAN rates
 
   churn-collector:
     enforce: true
@@ -129,7 +132,12 @@ firewall_hosts:
 
   brian-processor:
     enforce: true
-    ports: []
+    ports:
+      - service: Kapacitor
+        port: 9092
+        protocol: tcp
+        sources: [brian-influx]
+        reason: InfluxDB pushes the counters to Kapacitor. The Kapacitor API has no login.
 
   saml-proxy:
     enforce: true

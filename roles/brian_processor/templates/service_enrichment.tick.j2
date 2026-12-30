@@ -1,0 +1,16 @@
+// Managed by the brian_processor role (minimal-services-ansible).
+// Adds the scid of each service on the interface.
+dbrp "brian"."brian"
+
+stream
+    |from()
+        .measurement('{{ item.measurement }}')
+    @inventory_enrichment()
+        .reporting_url('{{ brian_processor_reporting_url }}')
+        .refresh(30)
+    |influxDBOut()
+        .cluster('write')
+        .database('brian')
+        .retentionPolicy('brian')
+        .measurement('scid_rates')
+        .precision('s')

@@ -1,0 +1,31 @@
+// Managed by the brian_processor role (minimal-services-ansible).
+// Makes a rate per second from each counter field.
+dbrp "brian_counters"."autogen"
+{% for input, output in item.fields.items() %}
+
+stream
+    |from()
+        .measurement('{{ item.counters }}')
+        .where(lambda: isPresent("{{ input }}"))
+{% for tag in item.group_by %}
+        .where(lambda: isPresent("{{ tag }}"))
+{% endfor %}
+        .groupBy({{ item.group_by | map('regex_replace', '^(.*)$', "'\\1'") | join(', ') }})
+    |stateDuration(lambda: TRUE)
+        .unit(1s)
+        .as('window_duration')
+    |mean('{{ input }}')
+        .as('mean_{{ input }}')
+    |derivative('mean_{{ input }}')
+        .unit(1s)
+        .nonNegative()
+        .as('{{ output }}')
+    |delete()
+        .field('mean_{{ input }}')
+    |influxDBOut()
+        .cluster('write')
+        .database('brian_counters')
+        .retentionPolicy('autogen')
+        .measurement('{{ item.name }}_raw')
+        .precision('s')
+{% endfor %}

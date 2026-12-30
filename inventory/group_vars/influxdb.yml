@@ -30,4 +30,8 @@ influxdb_users:
   - name: churn
     grants:
       - { database: net_availability, privilege: ALL }
+  # Kapacitor on brian-processor. It creates subscriptions, and only an admin
+  # user may do that.
+  - name: kapacitor
+    admin: true
   # TODO: read-only users for Grafana / dashboard-manager / reporting

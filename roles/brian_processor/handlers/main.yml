@@ -1,0 +1,7 @@
+---
+- name: Restart Kapacitor
+  ansible.builtin.command:
+    cmd: docker compose restart
+    chdir: "{{ brian_processor_dir }}"
+  register: brian_processor_restart
+  changed_when: true
