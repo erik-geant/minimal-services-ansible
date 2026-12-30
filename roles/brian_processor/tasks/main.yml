@@ -18,10 +18,12 @@
     quiet: true
 
 # Without this data no final rates are made. A 404 means that the provider has
-# no data yet.
+# no data yet. The inventory provider answers 406 without the Accept header.
 - name: Check that the inventory and reporting providers answer
   ansible.builtin.uri:
     url: "{{ item }}"
+    headers:
+      Accept: application/json
   loop:
     - "{{ brian_processor_inventory_url }}/poller/speeds"
     - "{{ brian_processor_reporting_url }}/scid/current"
