@@ -43,4 +43,4 @@ The churn processors on other VMs write to InfluxDB, so port 8086 is published o
 These variables are secrets. Put the real values into `inventory/host_vars/brian-influx/vault.yml` and encrypt it. The top-level `README.md` has the steps.
 
 - `influxdb_admin_password`
-- `influxdb_user_passwords`: user name to password, for every user in `influxdb_users`. The `churn_brian` and `churn` passwords must match the ones in the `churn_processor` secrets.
+- `influxdb_user_passwords`: user name to password, for every user in `influxdb_users`. The `churn_brian` and `churn` passwords must match the ones in the `churn_processor` secrets. The `kapacitor` password must match `brian_processor_influx_password` in `inventory/host_vars/brian-processor/vault.yml`.

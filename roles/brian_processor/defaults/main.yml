@@ -1,0 +1,27 @@
+---
+# Kapacitor with the BRIAN poller UDFs, in a Docker container.
+
+# This image is Kapacitor 1.8 with the poller-udf Python package installed.
+# It is amd64 only, and anonymous pull works.
+brian_processor_image: "artifactory.software.geant.org/geant-swd-docker/poller-udf:0.47"
+# Folder on the VM that holds the compose file, the config and the TICK scripts.
+brian_processor_dir: /var/opt/kapacitor
+
+# InfluxDB runs on another VM and pushes data to this port, so it is
+# published on all addresses. The Kapacitor API has no login.
+# firewall/ports.yml says who may connect.
+brian_processor_bind_address: 0.0.0.0
+# Address of this VM that InfluxDB sends the data to.
+brian_processor_advertise_address: ""
+
+# Base URLs without a slash at the end, such as http://192.0.2.10:8086
+brian_processor_influx_url: ""
+# The UDFs read /poller/speeds here.
+brian_processor_inventory_url: ""
+# The UDFs read /scid/current here.
+brian_processor_reporting_url: ""
+
+# Kapacitor creates subscriptions in InfluxDB, so this must be an admin user.
+brian_processor_influx_username: kapacitor
+# Secret: set it in inventory/host_vars/<host>/vault.yml.
+brian_processor_influx_password: ""

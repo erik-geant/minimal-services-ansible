@@ -1,0 +1,23 @@
+// Managed by the brian_processor role (minimal-services-ansible).
+// Copies the packet counters to the rates database.
+dbrp "brian_counters"."autogen"
+{% for field in brian_processor_packet_fields %}
+
+stream
+    |from()
+        .measurement('counters')
+        .where(lambda: isPresent("{{ field }}"))
+        .where(lambda: isPresent("hostname"))
+        .where(lambda: isPresent("interface_name"))
+        .groupBy('hostname', 'interface_name')
+    |delete()
+{% for dropped in brian_processor_packet_dropped_fields %}
+        .field('{{ dropped }}')
+{% endfor %}
+    |influxDBOut()
+        .cluster('write')
+        .database('brian')
+        .retentionPolicy('brian')
+        .measurement('packet_counters')
+        .precision('s')
+{% endfor %}
