@@ -98,8 +98,8 @@
   ansible.builtin.file:
     path: "/var/opt/telegraf-{{ item }}"
     state: directory
-    owner: root
-    group: root
+    owner: "{{ churn_collector_telegraf_uid }}"
+    group: "{{ churn_collector_telegraf_gid }}"
     mode: "0700"
   loop: [nokia-gnmi, nokia-lab-gnmi, gws-direct-snmp, ping]
 
@@ -107,8 +107,8 @@
   ansible.builtin.file:
     path: "/var/opt/telegraf-{{ item }}/telegraf.d"
     state: directory
-    owner: root
-    group: root
+    owner: "{{ churn_collector_telegraf_uid }}"
+    group: "{{ churn_collector_telegraf_gid }}"
     mode: "0700"
   loop: [nokia-gnmi, nokia-lab-gnmi, gws-direct-snmp, ping]
 
@@ -149,8 +149,8 @@
   ansible.builtin.template:
     src: ingress-telegraf.conf.j2
     dest: "/var/opt/telegraf-{{ item }}/telegraf.conf"
-    owner: root
-    group: root
+    owner: "{{ churn_collector_telegraf_uid }}"
+    group: "{{ churn_collector_telegraf_gid }}"
     mode: "0600"
   loop: [nokia-gnmi, nokia-lab-gnmi, gws-direct-snmp, ping]
   register: churn_collector_ingress_bases
