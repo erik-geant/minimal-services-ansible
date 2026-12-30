@@ -126,3 +126,11 @@ firewall_hosts:
   dashboard:
     enforce: true
     ports: []
+
+  brian-processor:
+    enforce: true
+    ports: []
+
+  saml-proxy:
+    enforce: true
+    ports: []
