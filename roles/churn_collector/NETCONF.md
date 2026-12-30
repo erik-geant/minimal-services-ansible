@@ -21,12 +21,14 @@ verify the image is still available and compatible with the Sensu backend
 and checks, and pin the version; do not use `latest`. Registry
 authentication, if required, is an operator prerequisite.
 
-**No SSL certificates yet.** `churn_collector_netconf_insecure` defaults to
-`true`: the agent trusts whatever certificate the backend presents over
-`wss://` instead of a CA, because `roles/churn_sensu` does not manage one.
-Set it to `false` and supply `churn_collector_netconf_ca` once real
-certificates are available; that is the only difference between the two
-modes, Sensu always encrypts agent traffic either way.
+**No SSL certificates yet, and no TLS at all on the agent port.**
+`roles/churn_sensu` does not configure a `cert-file`/`key-file` for
+`sensu-backend`, so the agent port is plain `ws://`, not `wss://`, and
+`churn_collector_netconf_insecure`/`churn_collector_netconf_ca` have no
+effect until that changes. Once real certificates exist, configure
+`sensu-backend` for TLS, switch `churn_collector_netconf_backends` to
+`wss://`, and set `churn_collector_netconf_insecure: false` with
+`churn_collector_netconf_ca` supplied.
 
 The agent does **not** create Sensu checks or discover devices. The role also
 provides a Churn ingress manager. After Sensu is restored, set
@@ -60,9 +62,11 @@ The Juniper and Nokia intervals and target-specific check definitions come
 from the ingress manager and inventory, not this agent. Provision the Sensu
 backend and account, namespace, checks, inventory, AMQP exchanges and
 consumers, device access, TNMS, InfluxDB, DNS and routing separately. Sensu
-agent URLs use `wss://`, with either the supplied CA or `insecure-skip-tls-verify: true` (see
-above). Puppet disabled SSH host-key verification for Juniper and Nokia; this
-port preserves that behavior and its man-in-the-middle risk. Assess and
+agent URLs use `ws://` for now (no TLS configured on the backend's agent
+port; see above), or `wss://` with either a supplied CA or
+`insecure-skip-tls-verify: true` once TLS is added. Puppet disabled SSH
+host-key verification for Juniper and Nokia; this port preserves that
+behavior and its man-in-the-middle risk. Assess and
 restrict network access before deployment. If a trusted CA is supplied, it
 must actually trust the backend certificate chain and its hostnames.
 
@@ -87,8 +91,9 @@ churn_collector_netconf_settings: {}
 ```
 
 `inventory/group_vars/churn_collector.yml` already sets
-`churn_collector_netconf_backends` to `wss://127.0.0.1:{{ churn_sensu_agent_port }}`,
-`churn_collector_netconf_namespace` and `churn_collector_netconf_name` to
+`churn_collector_netconf_backends` to `ws://127.0.0.1:{{ churn_sensu_agent_port }}`
+(plain, not `wss://`, since the backend has no TLS cert configured; see
+above), `churn_collector_netconf_namespace` and `churn_collector_netconf_name` to
 point at the co-located `churn_sensu` backend; it has no exclusive-namespace
 enforcement yet, so create the `churn-ingress` namespace there before
 pointing any check-writing tooling at it. Using `127.0.0.1` (rather than the

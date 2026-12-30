@@ -9,7 +9,7 @@
       - churn_collector_netconf_backends | default([]) is not mapping
       - churn_collector_netconf_backends | default([]) | length > 0
       - >-
-        churn_collector_netconf_backends | default([]) | select('match', '^wss://[^/@\\s]+$')
+        churn_collector_netconf_backends | default([]) | select('match', '^wss?://[^/@\\s]+$')
         | list | length == churn_collector_netconf_backends | default([]) | length
       - churn_collector_netconf_name | default('') | length > 0
       - churn_collector_netconf_namespace | default('') | length > 0
