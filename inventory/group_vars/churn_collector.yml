@@ -60,3 +60,8 @@ churn_collector_netconf_name: "{{ inventory_hostname }}"
 churn_collector_ingress_enabled: true
 churn_collector_netconf_enabled: true
 churn_collector_netconf_checks_ready: true
+
+# geant-churn is not on public PyPI; it is only published to this GEANT
+# Artifactory index. Reads are anonymous, so no credentials are needed here
+# (see INGRESS.md: do not put repository credentials in this setting).
+churn_collector_ingress_pip_extra_args: "--extra-index-url https://artifactory.software.geant.org/artifactory/api/pypi/geant-swd-pypi/simple"
