@@ -60,6 +60,14 @@ The GUI is served over cleartext HTTP on port 80. There is no certificate for th
 
 Argus accepts the names in `geant_argus_hostnames`. By default these are the IPv4 and IPv6 address of the VM. Add a DNS name there when the VM gets one.
 
+Argus also accepts `localhost`, so an SSH tunnel on any local port works:
+
+```bash
+ssh -L 8888:127.0.0.1:80 geant@<VM address>
+```
+
+Then open `http://localhost:8888/`. Nginx passes the port on to Argus, because Django's CSRF check compares the host and port with the browser's `Origin` header.
+
 ## Network access to the noc-alarms hosts
 
 The notifier and HAProxy connect out to the noc-alarms hosts:
