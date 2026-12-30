@@ -17,7 +17,7 @@
 # roles/firewall/README.md explains each field and how to add a private source.
 
 # Names of sources whose addresses are in firewall/vault.yml, encrypted.
-firewall_private_sources: []
+firewall_private_sources: [fccn-router]
 
 firewall_hosts:
   hpc-dashboard:
@@ -73,11 +73,10 @@ firewall_hosts:
       - service: FCCN gRPC telemetry
         port: 57500
         protocol: tcp
-        sources: [unknown]
+        sources: [fccn-router]
         reason: >-
-          FCCN's router dials out and streams telemetry to the collector;
-          nobody has said yet what its address is. Add a private source in
-          firewall/vault.yml and list it here once known.
+          FCCN's router dials out and streams telemetry to the collector.
+          The router's addresses are the private source fccn-router.
 
   churn-processor01:
     enforce: true
