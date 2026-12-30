@@ -1,14 +1,57 @@
 # churn_rabbitmq
 
 Runs one RabbitMQ node using the shared Docker role. A persistent Docker volume
-stores its data. It creates a vhost and one application user with permission to
-configure, publish and consume within that vhost. Clients declare their own
-exchanges, queues and bindings. The management API listens only on localhost.
+stores its data. The node reads its whole configuration from two files next to
+the compose file, the same way the old Puppet `churn_rmq` module did:
 
-The image is pinned to RabbitMQ 4.2.9. Compatibility with the deployed churn
-package and its queue declarations must be checked before production use.
-The role does not configure clustering, TLS or backups.
+- `rabbitmq.conf` turns on console logging, keeps the built-in guest user on
+  loopback, and points the node at the definitions file.
+- `definitions.json` creates the vhosts, the users and their permissions when
+  the node boots. The admin user has the `administrator` tag. The `telegraf`
+  user has no tags, so it can only log in over AMQP, not into the management
+  UI. Both get full rights inside every vhost, like the original deployment.
 
+The import runs at every start, so the files are the source of truth: a change
+made in the management UI is undone on the next restart. To change a password,
+change it in `inventory/host_vars/churn-rmq/vault.yml`, run the playbook, and
+the role recreates the container so the node reads the new file.
+
+The image is pinned to RabbitMQ 4.2.9. This is a single node: no clustering,
+no TLS, no erlang cookie, no backups. Clients declare their own exchanges,
+queues and bindings, so the definitions file has none.
+
+## Migration from the environment-variable setup
+
+The role used to create its admin user with `RABBITMQ_DEFAULT_USER` and
+`RABBITMQ_DEFAULT_PASS` compose environment variables, so the deployed node
+has a user called `churn_admin`. A definitions import never deletes users it
+does not list, so the role deletes `churn_admin` over the management API after
+the switch. The task does nothing once the user is gone. The admin user is now
+`admin`, with the password from `churn_rabbitmq_admin_password`.
+
+## Variables
+
+| Variable | Default | What it is |
+|---|---|---|
+| `churn_rabbitmq_image` | `rabbitmq:4.2.9-management` | The Docker image |
+| `churn_rabbitmq_dir` | `/var/opt/churn-rabbitmq` | Folder for the config and compose files |
+| `churn_rabbitmq_bind_address` | `127.0.0.1` | Address the AMQP port is published on |
+| `churn_rabbitmq_amqp_port` | `5672` | The AMQP port on the VM |
+| `churn_rabbitmq_management_port` | `15672` | The management API port, always on localhost |
+| `churn_rabbitmq_vhosts` | `[]` | Vhosts the definitions file creates; the churn collector publishes to the first one |
+| `churn_rabbitmq_user` | | The application user, `telegraf` |
+| `churn_rabbitmq_admin_user` | `admin` | The admin user the role logs in as |
+
+## Secrets
+
+These variables are secrets. They are already in
+`inventory/host_vars/churn-rmq/vault.yml`:
+
+- `churn_rabbitmq_admin_password`
+- `churn_rabbitmq_password`, the password of `churn_rabbitmq_user`
+
+The definitions file holds both passwords, so only root can list the folder,
+and the file write task logs nothing.
 
 ## Network and data safety
 
@@ -19,5 +62,6 @@ processors and `churn-collector` as the only allowed sources for `churn-rmq`,
 with `enforce: true`. Docker ports can bypass host firewall rules the role
 itself does not set, so keep that mapping current if the set of callers
 changes — a host with `enforce: false` still lets anyone who can reach it
-reach the port. RabbitMQ's volume survives container recreation, but a single
-node is not a backup and does not guarantee end-to-end delivery.
+reach the port. The management port stays on `127.0.0.1`. RabbitMQ's volume
+survives container recreation, but a single node is not a backup and does not
+guarantee end-to-end delivery.

@@ -1,4 +1,6 @@
-# Managed by the churn_rabbitmq role. Contains the initial admin password.
+# Managed by the churn_rabbitmq role. The two config files sit next to this
+# file; the node reads its users, vhosts and permissions from definitions.json
+# at every start.
 services:
   rabbitmq:
     image: {{ churn_rabbitmq_image | to_json }}
@@ -6,11 +8,10 @@ services:
     restart: unless-stopped
     ports:
       - "{{ churn_rabbitmq_bind_address }}:{{ churn_rabbitmq_amqp_port }}:5672"
-      - "127.0.0.1:{{ churn_rabbitmq_management_port }}:15672"
-    environment:
-      RABBITMQ_DEFAULT_USER: {{ churn_rabbitmq_admin_user | replace('$', '$$') | to_json }}
-      RABBITMQ_DEFAULT_PASS: {{ churn_rabbitmq_admin_password | replace('$', '$$') | to_json }}
+      - "127.0.0.1:{{ churn_rabbitmq_management_port }}:{{ churn_rabbitmq_management_port }}"
     volumes:
+      - ./rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - ./definitions.json:/etc/rabbitmq/definitions.json:ro
       - rabbitmq-data:/var/lib/rabbitmq
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
