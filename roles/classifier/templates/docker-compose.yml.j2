@@ -1,0 +1,47 @@
+# Managed by the classifier role (minimal-services-ansible).
+services:
+  classifier-worker:
+    image: {{ classifier_image | to_json }}
+    # The container starts again at boot: the docker role enables the Docker
+    # daemon at boot, and this policy makes Docker start containers that were
+    # running when it stopped.
+    restart: unless-stopped
+    # No published ports: the worker only consumes from RabbitMQ and calls the
+    # inventory provider.
+    command:
+      - classifier-worker
+{% for host in classifier_rabbitmq_hosts %}
+      - --hostname
+      - {{ host | to_json }}
+{% endfor %}
+      - --monitoring
+      - {{ classifier_monitoring | to_json }}
+      - --source-exchange
+      - {{ classifier_source_exchange | to_json }}
+      - --classifiers
+      - {{ classifier_classifiers | to_json }}
+      - --username
+      - {{ classifier_rabbitmq_username | to_json }}
+      - --password
+      - {{ classifier_rabbitmq_password | to_json }}
+      - --vhost
+      - {{ classifier_rabbitmq_vhost | to_json }}
+      - --inventory
+      - {{ classifier_inventory_url | to_json }}
+      - --timeout
+      - {{ classifier_timeout | int | string | to_json }}
+{% for agent in classifier_ignored_agents %}
+      - --ignored-agent
+      - {{ agent | to_json }}
+{% endfor %}
+{% if classifier_eurohpc_enabled | bool %}
+      - --eurohpc-enabled
+{% endif %}
+{% if classifier_sentry_dsn | length > 0 %}
+      - --sentry-dsn
+      - {{ classifier_sentry_dsn | to_json }}
+{% endif %}
+{% if classifier_inventory_token | length > 0 %}
+      - --inventory_token
+      - {{ classifier_inventory_token | to_json }}
+{% endif %}

@@ -1,0 +1,43 @@
+---
+# Classifier workers in Docker.
+
+# Folder on the VM that holds the compose file.
+classifier_data_dir: /var/opt/classifier
+
+# Image to run. Override with -e classifier_image=dashboard-v3-python:0.257-local
+# to test a locally built image.
+classifier_image: "artifactory.software.geant.org/geant-swd-docker/dashboard-v3-python:0.257"
+
+# Number of classifier-worker containers to run. Each one consumes from the
+# same classifiers queue.
+classifier_worker_count: 1
+
+# RabbitMQ exchange and queue names.
+classifier_monitoring: mon.requests
+classifier_source_exchange: dashboard.deduplicated
+classifier_classifiers: dashboard.classifiers
+
+# RabbitMQ vhost. inventory/group_vars/classifier.yml sets /dashboard for the
+# live setup. The default "/" is used for local testing.
+classifier_rabbitmq_vhost: "/"
+
+# Inventory provider base URL. inventory/group_vars/classifier.yml points this
+# at the inprov host.
+classifier_inventory_url: ""
+
+classifier_timeout: 120
+classifier_eurohpc_enabled: true
+
+# Optional Sentry DSN. Leave empty to disable Sentry.
+classifier_sentry_dsn: ""
+
+# Secret: RabbitMQ hosts, username and password, and ignored SNMP agents.
+# The real values go in inventory/host_vars/dashboard/vault.yml.
+classifier_rabbitmq_hosts: []
+classifier_rabbitmq_username: ""
+classifier_rabbitmq_password: ""
+classifier_ignored_agents: []
+
+# Secret: optional inventory provider API token. Leave empty when the provider
+# needs no token.
+classifier_inventory_token: ""

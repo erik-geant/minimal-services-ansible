@@ -102,3 +102,7 @@ inventory_provider:
 hpc_dashboard:
   hosts:
     hpc-dashboard:
+
+classifier:
+  hosts:
+    dashboard:

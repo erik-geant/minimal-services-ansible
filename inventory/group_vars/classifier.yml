@@ -1,0 +1,10 @@
+---
+# classifier: dashboard classifier workers on the dashboard host.
+# RabbitMQ hosts and credentials are in inventory/host_vars/dashboard/vault.yml.
+# roles/classifier/README.md lists the variables.
+
+# The live RabbitMQ cluster uses the /dashboard vhost.
+classifier_rabbitmq_vhost: "/dashboard"
+
+# The classifier reads the inventory provider through its Nginx port 80.
+classifier_inventory_url: "http://{{ hostvars['inprov'].ansible_host }}"

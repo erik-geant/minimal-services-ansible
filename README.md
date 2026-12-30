@@ -233,6 +233,21 @@ then test `http://127.0.0.1:8888` on the VM or the configured host port. The
 Docker daemon binds this port to loopback only. External access requires an
 explicit proxy or host-network change.
 
+## Classifier workers
+
+The `classifier` role runs the dashboard classifier worker in Docker on the
+`dashboard` host. `roles/classifier/README.md` explains the settings and the
+Vault secrets that go in `inventory/host_vars/dashboard/vault.yml`.
+
+Run it for only the dashboard host:
+
+```bash
+ansible-playbook -i inventory/surf.yml site.yml --limit dashboard --ask-vault-pass
+```
+
+The worker publishes no port, so `firewall/ports.yml` needs no entry for it.
+The inventory provider already allows port 80 from `dashboard`.
+
 ## Secrets
 
 This repo is public. A secret goes into it only when it is encrypted with Ansible Vault. Never commit a secret, a private key or a password in plain text. The vault password never goes into the repo.
