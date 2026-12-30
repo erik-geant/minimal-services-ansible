@@ -20,6 +20,8 @@ redact:
   - private_key
 user: {{ churn_collector_netconf_username | to_json }}
 password: {{ churn_collector_netconf_password | to_json }}
+{% set churn_collector_netconf_uses_tls = churn_collector_netconf_backends | select('match', '^wss://') | list | length > 0 %}
+{% if churn_collector_netconf_uses_tls %}
 {% if churn_collector_netconf_insecure | default(true) | bool %}
 # No trusted CA has been supplied; the agent accepts whatever certificate
 # the backend presents instead. Switch to trusted-ca-file once real
@@ -27,4 +29,5 @@ password: {{ churn_collector_netconf_password | to_json }}
 insecure-skip-tls-verify: true
 {% else %}
 trusted-ca-file: /etc/sensu/ssl/ca.pem
+{% endif %}
 {% endif %}

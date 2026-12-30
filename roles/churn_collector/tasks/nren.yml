@@ -36,8 +36,8 @@
   ansible.builtin.file:
     path: "{{ churn_collector_dir }}/{{ item }}"
     state: directory
-    owner: root
-    group: root
+    owner: "{{ churn_collector_telegraf_uid }}"
+    group: "{{ churn_collector_telegraf_gid }}"
     mode: "0700"
   loop: "{{ churn_collector_feeds | intersect(churn_collector_nren_feeds) }}"
 
@@ -45,8 +45,8 @@
   ansible.builtin.template:
     src: telegraf.conf.j2
     dest: "{{ churn_collector_dir }}/{{ item }}/telegraf.conf"
-    owner: root
-    group: root
+    owner: "{{ churn_collector_telegraf_uid }}"
+    group: "{{ churn_collector_telegraf_gid }}"
     mode: "0600"
   loop: "{{ churn_collector_feeds | intersect(churn_collector_nren_feeds) }}"
   register: churn_collector_rendered_nren

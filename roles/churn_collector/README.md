@@ -68,8 +68,12 @@ the InfluxDB role's own vault — update both together if it ever rotates). Use
 `ansible-vault edit inventory/host_vars/churn-collector/vault.yml` to review
 or change it, and pass `--ask-vault-pass` when running the playbook. For a
 new host, copy `vault.example.yml` instead and fill it in. The generated
-configs are root-only and contain plaintext credentials; containers run as
-root to read them. Protect backups and Docker access too.
+configs contain plaintext credentials and are readable only by the Telegraf
+image's own `telegraf` user (uid/gid 999): the official image's entrypoint
+always drops root to that user before starting, even though the compose file
+sets `user: "0:0"` (that setting only exists so the entrypoint's root branch
+runs and grants `telegraf` the extra capabilities it needs, e.g. for ICMP).
+Protect backups and Docker access too.
 
 The optional dynamic feeds (NETCONF agent, TNMS, BRIAN, Nokia gNMI, GWS SNMP,
 ping) are not yet enabled and need their own secrets and settings; see

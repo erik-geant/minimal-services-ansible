@@ -4,6 +4,10 @@ services:
     image: {{ churn_collector_netconf_image | to_json }}
     container_name: netconf-agent
     user: "0:0"
+    # Needed to reach the Sensu backend bound to 127.0.0.1 on this same host
+    # (roles/churn_sensu) - without host networking, 127.0.0.1 inside this
+    # container refers to itself, not the host.
+    network_mode: host
     restart: always
     labels:
       churn.config-checksum: {{ ([churn_collector_netconf_agent_rendered.checksum | default('check-mode')] + (churn_collector_netconf_checks_rendered.results | map(attribute='checksum', default='check-mode') | list) + (churn_collector_netconf_secrets_rendered.results | map(attribute='checksum', default='check-mode') | list) + [churn_collector_netconf_ca_rendered.checksum | default('check-mode')]) | to_json | hash('sha256') | to_json }}

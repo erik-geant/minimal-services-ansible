@@ -6,6 +6,12 @@ churn_collector_feeds: []
 churn_collector_nren_feeds: ['aconet', 'arnes', 'csc', 'restena', 'garr', 'fccn']
 churn_collector_dir: /var/opt/churn-collector
 churn_collector_telegraf_image: telegraf:1.38.1
+# The telegraf user baked into the official Telegraf image (see /etc/passwd
+# there). Its entrypoint script always drops root to this user, even when
+# the compose file sets "user: 0:0", so every file under the /etc/telegraf
+# bind mount must be readable by this uid/gid or the container crash-loops.
+churn_collector_telegraf_uid: 999
+churn_collector_telegraf_gid: 999
 
 # Complete AMQP URLs, including the URL-encoded vhost but no credentials.
 churn_collector_amqp_brokers: []
@@ -24,19 +30,20 @@ churn_collector_influx_database: ""
 churn_collector_influx_username: ""
 churn_collector_influx_password: ""
 
-# geant-churn 0.38 is published to Artifactory; confirm it supports this
-# role's systemd-restart and Sensu-optional settings before enabling it.
+# geant-churn 0.39 is published to Artifactory and confirmed (tests plus the
+# role's own pre-install check) to support restart_method: systemd for Nokia
+# gNMI and polling_checks: null to skip Sensu.
 churn_collector_ingress_enabled: false
 churn_collector_ingress_sensu_enabled: false
 churn_collector_ingress_sensu_exclusive_namespace: false
 churn_collector_ingress_settings: {}
 churn_collector_ingress_pip_extra_args: ""
-churn_collector_ingress_package_version: "0.38"
+churn_collector_ingress_package_version: "0.39"
 
 # NETCONF and related checks need a restored Sensu backend.
 churn_collector_netconf_enabled: false
 churn_collector_netconf_checks_ready: false
-churn_collector_netconf_image: "artifactory.software.geant.org/geant-swd-docker/churn:0.38"
+churn_collector_netconf_image: "artifactory.software.geant.org/geant-swd-docker/churn:0.39"
 churn_collector_netconf_backends: []
 churn_collector_netconf_name: ""
 churn_collector_netconf_namespace: ""

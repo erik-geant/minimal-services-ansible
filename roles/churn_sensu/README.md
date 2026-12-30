@@ -12,14 +12,15 @@ stack.
 - No clustering. One node, one `sensu-backend` process, one Docker volume.
   If that VM is lost, the Sensu state (entities, checks, events) is lost
   with it.
-- No externally trusted TLS. The dashboard and API run over plain HTTP.
-  Sensu backend always encrypts the agent-to-backend WebSocket connection
-  with a certificate it generates itself on first start; this role does not
-  manage that certificate. Point agents at it with `insecure-skip-tls-verify: true` in their
-  config (see `roles/churn_collector/NETCONF.md`) instead of a trusted CA.
-  Do this only until real certificates are available; `insecure-skip-tls-verify: true`
-  accepts any certificate presented by whatever is listening on the agent
-  port.
+- No externally trusted TLS, and no TLS at all on the agent port. The
+  dashboard and API run over plain HTTP; the agent connection also runs
+  unencrypted (`ws://`, not `wss://`) because this role does not configure a
+  `cert-file`/`key-file` for `sensu-backend`, and the backend does not
+  generate or use one automatically without that config. Point agents at it
+  with `ws://` and no TLS options in their config (see
+  `roles/churn_collector/NETCONF.md`). Add real certificates and switch both
+  sides to `wss://` with `insecure-skip-tls-verify: true` or a trusted CA
+  once they exist.
 - No firewall needed for the agent port. `churn_sensu_agent_bind_address`
   and the dashboard/API default to `127.0.0.1` because every current caller
   (the co-located NETCONF agent, and an operator over SSH port forwarding)

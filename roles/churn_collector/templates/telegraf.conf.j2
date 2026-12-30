@@ -68,6 +68,10 @@ username = {{ churn_collector_influx_username | replace('$', '$$') | to_json }}
 password = {{ churn_collector_influx_password | replace('$', '$$') | to_json }}
 retention_policy = ""
 write_consistency = "any"
+# The InfluxDB user is a non-admin grantee on an existing database (see
+# roles/influxdb), so it cannot CREATE DATABASE; skip Telegraf's default
+# attempt to do so on every write, which InfluxDB otherwise rejects (403).
+skip_database_creation = true
 {% endif %}
 
 [[outputs.amqp]]
