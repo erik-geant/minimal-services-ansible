@@ -1,0 +1,192 @@
+# Managed by the geant_argus role (minimal-services-ansible).
+# Holds passwords, so only root may read it.
+#
+# Every container starts again at boot: the docker role enables the Docker
+# daemon at boot, and restart policy unless-stopped makes Docker start the
+# containers that were running when it stopped.
+name: geant-argus
+
+x-app: &app
+  image: {{ geant_argus_image | to_json }}
+  # Built on the VM by the role. Never pulled.
+  pull_policy: never
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: {{ geant_argus_postgres_image | to_json }}
+    container_name: geant-argus-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: argus
+      POSTGRES_USER: argus
+      POSTGRES_PASSWORD: {{ geant_argus_postgres_password | replace('$', '$$') | to_json }}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "argus", "-d", "argus"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  argus:
+    <<: *app
+    container_name: geant-argus-web
+    env_file:
+      - config/argus.env
+    command:
+      - gunicorn
+      - argus.site.wsgi
+      - --threads
+      - "10"
+      - --access-logformat
+      - '%({x-real-ip}i)s %(l)s %(u)s %(t)s %(L)s "%(r)s" %(s)s %(b)s "%(f)s" "%(a)s" rid=%({x-request-id}i)s t0=%({x-request-start}i)s'
+      - --access-logfile
+      - "-"
+      - --bind
+      - 0.0.0.0:8000
+    volumes:
+      - {{ geant_argus_dir }}/config/config.json:/etc/geant-argus/config.json:ro
+    networks:
+      # frontend has a route out, for the status checker and Neurons.
+      - frontend
+      - backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/accounts/login/', timeout=5)"
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  # Argus calls this API to write comments, tickets, clears and closes back
+  # into the alarms DB.
+  dashboard-api:
+    <<: *app
+    container_name: geant-argus-dashboard-api
+    command:
+      - gunicorn
+      - dashboard.web.api:create_app()
+      - --workers
+      - "4"
+      - --access-logfile
+      - "-"
+      - --bind
+      - 0.0.0.0:8080
+    environment:
+      FLASK_SQLALCHEMY_DATABASE_URI: {{ ('mysql://' ~ (geant_argus_alarmsdb.username | urlencode) ~ ':' ~ (geant_argus_alarmsdb.password | urlencode) ~ '@alarmsdb:3306/' ~ geant_argus_alarmsdb.name) | replace('$', '$$') | to_json }}
+      # The alarms DB user that Argus' changes are recorded under.
+      FLASK_ALARMSDB_USERNAME: argus
+    networks:
+      - backend
+    depends_on:
+      - alarmsdb
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8080), 5)"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 15s
+
+  # Reads the alarm notifications from the noc-alarms RabbitMQ and keeps Argus
+  # in sync with the alarms DB.
+  argus-notifier:
+    <<: *app
+    container_name: geant-argus-notifier
+    command:
+      - argus-notifier
+{% for hostname in geant_argus_rmq.hostnames %}
+      - --broker-hostname
+      - {{ hostname | to_json }}
+{% endfor %}
+      - --broker-username
+      - {{ geant_argus_rmq.username | to_json }}
+      - --broker-password
+      - {{ geant_argus_rmq.password | replace('$', '$$') | to_json }}
+      - --broker-vhost
+      - {{ geant_argus_rmq.vhost | to_json }}
+      - --broker-queue
+      - {{ geant_argus_rmq.queue | to_json }}
+      - --alarmsdb-hostname
+      - alarmsdb
+      - --alarmsdb-port
+      - "3306"
+      - --alarmsdb-name
+      - {{ geant_argus_alarmsdb.name | to_json }}
+      - --alarmsdb-username
+      - {{ geant_argus_alarmsdb.username | to_json }}
+      - --alarmsdb-password
+      - {{ geant_argus_alarmsdb.password | replace('$', '$$') | to_json }}
+      - --argus-api-host
+      - http://argus:8000
+      - --argus-api-username
+      - correlator
+      - --argus-api-password
+      - {{ geant_argus_passwords.correlator | replace('$', '$$') | to_json }}
+      - --argus-api-timeout
+      - "50"
+      - --otrs-ticket-ref-url
+      - {{ geant_argus_ticket_url_base | to_json }}
+    networks:
+      - frontend
+      - backend
+    depends_on:
+      argus:
+        condition: service_healthy
+        restart: true
+      alarmsdb:
+        condition: service_started
+
+  alarmsdb:
+    image: {{ geant_argus_haproxy_image | to_json }}
+    container_name: geant-argus-alarmsdb
+    restart: unless-stopped
+    volumes:
+      - {{ geant_argus_dir }}/haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    networks:
+      # frontend has the route to the Galera nodes.
+      - frontend
+      - backend
+
+  nginx:
+    image: {{ geant_argus_nginx_image | to_json }}
+    container_name: geant-argus-nginx
+    restart: unless-stopped
+    ports:
+      # 0.0.0.0 on purpose. daemon.json binds published ports to 127.0.0.1,
+      # and the users are on other networks. roles/docker/README.md explains.
+      - "{{ geant_argus_bind_address }}:{{ geant_argus_http_port }}:80"
+    volumes:
+      - {{ geant_argus_dir }}/nginx:/etc/nginx/conf.d:ro
+    networks:
+      - frontend
+    depends_on:
+      argus:
+        condition: service_healthy
+        # Nginx looks up the Argus address once, so it restarts with Argus.
+        restart: true
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "-o", "/dev/null", "http://127.0.0.1/accounts/login/"]
+      interval: 15s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+networks:
+  frontend:
+  # Postgres and the dashboard alarms API are only on this network. It has no
+  # route out and no published port.
+  backend:
+    internal: true
+
+volumes:
+  postgres-data:

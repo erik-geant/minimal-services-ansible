@@ -1,0 +1,22 @@
+# Managed by the geant_argus role (minimal-services-ansible).
+# Balances the alarms DB connections of the notifier and the dashboard alarms
+# API across the Galera nodes, like the old Puppet setup (noc_alarms_ui lb.pp).
+global
+    log stdout format raw local0
+
+defaults
+    mode tcp
+    log global
+    option tcplog
+    timeout connect 5s
+    timeout client 10800s
+    timeout server 10800s
+
+listen alarmsdb
+    bind :3306
+    balance source
+    option tcpka
+    option mysql-check user {{ geant_argus_alarmsdb_check_user }}
+{% for node in geant_argus_alarmsdb.nodes %}
+    server {{ node.name }} {{ node.address }}:{{ node.port }} check
+{% endfor %}
