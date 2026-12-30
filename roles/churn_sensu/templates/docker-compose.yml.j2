@@ -4,6 +4,12 @@ services:
     image: {{ churn_sensu_image | to_json }}
     container_name: churn-sensu-backend
     restart: always
+    # The image's entrypoint script (opt/sensu/bin/entrypoint.sh) forks the
+    # etcd "init" step into the background, then execs the real binary with
+    # whatever arguments follow "sensu-backend". Its default image CMD passes
+    # none, so the backend just prints its usage and exits; "start" (plus the
+    # state dir matching the volume below) is required to actually run it.
+    command: ["sensu-backend", "start", "--state-dir", "/var/lib/sensu/sensu-backend"]
     environment:
       SENSU_BACKEND_CLUSTER_ADMIN_USERNAME: {{ churn_sensu_admin_username | to_json }}
       SENSU_BACKEND_CLUSTER_ADMIN_PASSWORD: {{ churn_sensu_admin_password | to_json }}
