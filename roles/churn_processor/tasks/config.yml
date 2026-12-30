@@ -32,13 +32,13 @@
     group: root
     mode: "0600"
   no_log: true
-  when: churn_processor_brian_influx_copy_source_hostname
+  when: churn_processor_brian_influx_copy_source_hostname | length > 0
 
 - name: Remove brian-influx-copy config when no source is set
   ansible.builtin.file:
     path: "{{ churn_processor_config_dir }}/brian-influx-copy-config.json"
     state: absent
-  when: not churn_processor_brian_influx_copy_source_hostname
+  when: churn_processor_brian_influx_copy_source_hostname | length == 0
 
 # The config directory is fully managed: drop files no longer generated.
 - name: Find config files

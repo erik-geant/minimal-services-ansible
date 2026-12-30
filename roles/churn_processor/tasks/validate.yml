@@ -1,6 +1,6 @@
 ---
 # Stop before any host is changed when a setting is missing.
-# Upstreams come from inventory/group_vars/churn_processor.yml. Secrets come
+# Upstreams come from inventory/group_vars/churn_processor/main.yml. Secrets come
 # from inventory/group_vars/churn_processor/vault.yml (ansible-vault).
 
 - name: Split processors into enabled and disabled
@@ -33,7 +33,7 @@
     that:
       - lookup('ansible.builtin.vars', item) | length > 0
     fail_msg: >-
-      {{ item }} is not set. Upstreams go in inventory/group_vars/churn_processor.yml,
+      {{ item }} is not set. Upstreams go in inventory/group_vars/churn_processor/main.yml,
       secrets in inventory/group_vars/churn_processor/vault.yml.
     quiet: true
   loop:
