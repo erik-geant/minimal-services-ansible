@@ -1,0 +1,40 @@
+{
+  "rabbit_version": {{ churn_rabbitmq_image | regex_replace('^rabbitmq:', '') | regex_replace('-management$', '') | to_json }},
+  "vhosts": [
+{%- for vhost in churn_rabbitmq_vhosts %}
+    {"name": {{ vhost | to_json }}}{{ "," if not loop.last }}
+{%- endfor %}
+  ],
+  "users": [
+    {
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "name": {{ churn_rabbitmq_admin_user | to_json }},
+      "password": {{ churn_rabbitmq_admin_password | to_json }},
+      "tags": ["administrator"]
+    },
+    {
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "name": {{ churn_rabbitmq_user | to_json }},
+      "password": {{ churn_rabbitmq_password | to_json }},
+      "tags": []
+    }
+  ],
+  "permissions": [
+{%- for vhost in churn_rabbitmq_vhosts %}
+{%- set vhost_loop = loop %}
+{%- for name in [churn_rabbitmq_admin_user, churn_rabbitmq_user] %}
+    {
+      "configure": ".*",
+      "read": ".*",
+      "write": ".*",
+      "user": {{ name | to_json }},
+      "vhost": {{ vhost | to_json }}
+    }{{ "," if not (loop.last and vhost_loop.last) }}
+{%- endfor %}
+{%- endfor %}
+  ],
+  "policies": [],
+  "parameters": [],
+  "queues": [],
+  "bindings": []
+}

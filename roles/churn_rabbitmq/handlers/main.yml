@@ -1,0 +1,12 @@
+---
+# RabbitMQ reads its config files once, when the container starts. Ansible
+# replaces a changed file with a new file at the same path, which a running
+# bind mount does not follow, and docker compose up -d only recreates the
+# container when the compose file itself changed. So the file tasks force the
+# recreation here, and tasks/main.yml flushes this handler before it talks to
+# the node.
+- name: Recreate RabbitMQ
+  ansible.builtin.command:
+    cmd: docker compose up -d --force-recreate --wait
+    chdir: "{{ churn_rabbitmq_dir }}"
+  changed_when: true

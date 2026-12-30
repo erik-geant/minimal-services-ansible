@@ -2,15 +2,15 @@
 - name: Check RabbitMQ configuration
   ansible.builtin.assert:
     that:
-      - churn_rabbitmq_vhost | length > 0
+      - churn_rabbitmq_vhosts | length > 0
       - churn_rabbitmq_user is match('^[a-zA-Z0-9_.-]+$')
       - churn_rabbitmq_admin_user is match('^[a-zA-Z0-9_.-]+$')
       - churn_rabbitmq_user != churn_rabbitmq_admin_user
       - churn_rabbitmq_password | length > 0
       - churn_rabbitmq_admin_password | length > 0
     fail_msg: >-
-      Set the RabbitMQ vhost, distinct application and admin users, and both
-      passwords. See roles/churn_rabbitmq/README.md.
+      Set the RabbitMQ vhost list, distinct application and admin users, and
+      both passwords. See roles/churn_rabbitmq/README.md.
     quiet: true
 
 - name: Create the RabbitMQ folder
@@ -21,6 +21,29 @@
     group: root
     mode: "0700"
 
+# The folder is root-only, so the passwords in the definitions file stay
+# unreadable on the VM. The container reads both files through its bind
+# mounts, so the files themselves are world-readable.
+- name: Write the RabbitMQ config
+  ansible.builtin.template:
+    src: rabbitmq.conf.j2
+    dest: "{{ churn_rabbitmq_dir }}/rabbitmq.conf"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Recreate RabbitMQ
+
+# Holds the passwords, so nothing it renders ends up in the log.
+- name: Write the definitions file
+  ansible.builtin.template:
+    src: definitions.json.j2
+    dest: "{{ churn_rabbitmq_dir }}/definitions.json"
+    owner: root
+    group: root
+    mode: "0644"
+  no_log: true
+  notify: Recreate RabbitMQ
+
 - name: Write the RabbitMQ compose file
   ansible.builtin.template:
     src: docker-compose.yml.j2
@@ -28,15 +51,21 @@
     owner: root
     group: root
     mode: "0600"
-  no_log: true
+  notify: Recreate RabbitMQ
 
+# Run the recreate handler now, before the tasks below talk to the node, so a
+# changed definitions file takes effect in the same run.
+- name: Apply the new config files
+  ansible.builtin.meta: flush_handlers
+
+# Brings the container back when nothing changed but it is down. The container
+# starts again at boot.
 - name: Start RabbitMQ
   ansible.builtin.command:
     cmd: docker compose up -d --wait
     chdir: "{{ churn_rabbitmq_dir }}"
   register: churn_rabbitmq_up
   changed_when: churn_rabbitmq_up.stderr is search('Creat|Recreat|Start')
-  no_log: true
 
 - name: Wait for the RabbitMQ management API
   ansible.builtin.uri:
@@ -52,98 +81,39 @@
   check_mode: false
   no_log: true
 
-- name: Check whether the churn vhost exists
+# The setup before this one created its admin user from compose environment
+# variables on the first start. A definitions import never deletes users it
+# does not list, so remove that leftover once here. The task does nothing on
+# later runs, and never when the admin user itself is named churn_admin.
+- name: Remove the leftover churn_admin user
   ansible.builtin.uri:
-    url: "http://127.0.0.1:{{ churn_rabbitmq_management_port }}/api/vhosts/{{ churn_rabbitmq_vhost | urlencode | replace('/', '%2F') }}"
+    url: "http://127.0.0.1:{{ churn_rabbitmq_management_port }}/api/users/churn_admin"
+    method: DELETE
     url_username: "{{ churn_rabbitmq_admin_user }}"
     url_password: "{{ churn_rabbitmq_admin_password }}"
     force_basic_auth: true
-    status_code: [200, 404]
-  register: churn_rabbitmq_vhost_result
+    status_code: [200, 204, 404]
+  register: churn_rabbitmq_old_admin
+  when: churn_rabbitmq_admin_user != 'churn_admin'
+  changed_when: churn_rabbitmq_old_admin.status in [200, 204]
+  no_log: true
+
+# A user without tags can only log in over AMQP, which is what the original
+# deployment gave the application user. rabbitmqctl authenticate_user checks
+# exactly that, from inside the container.
+- name: Check the application user password
+  ansible.builtin.command:
+    argv:
+      - docker
+      - compose
+      - exec
+      - -T
+      - rabbitmq
+      - rabbitmqctl
+      - authenticate_user
+      - "{{ churn_rabbitmq_user }}"
+      - "{{ churn_rabbitmq_password }}"
+    chdir: "{{ churn_rabbitmq_dir }}"
+  changed_when: false
   check_mode: false
-  no_log: true
-
-- name: Create the churn vhost
-  ansible.builtin.uri:
-    url: "http://127.0.0.1:{{ churn_rabbitmq_management_port }}/api/vhosts/{{ churn_rabbitmq_vhost | urlencode | replace('/', '%2F') }}"
-    method: PUT
-    url_username: "{{ churn_rabbitmq_admin_user }}"
-    url_password: "{{ churn_rabbitmq_admin_password }}"
-    force_basic_auth: true
-    status_code: [201, 204]
-  when: churn_rabbitmq_vhost_result.status == 404
-  changed_when: true
-  no_log: true
-
-- name: Check whether the churn user exists
-  ansible.builtin.uri:
-    url: "http://127.0.0.1:{{ churn_rabbitmq_management_port }}/api/users/{{ churn_rabbitmq_user }}"
-    url_username: "{{ churn_rabbitmq_admin_user }}"
-    url_password: "{{ churn_rabbitmq_admin_password }}"
-    force_basic_auth: true
-    status_code: [200, 404]
-  register: churn_rabbitmq_user_result
-  check_mode: false
-  no_log: true
-
-- name: Create the churn user
-  ansible.builtin.uri:
-    url: "http://127.0.0.1:{{ churn_rabbitmq_management_port }}/api/users/{{ churn_rabbitmq_user }}"
-    method: PUT
-    url_username: "{{ churn_rabbitmq_admin_user }}"
-    url_password: "{{ churn_rabbitmq_admin_password }}"
-    force_basic_auth: true
-    body_format: json
-    body:
-      password: "{{ churn_rabbitmq_password }}"
-      tags: management
-    status_code: [201, 204]
-  when: churn_rabbitmq_user_result.status == 404
-  changed_when: true
-  no_log: true
-
-- name: Check the churn user password
-  ansible.builtin.uri:
-    url: "http://127.0.0.1:{{ churn_rabbitmq_management_port }}/api/whoami"
-    url_username: "{{ churn_rabbitmq_user }}"
-    url_password: "{{ churn_rabbitmq_password }}"
-    force_basic_auth: true
-    status_code: 200
-  check_mode: false
-  no_log: true
-
-- name: Read churn user permissions
-  ansible.builtin.uri:
-    url: >-
-      {{ 'http://127.0.0.1:' ~ churn_rabbitmq_management_port ~ '/api/permissions/' ~
-         (churn_rabbitmq_vhost | urlencode | replace('/', '%2F')) ~ '/' ~ churn_rabbitmq_user }}
-    url_username: "{{ churn_rabbitmq_admin_user }}"
-    url_password: "{{ churn_rabbitmq_admin_password }}"
-    force_basic_auth: true
-    status_code: [200, 404]
-  register: churn_rabbitmq_permissions
-  check_mode: false
-  no_log: true
-
-- name: Allow churn to declare, publish and consume on its vhost
-  ansible.builtin.uri:
-    url: >-
-      {{ 'http://127.0.0.1:' ~ churn_rabbitmq_management_port ~ '/api/permissions/' ~
-         (churn_rabbitmq_vhost | urlencode | replace('/', '%2F')) ~ '/' ~ churn_rabbitmq_user }}
-    method: PUT
-    url_username: "{{ churn_rabbitmq_admin_user }}"
-    url_password: "{{ churn_rabbitmq_admin_password }}"
-    force_basic_auth: true
-    body_format: json
-    body:
-      configure: ".*"
-      write: ".*"
-      read: ".*"
-    status_code: [201, 204]
-  when: >-
-    churn_rabbitmq_permissions.status == 404 or
-    churn_rabbitmq_permissions.json.configure | default('') != '.*' or
-    churn_rabbitmq_permissions.json.write | default('') != '.*' or
-    churn_rabbitmq_permissions.json.read | default('') != '.*'
-  changed_when: true
   no_log: true

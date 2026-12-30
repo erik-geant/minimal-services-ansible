@@ -1,0 +1,9 @@
+# Managed by the churn_rabbitmq role. One node, no TLS, no clustering.
+# The node loads users, vhosts and permissions from the definitions file
+# at every start, so this file and definitions.json are the configuration.
+
+loopback_users.guest = true
+log.console = true
+
+management.load_definitions = /etc/rabbitmq/definitions.json
+management.tcp.port = {{ churn_rabbitmq_management_port }}
