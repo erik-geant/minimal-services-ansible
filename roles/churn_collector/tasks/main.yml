@@ -24,34 +24,6 @@
     quiet: true
   no_log: true
 
-- name: Check the Prometheus endpoints
-  ansible.builtin.assert:
-    that:
-      - churn_collector_prometheus_urls[item] | default('') is match('^https?://[^/@\\s]+(/[^\\s]*)?$')
-    fail_msg: Supply an HTTP(S) endpoint without embedded credentials for each selected Prometheus feed.
-    quiet: true
-  loop: "{{ churn_collector_feeds | intersect(['aconet', 'arnes', 'csc', 'restena', 'garr']) }}"
-
-- name: Check the GARR credentials
-  ansible.builtin.assert:
-    that:
-      - churn_collector_garr_username | length > 0
-      - churn_collector_garr_password | length > 0
-    fail_msg: Set the GARR username and password.
-    quiet: true
-  when: "'garr' in churn_collector_feeds"
-  no_log: true
-
-- name: Check the FCCN listener port
-  ansible.builtin.assert:
-    that:
-      - churn_collector_fccn_port | string is match('^[0-9]+$')
-      - churn_collector_fccn_port | int > 0
-      - churn_collector_fccn_port | int <= 65535
-    fail_msg: Set a valid FCCN listener port.
-    quiet: true
-  when: "'fccn' in churn_collector_feeds"
-
 - name: Check the root DNS feed settings
   ansible.builtin.assert:
     that:
@@ -68,6 +40,9 @@
   when: "'root_dns' in churn_collector_feeds"
   no_log: true
 
+- name: Configure the NREN feeds
+  ansible.builtin.include_tasks: nren.yml
+
 - name: Create the collector folder
   ansible.builtin.file:
     path: "{{ churn_collector_dir }}"
@@ -76,26 +51,31 @@
     group: root
     mode: "0700"
 
-- name: Create a folder for each collector
+- name: Create a folder for the root DNS collector
   ansible.builtin.file:
     path: "{{ churn_collector_dir }}/{{ item }}"
     state: directory
     owner: root
     group: root
     mode: "0700"
-  loop: "{{ churn_collector_feeds }}"
+  loop: "{{ churn_collector_feeds | difference(churn_collector_nren_feeds) }}"
 
-- name: Write each collector configuration
+- name: Write the root DNS collector configuration
   ansible.builtin.template:
     src: telegraf.conf.j2
     dest: "{{ churn_collector_dir }}/{{ item }}/telegraf.conf"
     owner: root
     group: root
     mode: "0600"
-  loop: "{{ churn_collector_feeds }}"
-  register: churn_collector_rendered
+  loop: "{{ churn_collector_feeds | difference(churn_collector_nren_feeds) }}"
+  register: churn_collector_rendered_root
   no_log: true
   diff: false
+
+- name: Combine the rendered collector configurations
+  ansible.builtin.set_fact:
+    churn_collector_rendered:
+      results: "{{ churn_collector_rendered_nren.results + churn_collector_rendered_root.results }}"
 
 - name: Write the collector compose file
   ansible.builtin.template:
@@ -114,11 +94,11 @@
   register: churn_collector_up
   changed_when: churn_collector_up.stderr is search('Creat|Recreat|Start|Remov|Stop')
 
-- name: Remove configuration for deselected feeds
+- name: Remove configuration for deselected non-NREN feeds
   ansible.builtin.file:
     path: "{{ churn_collector_dir }}/{{ item }}"
     state: absent
-  loop: "{{ ['aconet', 'arnes', 'csc', 'restena', 'garr', 'fccn', 'root_dns'] | difference(churn_collector_feeds) }}"
+  loop: "{{ ['root_dns'] | difference(churn_collector_feeds) }}"
 
 - name: Configure the dynamic ingress manager
   ansible.builtin.include_tasks: ingress.yml
