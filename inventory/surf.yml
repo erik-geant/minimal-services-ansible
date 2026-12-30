@@ -35,6 +35,12 @@ surf:
     dashboard:
       ansible_host: 194.171.167.80
       surf_ipv6: 2001:610:1:4975:194:171:167:80
+    brian-processor:
+      ansible_host: 194.171.167.81
+      surf_ipv6: 2001:610:1:4975:194:171:167:81
+    saml-proxy:
+      ansible_host: 194.171.167.83
+      surf_ipv6: 2001:610:1:4975:194:171:167:83
 
   vars:
     ansible_ssh_common_args: '-o StrictHostKeyChecking=accept-new'
