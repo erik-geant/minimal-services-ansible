@@ -51,7 +51,6 @@
     - churn_processor_influx_cluster_availability_database
     - churn_processor_influx_cluster_twamp_measurement
     # secrets
-    - churn_processor_sentry_dsn
     - churn_processor_rabbitmq_password
     - churn_processor_hpc_site_service_apikey
     - churn_processor_brian_influx_password

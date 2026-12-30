@@ -46,12 +46,15 @@ These variables are secrets. They are empty in `defaults/main.yml`. Put the real
 Always needed:
 
 - `churn_processor_pypi_index`: the package index that serves `geant-churn`. Not needed when `churn_processor_package` is a wheel.
-- `churn_processor_sentry_dsn`
 - `churn_processor_rabbitmq_password`
 - `churn_processor_hpc_site_service_apikey`
 - `churn_processor_brian_influx_password`: must match the `churn_brian` password of the `influxdb` role
 - `churn_processor_influx_cluster_password`: must match the `churn` password of the `influxdb` role
 - `churn_processor_brian_clickhouse_password`: must match the `churn_brian` password of the `clickhouse` role, while the ClickHouse processors are on
+
+Optional:
+
+- `churn_processor_sentry_dsn`: leave it empty to run without Sentry
 
 Needed only when the processor that uses it is on:
 
