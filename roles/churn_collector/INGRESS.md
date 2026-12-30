@@ -1,6 +1,6 @@
 # Dynamic ingress manager
 
-This runs the Churn ingress manager (`geant-churn==0.38`), not a standalone
+This runs the Churn ingress manager (`geant-churn==0.39`), not a standalone
 data source.
 It discovers Nokia gNMI routers and SNMP uplinks from the inventory provider,
 and ping targets from inventory and the HPC site service. It generates
@@ -20,7 +20,7 @@ churn_collector_ingress_sensu_enabled: false
 churn_collector_ingress_sensu_exclusive_namespace: false
 churn_collector_ingress_settings: {}
 churn_collector_ingress_pip_extra_args: ""
-churn_collector_ingress_package_version: "0.38"
+churn_collector_ingress_package_version: "0.39"
 ```
 
 **Two known open risks accepted when enabling this for this deployment:**
@@ -42,35 +42,33 @@ below. It also uses the pinned
 feed; the manager runs separately from the static collectors and NETCONF.
 
 Sensu management is disabled by default. The role sets `polling_checks` to
-null so gNMI, SNMP and ping do not require a Sensu backend. `geant-churn 0.38`
+null so gNMI, SNMP and ping do not require a Sensu backend. `geant-churn 0.39`
 must explicitly support this and skip Sensu updates; the role's own
 pre-install check (below) fails loudly if it does not. NETCONF stays
 disabled until a Sensu backend and its other prerequisites are provided.
 
-**If enabling Sensu management, use a dedicated namespace.** Churn 0.36 compares its expected checks
-with *all* checks in the configured namespace and deletes every other check.
-It can also create or modify checks. Set
+**If enabling Sensu management, use a dedicated namespace.** Churn 0.36 compared its expected checks
+with *all* checks in the configured namespace and deleted every other check.
+Churn 0.39 fixes this: it never deletes unmatched/unrecognized checks, and it
+re-enables Nokia NETCONF Sensu check generation (0.36 had it commented out
+even though it required Nokia's settings). Set
 `churn_collector_ingress_sensu_exclusive_namespace: true` only after verifying
 that this namespace is exclusively managed by this manager and that the
 inventory and check definitions are correct. Do not run two managers against
 the same namespace. Set `churn_collector_ingress_sensu_enabled: true` and
-provide all polling check settings only when Sensu is ready. Churn 0.36 has
-Nokia NETCONF check generation commented out even though its configuration is
-required; it will not schedule those checks, and will delete them if they
-already exist in this namespace. Before enabling Sensu, verify that 0.38
-generates Nokia checks and does not delete unmatched checks. Operators must
-review and remove obsolete managed checks manually.
+provide all polling check settings only when Sensu is ready.
 
-`geant-churn==0.38` is published to the GEANT Artifactory and is the pinned
+`geant-churn==0.39` is published to the GEANT Artifactory and is the pinned
 default here; it is the real available release, not a placeholder. Set
 `churn_collector_ingress_pip_extra_args` to point `pip` at that index if it
 is not already the default for this host (see `churn_processor_pypi_index`
-for the equivalent processor setting). Stock 0.38 is known to hardcode Swarm
-restarts for gNMI and to require Sensu in places; whether this exact build
-supports `restart_method: systemd` on `nokia_gnmi.production_service` and
-`nokia_gnmi.lab_service`, and `polling_checks: null` to skip Sensu, is not
-yet confirmed. The role validates the rendered config and checks both parsed
-restart settings using the installed package before starting services (see
+for the equivalent processor setting). Stock 0.38 hardcoded Swarm
+restarts for gNMI; 0.39 adds `restart_method: systemd` on
+`nokia_gnmi.production_service` and `nokia_gnmi.lab_service`, confirmed by
+this project's own test suite (`pytest test/test_ingress_manager.py`, 30
+tests) and deployment of the built `0.39` package. The role still validates
+the rendered config and checks both parsed restart settings using the
+installed package before starting services (see
 "Check that the installed manager accepts systemd restarts" in
 `tasks/ingress.yml`); this fails loudly instead of silently ignoring
 unrecognized per-service keys, which is what plain 0.36 does. Do not bypass

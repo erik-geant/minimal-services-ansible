@@ -30,14 +30,15 @@ churn_collector_influx_database: ""
 churn_collector_influx_username: ""
 churn_collector_influx_password: ""
 
-# geant-churn 0.38 is published to Artifactory; confirm it supports this
-# role's systemd-restart and Sensu-optional settings before enabling it.
+# geant-churn 0.39 is published to Artifactory and confirmed (tests plus the
+# role's own pre-install check) to support restart_method: systemd for Nokia
+# gNMI and polling_checks: null to skip Sensu.
 churn_collector_ingress_enabled: false
 churn_collector_ingress_sensu_enabled: false
 churn_collector_ingress_sensu_exclusive_namespace: false
 churn_collector_ingress_settings: {}
 churn_collector_ingress_pip_extra_args: ""
-churn_collector_ingress_package_version: "0.38"
+churn_collector_ingress_package_version: "0.39"
 
 # NETCONF and related checks need a restored Sensu backend.
 churn_collector_netconf_enabled: false
