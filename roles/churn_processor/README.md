@@ -22,9 +22,9 @@ Runs the churn processors on the hosts in the `churn_processor` group. Each proc
 
 ## Turning processors off
 
-Some upstreams have no SURF VM yet. Their processors are listed in `churn_processor_disabled_services` in `inventory/group_vars/churn_processor.yml`. To turn one on, fill in its settings and remove its name from that list. The check at the start says which settings it needs.
+Some upstreams have no SURF VM yet. Their processors are listed in `churn_processor_disabled_services` in `inventory/group_vars/churn_processor/main.yml`. To turn one on, fill in its settings and remove its name from that list. The check at the start says which settings it needs.
 
-`churn-zrplus-metrics-to-clickhouse` and `churn-brian-clickhouse-counters-consumer` are off in the role defaults. `inventory/group_vars/churn_processor.yml` turns them on with `churn_processor_zrplus_metrics_to_clickhouse_enabled` and `churn_processor_brian_clickhouse_counters_enabled`. They write to `brian-clickhouse` as the `churn_brian` user, which the `clickhouse` role creates.
+`churn-zrplus-metrics-to-clickhouse` and `churn-brian-clickhouse-counters-consumer` are off in the role defaults. `inventory/group_vars/churn_processor/main.yml` turns them on with `churn_processor_zrplus_metrics_to_clickhouse_enabled` and `churn_processor_brian_clickhouse_counters_enabled`. They write to `brian-clickhouse` as the `churn_brian` user, which the `clickhouse` role creates.
 
 ## Variables
 
@@ -37,7 +37,7 @@ Some upstreams have no SURF VM yet. Their processors are listed in `churn_proces
 | `churn_processor_disabled_services` | `[]` | Processors to turn off |
 | `churn_processor_environment` | `production` | The Sentry environment tag |
 
-`inventory/group_vars/churn_processor.yml` points the processors at the SURF VMs.
+`inventory/group_vars/churn_processor/main.yml` points the processors at the SURF VMs.
 
 ## Secrets
 

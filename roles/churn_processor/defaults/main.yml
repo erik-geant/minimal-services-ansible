@@ -34,7 +34,7 @@ churn_processor_brian_clickhouse_counters_enabled: false
 # Turn off single processors, for example while an upstream is not rebuilt yet.
 churn_processor_disabled_services: []
 
-# Upstreams. inventory/group_vars/churn_processor.yml sets the ones that exist.
+# Upstreams. inventory/group_vars/churn_processor/main.yml sets the ones that exist.
 churn_processor_rabbitmq_brokers: []
 churn_processor_rabbitmq_vhost: ""
 churn_processor_rabbitmq_username: ""
