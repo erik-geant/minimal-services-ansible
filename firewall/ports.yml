@@ -17,7 +17,7 @@
 # roles/firewall/README.md explains each field and how to add a private source.
 
 # Names of sources whose addresses are in firewall/vault.yml, encrypted.
-firewall_private_sources: [fccn-router]
+firewall_private_sources: [fccn-router, inprov-dashboard-servers]
 
 firewall_hosts:
   hpc-dashboard:
@@ -57,7 +57,8 @@ firewall_hosts:
           - brian-processor
           - idp
           - dashboard
-        reason: The SURF VMs read the inventory provider over HTTP
+          - inprov-dashboard-servers
+        reason: The SURF VMs and the Classifiers hosted on prod-noc-alarms0x.geant.org servers read Inventory Provider over http
 
   brian-influx:
     enforce: true
