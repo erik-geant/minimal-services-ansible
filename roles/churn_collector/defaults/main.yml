@@ -1,6 +1,9 @@
 ---
 # Select only feeds whose endpoints and credentials have been verified.
 churn_collector_feeds: []
+# Feeds provisioned by tasks/nren.yml; every other feed (root_dns) is
+# provisioned by tasks/main.yml.
+churn_collector_nren_feeds: ['aconet', 'arnes', 'csc', 'restena', 'garr', 'fccn']
 churn_collector_dir: /var/opt/churn-collector
 churn_collector_telegraf_image: telegraf:1.38.1
 
