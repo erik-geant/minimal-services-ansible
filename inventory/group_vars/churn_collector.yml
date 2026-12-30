@@ -61,6 +61,13 @@ churn_collector_ingress_enabled: true
 churn_collector_netconf_enabled: true
 churn_collector_netconf_checks_ready: true
 
+# This namespace is dedicated to this host's single-node Sensu backend
+# (roles/churn_sensu) and is populated only by this ingress manager's own
+# NETCONF/TNMS/BRIAN polling checks; nothing else in this repo writes checks
+# into it, so it is safe to let the manager reconcile it exclusively.
+churn_collector_ingress_sensu_enabled: true
+churn_collector_ingress_sensu_exclusive_namespace: true
+
 # geant-churn is not on public PyPI; it is only published to this GEANT
 # Artifactory index. Reads are anonymous, so no credentials are needed here
 # (see INGRESS.md: do not put repository credentials in this setting).

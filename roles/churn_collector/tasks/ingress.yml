@@ -82,6 +82,7 @@
       - python3.12-dev
       - build-essential
       - pkg-config
+      - libpq-dev
     state: present
     update_cache: true
     cache_valid_time: 3600

@@ -73,7 +73,7 @@ The role defaults keep NETCONF off and all required settings empty:
 ```yaml
 churn_collector_netconf_enabled: false
 churn_collector_netconf_checks_ready: false
-churn_collector_netconf_image: "artifactory.software.geant.org/geant-swd-docker/churn:0.38"
+churn_collector_netconf_image: "artifactory.software.geant.org/geant-swd-docker/churn:0.39"
 churn_collector_netconf_backends: []
 churn_collector_netconf_name: ""
 churn_collector_netconf_namespace: ""
