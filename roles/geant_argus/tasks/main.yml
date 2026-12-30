@@ -1,0 +1,225 @@
+---
+# Runs GEANT Argus, its notifier, the dashboard alarms API, Postgres, HAProxy
+# and Nginx in Docker. roles/geant_argus/README.md has the details.
+
+- name: Check that the secrets and internal settings are set
+  ansible.builtin.assert:
+    that:
+      - geant_argus_pypi_index | length > 0
+      - geant_argus_secret_key | length > 0
+      - geant_argus_postgres_password | length > 0
+      - geant_argus_ticket_url_base | length > 0
+      - geant_argus_short_lived_alarms_url | length > 0
+      - geant_argus_status_checker_health_url | length > 0
+      - geant_argus_rmq.hostnames | default([]) | length > 0
+      - geant_argus_rmq.username | default('') | length > 0
+      - geant_argus_rmq.password | default('') | length > 0
+      - geant_argus_rmq.vhost | default('') | length > 0
+      - geant_argus_rmq.queue | default('') | length > 0
+      - geant_argus_alarmsdb.nodes | default([]) | length > 0
+      - geant_argus_alarmsdb.name | default('') | length > 0
+      - geant_argus_alarmsdb.username | default('') | length > 0
+      - geant_argus_alarmsdb.password | default('') | length > 0
+    fail_msg: >-
+      Set the geant_argus secrets in inventory/host_vars/{{ inventory_hostname }}/vault.yml.
+      roles/geant_argus/README.md lists them.
+    quiet: true
+  no_log: true
+
+- name: Check that every user has a password
+  ansible.builtin.assert:
+    that:
+      - geant_argus_passwords[item.username] | default('') | length > 0
+    fail_msg: >-
+      Set geant_argus_passwords.{{ item.username }} in
+      inventory/host_vars/{{ inventory_hostname }}/vault.yml.
+    quiet: true
+  loop: "{{ geant_argus_users }}"
+  loop_control:
+    label: "{{ item.username }}"
+
+# The notifier logs in as correlator, and Argus shows only the incidents of
+# that user's source system.
+- name: Check that the correlator user is in the user list
+  ansible.builtin.assert:
+    that:
+      - geant_argus_users | selectattr('username', 'equalto', 'correlator')
+        | selectattr('source_system', 'defined') | selectattr('source_system')
+        | list | length == 1
+    fail_msg: geant_argus_users must have the user correlator with source_system true.
+    quiet: true
+
+- name: Create the Argus folders
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - "{{ geant_argus_dir }}"
+    - "{{ geant_argus_dir }}/image"
+    - "{{ geant_argus_dir }}/nginx"
+    # The HAProxy config only names the Galera nodes. The haproxy user of the
+    # image must read it.
+    - "{{ geant_argus_dir }}/haproxy"
+
+# argus.env and users.json hold secrets, so only root may read this folder.
+# The Argus container reads config.json through its own mount.
+- name: Create the Argus config folder
+  ansible.builtin.file:
+    path: "{{ geant_argus_dir }}/config"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Write the image build files
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ geant_argus_dir }}/image/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - Dockerfile
+    - surf_settings.py
+    - ensure_users.py
+  register: geant_argus_image_files
+
+- name: Check whether the app image exists
+  ansible.builtin.command:
+    cmd: docker image inspect {{ geant_argus_image }}
+  register: geant_argus_image_inspect
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+# Takes some minutes. The package index comes from the environment, so it does
+# not show in the command line.
+- name: Build the app image
+  ansible.builtin.command:
+    argv:
+      - docker
+      - build
+      - --quiet
+      - --pull
+      - --tag
+      - "{{ geant_argus_image }}"
+      - --build-arg
+      - "GEANT_ARGUS_VERSION={{ geant_argus_version }}"
+      - --build-arg
+      - "ARGUS_SERVER_VERSION={{ geant_argus_server_version }}"
+      - --build-arg
+      - "DASHBOARD_VERSION={{ geant_argus_dashboard_version }}"
+      - --build-arg
+      - "APP_UID={{ geant_argus_uid }}"
+      - --build-arg
+      - PIP_EXTRA_INDEX_URL
+      - "{{ geant_argus_dir }}/image"
+  environment:
+    PIP_EXTRA_INDEX_URL: "{{ geant_argus_pypi_index }}"
+  when: geant_argus_image_files.changed or geant_argus_image_inspect.rc != 0
+  changed_when: true
+
+- name: Write the Argus environment
+  ansible.builtin.template:
+    src: argus.env.j2
+    dest: "{{ geant_argus_dir }}/config/argus.env"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  diff: false
+
+- name: Write the Argus app config
+  ansible.builtin.copy:
+    content: "{{ geant_argus_app_config | to_nice_json(indent=2) }}\n"
+    dest: "{{ geant_argus_dir }}/config/config.json"
+    owner: root
+    group: root
+    mode: "0644"
+  vars:
+    geant_argus_app_config:
+      SILENCED_SYSTEM_CHECKS: ["rest_framework.W001", "urls.W005"]
+      DEFAULT_FROM_EMAIL: "{{ geant_argus_default_from_email }}"
+      SEND_EXPIRED_BLACKLISTS_EMAILS_TO: []
+      SHORT_LIVED_ALARMS_UI_URL: "{{ geant_argus_short_lived_alarms_url }}"
+      OIDC_AUTHORIZATION_RULES: []
+  notify: Restart Argus
+
+# Read by the app user of the image, in a one-off container.
+- name: Write the user list
+  ansible.builtin.template:
+    src: users.json.j2
+    dest: "{{ geant_argus_dir }}/config/users.json"
+    owner: "{{ geant_argus_uid }}"
+    group: root
+    mode: "0400"
+  no_log: true
+  diff: false
+
+- name: Write the HAProxy config
+  ansible.builtin.template:
+    src: haproxy.cfg.j2
+    dest: "{{ geant_argus_dir }}/haproxy/haproxy.cfg"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart HAProxy
+
+- name: Write the Nginx config
+  ansible.builtin.copy:
+    src: nginx-default.conf
+    dest: "{{ geant_argus_dir }}/nginx/default.conf"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Nginx
+
+- name: Write the compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ geant_argus_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  diff: false
+
+# A restart on a new VM does nothing, because no container exists yet.
+- name: Apply config changes now
+  ansible.builtin.meta: flush_handlers
+
+- name: Start Postgres
+  ansible.builtin.command:
+    cmd: docker compose up -d --wait postgres
+    chdir: "{{ geant_argus_dir }}"
+  register: geant_argus_postgres_up
+  changed_when: geant_argus_postgres_up.stderr is search('Creat|Recreat|Start')
+
+- name: Create or update the Argus database tables
+  ansible.builtin.command:
+    cmd: docker compose run --rm --no-deps argus django-admin migrate --noinput
+    chdir: "{{ geant_argus_dir }}"
+  register: geant_argus_migrate
+  changed_when: geant_argus_migrate.stdout is search('Applying ')
+
+- name: Create or update the local Argus users
+  ansible.builtin.command:
+    cmd: >-
+      docker compose run --rm --no-deps
+      --volume {{ geant_argus_dir }}/config/users.json:/run/users.json:ro
+      argus python /opt/geant-argus/ensure_users.py /run/users.json
+    chdir: "{{ geant_argus_dir }}"
+  register: geant_argus_ensure_users
+  changed_when: geant_argus_ensure_users.stdout is search('CHANGED')
+
+# Creates or recreates the containers when the compose file, the environment
+# or the image changed, and waits until they run and are healthy.
+- name: Start the Argus stack
+  ansible.builtin.command:
+    cmd: docker compose up -d --wait --remove-orphans
+    chdir: "{{ geant_argus_dir }}"
+  register: geant_argus_up
+  changed_when: geant_argus_up.stderr is search('Creat|Recreat|Start')

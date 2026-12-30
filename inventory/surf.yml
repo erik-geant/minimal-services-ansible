@@ -107,3 +107,7 @@ inventory_provider:
 hpc_dashboard:
   hosts:
     hpc-dashboard:
+
+geant_argus:
+  hosts:
+    dashboard:

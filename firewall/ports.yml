@@ -17,7 +17,7 @@
 # roles/firewall/README.md explains each field and how to add a private source.
 
 # Names of sources whose addresses are in firewall/vault.yml, encrypted.
-firewall_private_sources: [fccn-router, inprov-dashboard-servers]
+firewall_private_sources: [fccn-router, inprov-dashboard-servers, argus-users]
 
 firewall_hosts:
   hpc-dashboard:
@@ -129,7 +129,14 @@ firewall_hosts:
 
   dashboard:
     enforce: true
-    ports: []
+    ports:
+      - service: GEANT Argus (GUI)
+        port: 80
+        protocol: tcp
+        sources: [argus-users]
+        reason: >-
+          The NOC, the OC and the service desk use the alarms GUI. The networks
+          are the private source argus-users, the same as the old Puppet setup.
 
   brian-processor:
     enforce: true

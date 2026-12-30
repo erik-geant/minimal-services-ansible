@@ -1,0 +1,5 @@
+[
+{% for user in geant_argus_users %}
+  {{ user | combine({'password': geant_argus_passwords[user.username]}) | to_json }}{{ '' if loop.last else ',' }}
+{% endfor %}
+]

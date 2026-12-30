@@ -108,6 +108,12 @@
   roles:
     - hpc_dashboard
 
+- name: GEANT Argus
+  hosts: geant_argus
+  become: true
+  roles:
+    - geant_argus
+
 # Keep this play last.
 - name: Report the firewall state
   hosts: surf
