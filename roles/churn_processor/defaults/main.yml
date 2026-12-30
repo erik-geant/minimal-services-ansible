@@ -100,6 +100,7 @@ churn_processor_brian_influx_copy_pad_after_minutes: 10
 
 # Secrets. Leave them empty here. The real values go into
 # inventory/group_vars/churn_processor/vault.yml, encrypted with ansible-vault.
+# Optional. Leave the DSN empty to run without Sentry.
 churn_processor_sentry_dsn: ""
 churn_processor_rabbitmq_password: ""
 churn_processor_hpc_site_service_apikey: ""
