@@ -4,12 +4,21 @@
 # and the adapted Churn package are available.
 churn_collector_feeds:
   - aconet
-  - arnes
   - csc
   - restena
   - garr
   - fccn
   - root_dns
+
+# The static Prometheus endpoints, recovered from the old Puppet
+# churn_collector::nren manifests. arnes has no known endpoint yet and stays
+# deselected until one exists. GARR also needs churn_collector_garr_username
+# and churn_collector_garr_password, already in host vault.yml.
+churn_collector_prometheus_urls:
+  aconet: "https://eurohpc-stats.aco.net:9090"
+  csc: "https://geantstar.funet.fi"
+  restena: "https://metrics-geant-1.restena.lu:9090"
+  garr: "https://eurohpc-exporter.garr.net/metrics"
 
 churn_collector_amqp_brokers:
   - "amqp://{{ hostvars['churn-rmq'].ansible_host }}:5672/{{ hostvars['churn-rmq'].churn_rabbitmq_vhosts | first | urlencode | replace('/', '%2F') }}"
