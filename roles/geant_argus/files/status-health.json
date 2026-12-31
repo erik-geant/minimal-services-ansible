@@ -1,0 +1,22 @@
+{
+  "correlator": {
+    "status": "warning",
+    "message": "Status checks not connected",
+    "timestamp": 0
+  },
+  "collector": {
+    "status": "warning",
+    "message": "Status checks not connected",
+    "timestamp": 0
+  },
+  "classifier": {
+    "status": "warning",
+    "message": "Status checks not connected",
+    "timestamp": 0
+  },
+  "inventory": {
+    "status": "warning",
+    "message": "Status checks not connected",
+    "timestamp": 0
+  }
+}

@@ -16,3 +16,9 @@
     cmd: docker compose restart --no-deps nginx
     chdir: "{{ geant_argus_dir }}"
   changed_when: true
+
+- name: Restart status stub
+  ansible.builtin.command:
+    cmd: docker compose restart --no-deps status-stub
+    chdir: "{{ geant_argus_dir }}"
+  changed_when: true

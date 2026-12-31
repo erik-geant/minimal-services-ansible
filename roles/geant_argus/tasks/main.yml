@@ -63,6 +63,8 @@
     # The HAProxy config only names the Galera nodes. The haproxy user of the
     # image must read it.
     - "{{ geant_argus_dir }}/haproxy"
+    - "{{ geant_argus_dir }}/status"
+    - "{{ geant_argus_dir }}/status/www"
 
 # argus.env and users.json hold secrets, so only root may read this folder.
 # The Argus container reads config.json through its own mount.
@@ -121,6 +123,26 @@
     PIP_EXTRA_INDEX_URL: "{{ geant_argus_pypi_index }}"
   when: geant_argus_image_files.changed or geant_argus_image_inspect.rc != 0
   changed_when: true
+
+# The stub's www folder is mounted, not the file in it. 'copy' replaces a
+# file with a new inode, and a mount of a single file would keep serving the
+# old response. A changed message is picked up without a restart.
+- name: Write the status stub response
+  ansible.builtin.copy:
+    src: status-health.json
+    dest: "{{ geant_argus_dir }}/status/www/health.json"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Write the status stub Nginx config
+  ansible.builtin.copy:
+    src: status-nginx.conf
+    dest: "{{ geant_argus_dir }}/status/nginx.conf"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart status stub
 
 - name: Write the Argus environment
   ansible.builtin.template:

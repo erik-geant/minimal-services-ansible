@@ -11,6 +11,7 @@ The dashboard correlator on the noc-alarms hosts writes alarms to its Galera ala
 3. `alarmsdb` is HAProxy. It balances the alarms DB connections of the notifier and the API across the Galera nodes, like the old `lb.pp`.
 4. `nginx` publishes the GUI on port 80.
 5. `postgres` is the Argus database. It is new and dedicated to this VM.
+6. `status-stub` answers the status widget's health request with a fixed warning. It replaces the external health service, which is no longer reachable.
 
 The notifier is a single active consumer. If another `argus-notifier` uses the same queue, this one waits and never syncs. It starts its first sync when the first message arrives. The noc-alarms pipeline passes heartbeat messages to the notifier, so this normally takes seconds.
 
@@ -23,12 +24,13 @@ The notifier is a single active consumer. If another `argus-notifier` uses the s
   - `config/config.json`: the geant-argus app config
   - `config/users.json`: the local users and passwords, readable only by the app user of the image
   - `haproxy/haproxy.cfg` and `nginx/default.conf`
+  - `status/nginx.conf` and `status/www/health.json`: the fixed response of the status widget
   - `docker-compose.yml`: with passwords (root only)
 - Builds the app image `geant-argus-local:<versions>` on the VM when it is missing or a file in `image/` changed. The build takes a few minutes. It needs Docker Hub, PyPI and the GEANT package index.
 - Starts Postgres, runs the Django migrations, and creates or updates the users.
 - Starts the stack with `docker compose up -d --wait`. The containers are recreated when the compose file, the environment or the image changes. They start again at boot, because of restart policy `unless-stopped`.
 
-Postgres and the dashboard alarms API are on the `backend` network, which has no route out. Only Nginx publishes a port.
+Postgres and the dashboard alarms API are on the `backend` network, which has no route out. Argus reaches the status stub over the `status` network, which is also internal. Only Nginx publishes a port.
 
 ## The app image
 
@@ -77,10 +79,19 @@ The notifier and HAProxy connect out to the noc-alarms hosts:
 
 The Puppet firewall of those hosts must let this VM in. This repo does not manage that. Without it, Argus starts but shows no alarms, the notifier logs connection errors, and saving a comment or ticket fails.
 
-The status widget calls `geant_argus_status_checker_health_url` and the Inventory Provider on the SURF VM `inprov`.
+The status widget calls the Inventory Provider on the SURF VM `inprov` and the local status stub. Set `geant_argus_status_checker_health_url` to `http://status-stub/health`. The name resolves only inside the Compose stack.
+
+## Status stub
+
+The external health service used by the old setup is gone. Argus shows a 500 error when its status request fails, so the stack includes a small nginx container with a fixed response. It serves only `/health` on the internal `status` network. It has no published port, so no firewall rule is needed.
+
+The response marks all four services as `warning` with the message `Status checks not connected`. It does not check the services themselves. The zero timestamp makes “Trap last correlated” show `?`. Change the message in `files/status-health.json` and run the playbook. The folder is mounted into the container, so the new response is served without a restart.
+
+The Inventory Provider calls are real. If `inprov` is unreachable, the widget can still show an error for its version and update status.
 
 ## What it does not do
 
+- It does not check the health of the dashboard services. The status widget always shows the fixed warning from the stub.
 - It does not copy data from the old Argus database. Blacklists, filters, acks and user preferences start empty.
 - It does not send email. There is no mail server, so Argus notifications and the expired blacklists report are off.
 - It does not run the old `clearsessions` cron job.
@@ -93,7 +104,7 @@ sudo journalctl CONTAINER_NAME=geant-argus-notifier
 sudo journalctl CONTAINER_NAME=geant-argus-web
 ```
 
-The other containers are `geant-argus-dashboard-api`, `geant-argus-alarmsdb`, `geant-argus-nginx` and `geant-argus-postgres`.
+The other containers are `geant-argus-dashboard-api`, `geant-argus-alarmsdb`, `geant-argus-nginx`, `geant-argus-postgres` and `geant-argus-status`.
 
 ## Secrets
 
@@ -109,7 +120,7 @@ These variables are secrets or internal settings. They are empty in `defaults/ma
 | `geant_argus_alarmsdb` | `mysql`, `galera_cluster_nodes` | `name`, `username`, `password`, and `nodes` with `name`, `address` (IPv4), `port` |
 | `geant_argus_ticket_url_base` | `tts_otrs_ticket_ref_url` | Ticket link prefix |
 | `geant_argus_short_lived_alarms_url` | `short_lived_alarms_url` | Link to the short-lived alarms page |
-| `geant_argus_status_checker_health_url` | `argus_status_checker.health` | Health API of the dashboard services |
+| `geant_argus_status_checker_health_url` | `argus_status_checker.health` | URL of the local status stub, `http://status-stub/health` |
 | `geant_argus_neurons_url_base` | `neurons_url_base` | Optional. Neurons ticket lookup. |
 | `geant_argus_neurons_api_key` | `neurons_api_key` | Optional. Neurons API key. |
 
