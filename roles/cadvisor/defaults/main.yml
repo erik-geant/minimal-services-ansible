@@ -8,4 +8,5 @@ cadvisor_dir: /var/opt/cadvisor
 # says who may connect. Use 127.0.0.1 to keep it on the VM.
 # roles/docker/README.md explains why.
 cadvisor_bind_address: 0.0.0.0
-cadvisor_port: 8080
+# Use the same port on every VM.
+cadvisor_port: 18080
