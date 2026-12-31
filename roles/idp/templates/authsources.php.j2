@@ -1,43 +1,46 @@
 <?php
 
 $config = [
-  '{{ idp_auth_source | replace("\\", "\\\\") | replace("'", "\\'") }}' => [
-    'ldap:Ldap',
-    'connection_string' => '{{ "ldaps" if idp_ldap_encryption == "ssl" else "ldap" }}://{{ idp_ldap_host | replace("\\", "\\\\") | replace("'", "\\'") }}',
-    'encryption' => '{{ idp_ldap_encryption }}',
-    'timeout' => {{ idp_ldap_timeout | int }},
-    'attributes' => null,
-    'search.enable' => true,
-    'search.base' => ['{{ idp_ldap_search_base | replace("\\", "\\\\") | replace("'", "\\'") }}'],
-    'search.attributes' => ['{{ idp_ldap_search_attribute | replace("\\", "\\\\") | replace("'", "\\'") }}'],
-    'search.username' => '{{ idp_ldap_search_user | replace("\\", "\\\\") | replace("'", "\\'") }}',
-    'search.password' => '{{ idp_ldap_search_password | replace("\\", "\\\\") | replace("'", "\\'") }}',
-    'debug' => false,
-    'options' => [
-      'referrals' => false,
-      'network_timeout' => {{ idp_ldap_timeout | int }},
-    ],
-  ],
-
   'admin' => [
     // The default is to use core:AdminPassword, but it can be replaced with
     // any authentication source.
     'core:AdminPassword',
   ],
 
-  'default-sp' => [
+  '{{ idp_auth_source | replace("\\", "\\\\") | replace("'", "\\'") }}' => [
     'saml:SP',
 
-    // The entity ID of this SP.
-    // Can be NULL/unset, in which case an entity ID is generated based on the metadata URL.
-    'entityID' => null,
+    // Stable entity ID of SimpleSAMLphp as a SAML SP to Entra ID. This is
+    // the Identifier registered in the Entra Enterprise application.
+    'entityID' => '{{ idp_sp_entity_id | replace("\\", "\\\\") | replace("'", "\\'") }}',
 
-    // The entity ID of the IdP this SP should contact.
-    // Can be NULL/unset, in which case the user will be shown a list of available IdPs.
-    'idp' => null,
+    // Entra ID is the only upstream IdP. Do not show a discovery page.
+    'idp' => '{{ idp_entra_idp_entity_id | replace("\\", "\\\\") | replace("'", "\\'") }}',
 
-    // The URL to the discovery service.
-    // Can be NULL/unset, in which case a builtin discovery service will be used.
-    'discoURL' => null,
+    // Entra does not support the SAML Scoping element.
+    'disable_scoping' => true,
+
+    // Ask Entra for a persistent NameID, configured as user.objectid.
+    'NameIDPolicy' => [
+      'Format' => 'urn:oasis:names:tc:SAML:2.0:nameid-format:persistent',
+      'AllowCreate' => true,
+    ],
+
+    // Match the Reply URL and Logout URL registered in Entra ID.
+    'acs.Bindings' => [
+      'urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST',
+    ],
+    'SingleLogoutServiceBinding' => [
+      'urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect',
+    ],
+
+    // Keep the Entra NameID (user.objectid) available as an attribute.
+    'authproc' => [
+      20 => [
+        'class' => 'saml:NameIDAttribute',
+        'attribute' => 'entraNameID',
+        'format' => '%V',
+      ],
+    ],
   ],
 ];
