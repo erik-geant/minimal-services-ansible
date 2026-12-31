@@ -1,0 +1,47 @@
+---
+monitoring_header: "# Managed by the monitoring role (minimal-services-ansible).\n"
+
+# The hash is derived deterministically from the password, so a second run
+# writes the same web.yml and reports changed=0. bcrypt needs passlib on the
+# control machine; see requirements.txt.
+monitoring_basic_auth_hash: >-
+  {{ monitoring_basic_auth_password
+     | password_hash('bcrypt',
+                     monitoring_basic_auth_password | hash('sha512') | truncate(22, true, '')) }}
+
+# What the role writes onto the VM. Edit the settings here, not the files:
+# Ansible writes them out as YAML, so a typo here cannot leave a broken file
+# behind.
+
+monitoring_prometheus_config:
+  global:
+    scrape_interval: "{{ monitoring_scrape_interval }}"
+  scrape_configs:
+    - job_name: node_exporter
+      static_configs:
+        - targets: >-
+            {{ groups['surf'] | map('extract', hostvars, 'ansible_host')
+               | map('regex_replace', '$', ':9100') | list }}
+    - job_name: cadvisor
+      static_configs:
+        - targets: >-
+            {{ groups['docker'] | map('extract', hostvars, 'ansible_host')
+               | map('regex_replace', '$', ':18080') | list }}
+
+monitoring_web_config:
+  basic_auth_users: "{{ {monitoring_basic_auth_user: monitoring_basic_auth_hash} }}"
+
+monitoring_compose:
+  services:
+    prometheus:
+      image: "{{ monitoring_image }}"
+      container_name: prometheus
+      restart: unless-stopped
+      ports:
+        - "{{ monitoring_bind_address }}:{{ monitoring_port }}:9090"
+      volumes:
+        - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+        - ./web.yml:/etc/prometheus/web.yml:ro
+        - prometheus-data:/prometheus
+  volumes:
+    prometheus-data:

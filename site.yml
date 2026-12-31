@@ -116,6 +116,12 @@
   roles:
     - geant_argus
 
+- name: Monitoring
+  hosts: monitoring
+  become: true
+  roles:
+    - monitoring
+
 # Keep this play last.
 - name: Report the firewall state
   hosts: surf

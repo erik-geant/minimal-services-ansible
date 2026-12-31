@@ -20,8 +20,9 @@
 firewall_private_sources: [fccn-router, inprov-dashboard-servers, servicedesk, trusted-subnets]
 
 # Every host runs prometheus-node-exporter (roles/node_exporter) and, with
-# Docker, cAdvisor (roles/cadvisor). Prometheus scrapes both, so those ports
-# are open to trusted-subnets and to nobody else.
+# Docker, cAdvisor (roles/cadvisor). Prometheus on the monitoring host scrapes
+# both, so those ports are open to trusted-subnets and to the monitoring host,
+# and to nobody else.
 
 firewall_hosts:
   hpc-dashboard:
@@ -35,12 +36,12 @@ firewall_hosts:
       - service: node exporter
         port: 9100
         protocol: tcp
-        sources: [trusted-subnets]
+        sources: [trusted-subnets, monitoring]
         reason: Prometheus reads the state of the VM
       - service: cAdvisor
         port: 18080
         protocol: tcp
-        sources: [trusted-subnets]
+        sources: [trusted-subnets, monitoring]
         reason: Prometheus reads the container metrics
 
   gn-reporting-provider:
@@ -54,12 +55,12 @@ firewall_hosts:
       - service: node exporter
         port: 9100
         protocol: tcp
-        sources: [trusted-subnets]
+        sources: [trusted-subnets, monitoring]
         reason: Prometheus reads the state of the VM
       - service: cAdvisor
         port: 18080
         protocol: tcp
-        sources: [trusted-subnets]
+        sources: [trusted-subnets, monitoring]
         reason: Prometheus reads the container metrics
 
   inprov:
@@ -86,12 +87,12 @@ firewall_hosts:
       - service: node exporter
         port: 9100
         protocol: tcp
-        sources: [trusted-subnets]
+        sources: [trusted-subnets, monitoring]
         reason: Prometheus reads the state of the VM
       - service: cAdvisor
         port: 18080
         protocol: tcp
-        sources: [trusted-subnets]
+        sources: [trusted-subnets, monitoring]
         reason: Prometheus reads the container metrics
 
   brian-influx:
@@ -107,12 +108,12 @@ firewall_hosts:
       - service: node exporter
         port: 9100
         protocol: tcp
-        sources: [trusted-subnets]
+        sources: [trusted-subnets, monitoring]
         reason: Prometheus reads the state of the VM
       - service: cAdvisor
         port: 18080
         protocol: tcp
-        sources: [trusted-subnets]
+        sources: [trusted-subnets, monitoring]
         reason: Prometheus reads the container metrics
 
   churn-collector:
@@ -128,12 +129,12 @@ firewall_hosts:
       - service: node exporter
         port: 9100
         protocol: tcp
-        sources: [trusted-subnets]
+        sources: [trusted-subnets, monitoring]
         reason: Prometheus reads the state of the VM
       - service: cAdvisor
         port: 18080
         protocol: tcp
-        sources: [trusted-subnets]
+        sources: [trusted-subnets, monitoring]
         reason: Prometheus reads the container metrics
 
   churn-processor01:
@@ -142,7 +143,7 @@ firewall_hosts:
       - service: node exporter
         port: 9100
         protocol: tcp
-        sources: [trusted-subnets]
+        sources: [trusted-subnets, monitoring]
         reason: Prometheus reads the state of the processors
 
   churn-processor02:
@@ -151,7 +152,7 @@ firewall_hosts:
       - service: node exporter
         port: 9100
         protocol: tcp
-        sources: [trusted-subnets]
+        sources: [trusted-subnets, monitoring]
         reason: Prometheus reads the state of the processors
 
   churn-rmq:
@@ -165,12 +166,12 @@ firewall_hosts:
       - service: node exporter
         port: 9100
         protocol: tcp
-        sources: [trusted-subnets]
+        sources: [trusted-subnets, monitoring]
         reason: Prometheus reads the state of the VM
       - service: cAdvisor
         port: 18080
         protocol: tcp
-        sources: [trusted-subnets]
+        sources: [trusted-subnets, monitoring]
         reason: Prometheus reads the container metrics
 
   brian-clickhouse:
@@ -184,12 +185,12 @@ firewall_hosts:
       - service: node exporter
         port: 9100
         protocol: tcp
-        sources: [trusted-subnets]
+        sources: [trusted-subnets, monitoring]
         reason: Prometheus reads the state of the VM
       - service: cAdvisor
         port: 18080
         protocol: tcp
-        sources: [trusted-subnets]
+        sources: [trusted-subnets, monitoring]
         reason: Prometheus reads the container metrics
 
   idp:
@@ -203,7 +204,7 @@ firewall_hosts:
       - service: node exporter
         port: 9100
         protocol: tcp
-        sources: [trusted-subnets]
+        sources: [trusted-subnets, monitoring]
         reason: Prometheus reads the state of the VM
 
   dashboard:
@@ -220,12 +221,12 @@ firewall_hosts:
       - service: node exporter
         port: 9100
         protocol: tcp
-        sources: [trusted-subnets]
+        sources: [trusted-subnets, monitoring]
         reason: Prometheus reads the state of the VM
       - service: cAdvisor
         port: 18080
         protocol: tcp
-        sources: [trusted-subnets]
+        sources: [trusted-subnets, monitoring]
         reason: Prometheus reads the container metrics
 
   brian-processor:
@@ -239,12 +240,12 @@ firewall_hosts:
       - service: node exporter
         port: 9100
         protocol: tcp
-        sources: [trusted-subnets]
+        sources: [trusted-subnets, monitoring]
         reason: Prometheus reads the state of the VM
       - service: cAdvisor
         port: 18080
         protocol: tcp
-        sources: [trusted-subnets]
+        sources: [trusted-subnets, monitoring]
         reason: Prometheus reads the container metrics
 
   saml-proxy:
@@ -253,5 +254,24 @@ firewall_hosts:
       - service: node exporter
         port: 9100
         protocol: tcp
-        sources: [trusted-subnets]
+        sources: [trusted-subnets, monitoring]
         reason: Prometheus reads the state of the VM
+
+  monitoring:
+    enforce: true
+    ports:
+      - service: Prometheus
+        port: 9090
+        protocol: tcp
+        sources: [trusted-subnets]
+        reason: The monitoring web UI is used from the trusted networks
+      - service: node exporter
+        port: 9100
+        protocol: tcp
+        sources: [trusted-subnets, monitoring]
+        reason: Prometheus reads the state of the VM
+      - service: cAdvisor
+        port: 18080
+        protocol: tcp
+        sources: [trusted-subnets, monitoring]
+        reason: Prometheus reads the container metrics
