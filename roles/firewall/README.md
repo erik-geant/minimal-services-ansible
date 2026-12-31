@@ -28,7 +28,7 @@ A source is one of these.
 | Source | Who may connect |
 |---|---|
 | `everyone` | The whole internet. It must stand alone. |
-| A host name from `inventory/surf.yml` | That VM, from its `ansible_host` and its `surf_ipv6` address |
+| A host name from `inventory/surf.yml` | That VM, from its `surf_ipv4` and its `surf_ipv6` address |
 | A name from `firewall_private_sources` | The addresses that `firewall/vault.yml` gives for that name |
 | `unknown` | Nobody. The port stays closed, and each run says so. It must stand alone. |
 
