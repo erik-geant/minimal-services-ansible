@@ -1,0 +1,22 @@
+---
+cadvisor_header: "# Managed by the cadvisor role (minimal-services-ansible).\n"
+
+# What the role writes into docker-compose.yml on the VM. Edit the settings
+# here, not the file: Ansible writes it out as YAML, with the right
+# indentation and quotes, so a typo here cannot leave a broken file behind.
+cadvisor_compose:
+  services:
+    cadvisor:
+      image: "{{ cadvisor_image }}"
+      container_name: cadvisor
+      restart: unless-stopped
+      ports:
+        - "{{ cadvisor_bind_address }}:{{ cadvisor_port }}:8080"
+      volumes:
+        - /:/rootfs:ro
+        - /var/run:/var/run:ro
+        - /sys:/sys:ro
+        - /var/lib/docker/:/var/lib/docker:ro
+        - /dev/disk/:/dev/disk:ro
+      devices:
+        - /dev/kmsg

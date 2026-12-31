@@ -1,0 +1,11 @@
+---
+cadvisor_image: ghcr.io/google/cadvisor:v0.62.0
+# Folder on the VM that holds the compose file.
+cadvisor_dir: /var/opt/cadvisor
+
+# Port 8080 inside the container serves the metrics. It is published on all
+# addresses so Prometheus can scrape it from another VM. firewall/ports.yml
+# says who may connect. Use 127.0.0.1 to keep it on the VM.
+# roles/docker/README.md explains why.
+cadvisor_bind_address: 0.0.0.0
+cadvisor_port: 8080

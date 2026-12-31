@@ -20,6 +20,7 @@
   become: true
   roles:
     - common
+    - node_exporter
 
 # One host at a time. A host that fails stops the run for the hosts after it.
 - name: Firewall
@@ -37,6 +38,7 @@
   become: true
   roles:
     - docker
+    - cadvisor
 
 - name: InfluxDB
   hosts: influxdb

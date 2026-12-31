@@ -1,0 +1,4 @@
+---
+# Extra ARGS for the exporter. Empty keeps the Debian defaults, which collect
+# everything and listen on port 9100 on all addresses.
+node_exporter_args: ""
