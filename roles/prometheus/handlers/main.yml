@@ -1,6 +1,0 @@
----
-- name: Restart Prometheus
-  ansible.builtin.command:
-    cmd: docker compose restart prometheus
-    chdir: "{{ prometheus_dir }}"
-  changed_when: true

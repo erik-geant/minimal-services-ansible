@@ -1,0 +1,22 @@
+---
+# The image to run. To move to a newer version, change it here and run the
+# playbook. The releases are listed at
+# <https://github.com/prometheus/prometheus/releases>.
+monitoring_image: prom/prometheus:v3.17.0
+monitoring_dir: /var/opt/monitoring
+
+# The address the port is published on. 0.0.0.0 so the port is reachable from
+# the other VMs; firewall/ports.yml limits who may connect.
+monitoring_bind_address: 0.0.0.0
+monitoring_port: 9090
+
+# Whichever limit is hit first stops the TSDB from growing: 30 days of data
+# or 80GB of samples.
+monitoring_retention_time: 30d
+monitoring_retention_size: 80GB
+monitoring_scrape_interval: 30s
+
+monitoring_basic_auth_user: swd
+# The real value goes into inventory/host_vars/monitoring/vault.yml,
+# encrypted with ansible-vault. See the README.
+monitoring_basic_auth_password: ""

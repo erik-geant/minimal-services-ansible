@@ -29,7 +29,6 @@ Each service gets one role. A role brings its service up on a new VM from nothin
 | `roles/inprov/` | Inventory Provider, Redis and Nginx, in Docker |
 | `roles/geant_argus/` | GEANT Argus alarms GUI, its notifier and database, in Docker |
 | `roles/hpc_reporting/` | EuroHPC reporting job and its database, in Docker |
-| `roles/prometheus/` | Prometheus, scrapes the exporters of every VM, in Docker |
 | `roles/<service>/` | One role per service |
 | `requirements.txt` | The Ansible tools and their versions |
 | `requirements.yml` | The Galaxy collections that the roles need, and their versions |

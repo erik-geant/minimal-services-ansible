@@ -123,11 +123,11 @@
   roles:
     - geant_argus
 
-- name: Prometheus
-  hosts: prometheus
+- name: Monitoring
+  hosts: monitoring
   become: true
   roles:
-    - prometheus
+    - monitoring
 
 # Keep this play last.
 - name: Report the firewall state
