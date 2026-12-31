@@ -7,6 +7,12 @@ firewall_vault_file: "{{ playbook_dir }}/firewall/vault.yml"
 # Folder on the VM that holds the rules.
 firewall_dir: /etc/surf-firewall
 
+# Who may open an SSH connection to the VM. Uses the same source names as the
+# ports in firewall/ports.yml. The default keeps 22/tcp open to everyone; the
+# inventory sets it to trusted-subnets. Whatever it lists, it must include the
+# address that Ansible connects from, or every run fails and rolls back.
+firewall_ssh_sources: [everyone]
+
 # After this many seconds the VM restores its previous rules, unless a new SSH
 # connection worked first.
 firewall_rollback_seconds: 60

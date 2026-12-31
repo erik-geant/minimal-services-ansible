@@ -186,7 +186,7 @@ If the role needs a secret, read the section about secrets.
 
 ## Firewall
 
-`firewall/ports.yml` lists the open ports of every VM and who may connect to them. SSH is not in the list, because it is always open. A VM with `enforce: true` in that file drops everything else, on IPv4 and IPv6. With `enforce: false`, a run does not touch the firewall of the VM. A VM that already has it keeps it until you remove it. `roles/firewall/README.md` has the command.
+`firewall/ports.yml` lists the open ports of every VM and who may connect to them. SSH is not in the list, because it is limited through `firewall_ssh_sources` (the inventory sets it to `trusted-subnets`; see `roles/firewall/README.md`). A VM with `enforce: true` in that file drops everything else, on IPv4 and IPv6. With `enforce: false`, a run does not touch the firewall of the VM. A VM that already has it keeps it until you remove it. `roles/firewall/README.md` has the command.
 
 To open a port, add an entry to that file and open a pull request. After it is merged, someone with access runs the firewall part for that VM:
 
