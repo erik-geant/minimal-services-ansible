@@ -66,20 +66,39 @@
     label: "{{ item.0.key }} {{ item.1.port | default('?') }}/{{ item.1.protocol | default('?') }}"
   run_once: true
 
-# The rules always open 22/tcp to everyone. An entry for it would claim a
-# limit that does not exist, and with 'unknown' the report would call SSH
-# closed. So the mapping may not list it.
+# SSH is limited by firewall_ssh_sources, so it stays out of the ports file.
+# An entry for it would claim a limit that does not exist, and with 'unknown'
+# the report would call SSH closed. So the mapping may not list it.
 - name: Check that no host lists SSH
   ansible.builtin.assert:
     that:
       - item.1.port != 22 or item.1.protocol != 'tcp'
     fail_msg: >-
       firewall/ports.yml, host {{ item.0.key }}: remove the entry for port 22/tcp.
-      The firewall always opens SSH to everyone.
+      SSH is limited through firewall_ssh_sources, not through the ports file.
     quiet: true
   loop: "{{ firewall_hosts | dict2items | subelements('value.ports') }}"
   loop_control:
     label: "{{ item.0.key }} {{ item.1.port }}/{{ item.1.protocol }}"
+  run_once: true
+
+# The SSH sources use the same names as the ports. 'unknown' would close SSH
+# for everybody, so it may not be used here.
+- name: Check the SSH sources
+  ansible.builtin.assert:
+    that:
+      - firewall_ssh_sources is sequence
+      - firewall_ssh_sources is not string
+      - firewall_ssh_sources | length > 0
+      - firewall_ssh_sources | difference(groups['surf'] + firewall_private_sources + ['everyone']) | length == 0
+      - "'everyone' not in firewall_ssh_sources or firewall_ssh_sources | length == 1"
+    fail_msg: >-
+      firewall_ssh_sources ({{ firewall_ssh_sources | join(', ') }}) is not
+      valid. Use 'everyone' on its own, or host names from inventory/surf.yml
+      and names from firewall_private_sources. 'unknown' would close SSH for
+      everybody. Whatever it lists, it must include the address that Ansible
+      connects from, or every run fails and rolls back.
+    quiet: true
   run_once: true
 
 - name: Say what this run will do with each host

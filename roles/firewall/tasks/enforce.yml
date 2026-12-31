@@ -4,8 +4,8 @@
     file: "{{ firewall_vault_file }}"
   no_log: true
   when: >-
-    firewall_hosts[inventory_hostname].ports | map(attribute='sources') | flatten
-    | intersect(firewall_private_sources) | length > 0
+    (firewall_hosts[inventory_hostname].ports | map(attribute='sources') | flatten
+    + firewall_ssh_sources) | intersect(firewall_private_sources) | length > 0
 
 # A /0 network would open a port to everyone without saying so.
 - name: Check that each source on this host has plain IP addresses
@@ -19,8 +19,8 @@
       inventory. For a private source, check firewall/vault.yml.
     quiet: true
   loop: >-
-    {{ firewall_hosts[inventory_hostname].ports | map(attribute='sources') | flatten
-    | difference(['everyone', 'unknown']) | unique }}
+    {{ (firewall_hosts[inventory_hostname].ports | map(attribute='sources') | flatten
+    + firewall_ssh_sources) | difference(['everyone', 'unknown']) | unique }}
   vars:
     firewall_source_addresses: >-
       {{ [hostvars[item].ansible_host | default(''), hostvars[item].surf_ipv6 | default('')]

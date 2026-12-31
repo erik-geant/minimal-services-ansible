@@ -2,7 +2,9 @@
 # Which ports are open on which SURF VM, and for whom. The firewall rules are
 # made from this file. A port that is not listed here is closed.
 #
-# SSH (22/tcp) is not listed here. The firewall always opens it to everyone.
+# SSH (22/tcp) is not listed here. It is limited through the
+# firewall_ssh_sources variable (inventory/group_vars/surf.yml), which the
+# inventory sets to trusted-subnets.
 #
 # Service owners: check the ports of your host and add the ones that are missing.
 #

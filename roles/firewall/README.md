@@ -1,12 +1,12 @@
 # firewall
 
-Drops every incoming connection to a VM, on IPv4 and IPv6, except SSH (22/tcp) and the ports that `firewall/ports.yml` opens. It covers normal processes and the ports that Docker publishes.
+Drops every incoming connection to a VM, on IPv4 and IPv6, except SSH (22/tcp) from `firewall_ssh_sources` and the ports that `firewall/ports.yml` opens. It covers normal processes and the ports that Docker publishes.
 
 A VM gets the firewall only when its entry in `firewall/ports.yml` says `enforce: true`.
 
 ## The mapping
 
-`firewall/ports.yml` lists the open ports of each host. SSH is not in it, because the role always opens 22/tcp to everyone. Each host has these fields.
+`firewall/ports.yml` lists the open ports of each host. SSH is not in it, because the role opens 22/tcp to whoever `firewall_ssh_sources` lists (by default everyone; the inventory sets it to `trusted-subnets`). Each host has these fields.
 
 | Field | What it is |
 |---|---|
@@ -77,13 +77,13 @@ A run also loads the rules again when somebody changed them on the VM by hand, s
 3. The new rules are loaded, and Ansible opens a new SSH connection.
 4. If that works, the timer is stopped and the rules are saved for the next boot. If it does not, the timer restores the previous rules and the run fails.
 
-Ansible tests SSH only from the machine it runs on, and only over the address it uses, which is IPv4 in `inventory/surf.yml`. That is why SSH is always open to everyone. A limit could pass this test and lock out everybody else.
+Ansible tests SSH only from the machine it runs on, and only over the address it uses, which is IPv4 in `inventory/surf.yml`. The test therefore proves only that that machine can still get in. Because `firewall_ssh_sources` limits SSH, its list must always include the address that Ansible connects from — or every run fails and rolls back, and only the console of the cloud platform can fix the rules.
 
 On the first load the role tracks connections for 60 seconds before it blocks anything. Without this, a connection that is already open and only receives data would stop.
 
 ## What it always allows
 
-- SSH (22/tcp) from everyone
+- SSH (22/tcp) from the sources in `firewall_ssh_sources`
 - traffic from the VM itself and from its containers (interfaces `lo`, `docker*` and `br-*`)
 - replies to connections that the VM or a container opened
 - ping, and the ICMP and ICMPv6 messages that IP needs
@@ -126,6 +126,7 @@ sudo systemctl disable --now surf-firewall
 |---|---|---|
 | `firewall_mapping_file` | `firewall/ports.yml` | The mapping |
 | `firewall_vault_file` | `firewall/vault.yml` | The addresses of the private sources |
+| `firewall_ssh_sources` | `[everyone]` | Who may open an SSH connection. The inventory sets it to `[trusted-subnets]`. Its list must include the address that Ansible connects from. |
 | `firewall_rollback_seconds` | `60` | When the VM restores its previous rules |
 | `firewall_connect_seconds` | `25` | How long to try the new SSH connection. Keep it well below the value above. |
 | `firewall_tracking_seconds` | `60` | How long to track connections before the first load |
