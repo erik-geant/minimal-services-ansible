@@ -13,7 +13,7 @@ Port 18080 is open to the sources in `firewall/ports.yml` when the VM has the fi
 - Writes `/var/opt/cadvisor/docker-compose.yml` from `vars/main.yml`.
 - Reads the host it needs: `/` as `/rootfs`, `/var/run`, `/sys`, `/var/lib/docker` and `/dev/disk`, all read-only, plus `/dev/kmsg`.
 - Publishes `18080` on all addresses, because the metrics are read from another VM. `firewall/ports.yml` limits who may connect. `roles/docker/README.md` explains why the `0.0.0.0` is needed.
-- Inside the container cAdvisor still listens on `8080`. Port 8080 on the VM is not used, because the Sensu backend API on churn-collector already holds it. The port is the same on every VM.
+- Inside the container cAdvisor listens on `8080`. The port on the VM is the same on every VM.
 
 The image has no shell or curl, so the container has no healthcheck. The `docker` role keeps Docker itself pinned; cAdvisor moves with the version in `cadvisor_image`.
 
