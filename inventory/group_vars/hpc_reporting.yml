@@ -1,0 +1,16 @@
+---
+# HPC reporting job, for now on hpc-dashboard. The secrets go into
+# inventory/host_vars/hpc-dashboard/vault.yml. roles/hpc_reporting/README.md
+# lists them.
+
+# The alarms DB has EuroHPC connection alarms (eurohpc_poi_alarms) since
+# 2026-09-02 12:03 UTC. Time without an alarm counts as 100% available, so an
+# earlier start would report a wrong 100% for the months before.
+hpc_reporting_monitoring_start_time: "2026-09-02T12:00:00Z"
+
+# Plain HTTP: these services have no TLS yet.
+hpc_reporting_dashboard_url: "http://{{ hostvars['hpc-dashboard'].ansible_host }}"
+hpc_reporting_inventory_url: "http://{{ hostvars['inprov'].ansible_host }}"
+hpc_reporting_scid_url: "http://{{ hostvars['gn-reporting-provider'].ansible_host }}"
+hpc_reporting_influx_hostname: "{{ hostvars['brian-influx'].ansible_host }}"
+hpc_reporting_clickhouse_hostname: "{{ hostvars['brian-clickhouse'].ansible_host }}"

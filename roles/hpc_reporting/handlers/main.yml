@@ -1,0 +1,7 @@
+---
+# Also starts a new run right away.
+- name: Restart the reporting job
+  ansible.builtin.command:
+    cmd: docker compose restart --no-deps job
+    chdir: "{{ hpc_reporting_dir }}"
+  changed_when: true

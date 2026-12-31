@@ -1,0 +1,47 @@
+---
+# So the port is set in one place, and a change there also changes the targets.
+- name: Read the cAdvisor port from the cadvisor role
+  ansible.builtin.include_vars:
+    file: "{{ role_path }}/../cadvisor/defaults/main.yml"
+    name: prometheus_cadvisor_defaults
+
+- name: Create the Prometheus folder
+  ansible.builtin.file:
+    path: "{{ prometheus_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# Prometheus runs as nobody in the container and must read this file.
+- name: Write the Prometheus config
+  ansible.builtin.template:
+    src: prometheus.yml.j2
+    dest: "{{ prometheus_dir }}/prometheus.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Prometheus
+
+- name: Write the compose file
+  ansible.builtin.copy:
+    content: "{{ prometheus_header ~ prometheus_compose | to_nice_yaml(indent=2, sort_keys=false) }}"
+    dest: "{{ prometheus_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+
+# A restart on a new VM does nothing, because no container exists yet.
+- name: Apply config changes now
+  ansible.builtin.meta: flush_handlers
+
+# Creates or recreates the container when the compose file changed, and waits
+# until it is healthy. The container starts again at boot: the docker role
+# enables Docker at boot, and the compose file sets restart policy
+# unless-stopped.
+- name: Start Prometheus
+  ansible.builtin.command:
+    cmd: docker compose up -d --wait
+    chdir: "{{ prometheus_dir }}"
+  register: prometheus_up
+  changed_when: prometheus_up.stderr is search('Creat|Recreat|Start')

@@ -111,3 +111,11 @@ hpc_dashboard:
 geant_argus:
   hosts:
     dashboard:
+
+hpc_reporting:
+  hosts:
+    hpc-dashboard:
+
+# The VM is ordered. roles/prometheus/README.md says how to add it.
+prometheus:
+  hosts: {}

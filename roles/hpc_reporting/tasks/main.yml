@@ -1,0 +1,139 @@
+---
+- name: Check that the secrets and settings are set
+  ansible.builtin.assert:
+    that:
+      - hpc_reporting_pypi_index | length > 0
+      - hpc_reporting_dashboard_token | length > 0
+      - hpc_reporting_alarms_db_dsn | length > 0
+      - hpc_reporting_influx_password | length > 0
+      - hpc_reporting_clickhouse_password | length > 0
+      - hpc_reporting_psma_url | length > 0
+      - hpc_reporting_dashboard_url | length > 0
+      - hpc_reporting_inventory_url | length > 0
+      - hpc_reporting_scid_url | length > 0
+      - hpc_reporting_influx_hostname | length > 0
+      - hpc_reporting_clickhouse_hostname | length > 0
+    fail_msg: >-
+      An hpc_reporting secret or setting is empty. roles/hpc_reporting/README.md
+      lists them.
+    quiet: true
+
+# The database migrations of the package cannot handle a % in the password,
+# and other special characters would need one.
+- name: Check the database password
+  ansible.builtin.assert:
+    that:
+      - hpc_reporting_db_password is regex('^[A-Za-z0-9_-]+\Z')
+    fail_msg: >-
+      hpc_reporting_db_password must be set and may only have letters, digits,
+      _ and -.
+    quiet: true
+
+- name: Check the monitoring start time
+  ansible.builtin.assert:
+    that:
+      - hpc_reporting_monitoring_start_time is regex('^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z\Z')
+    fail_msg: >-
+      Set hpc_reporting_monitoring_start_time in
+      inventory/group_vars/hpc_reporting.yml, such as 2026-05-01T00:00:00Z. The
+      alarms DB must have all alarms since then. Time without an alarm counts as
+      100% available, so a date that is too early gives a wrong report.
+    quiet: true
+
+- name: Create the reporting folders
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - "{{ hpc_reporting_dir }}"
+    - "{{ hpc_reporting_dir }}/image"
+
+# The app user of the image writes here.
+- name: Create the folder for the reports
+  ansible.builtin.file:
+    path: "{{ hpc_reporting_dir }}/reports"
+    state: directory
+    owner: "{{ hpc_reporting_uid }}"
+    group: "{{ hpc_reporting_uid }}"
+    mode: "0755"
+
+- name: Write the image build files
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ hpc_reporting_dir }}/image/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - Dockerfile
+    - run.sh
+  register: hpc_reporting_image_files
+
+- name: Check whether the image exists
+  ansible.builtin.command:
+    cmd: docker image inspect {{ hpc_reporting_image }}
+  register: hpc_reporting_image_inspect
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+# The package index comes from the environment, so it does not show in the
+# command line.
+- name: Build the image
+  ansible.builtin.command:
+    argv:
+      - docker
+      - build
+      - --quiet
+      - --pull
+      - --tag
+      - "{{ hpc_reporting_image }}"
+      - --build-arg
+      - "HPC_REPORTING_VERSION={{ hpc_reporting_version }}"
+      - --build-arg
+      - "APP_UID={{ hpc_reporting_uid }}"
+      - --build-arg
+      - PIP_EXTRA_INDEX_URL
+      - "{{ hpc_reporting_dir }}/image"
+  environment:
+    PIP_EXTRA_INDEX_URL: "{{ hpc_reporting_pypi_index }}"
+  when: hpc_reporting_image_files.changed or hpc_reporting_image_inspect.rc != 0
+  changed_when: true
+
+# Holds passwords. Only the app user of the image may read it.
+- name: Write the config
+  ansible.builtin.copy:
+    content: "{{ hpc_reporting_config | to_nice_json(indent=2) }}\n"
+    dest: "{{ hpc_reporting_dir }}/config.json"
+    owner: "{{ hpc_reporting_uid }}"
+    group: root
+    mode: "0400"
+  diff: false
+  notify: Restart the reporting job
+
+- name: Write the compose file
+  ansible.builtin.copy:
+    content: "{{ hpc_reporting_header ~ hpc_reporting_compose | to_nice_yaml(indent=2, sort_keys=false) }}"
+    dest: "{{ hpc_reporting_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0600"
+  diff: false
+
+# A restart on a new VM does nothing, because no container exists yet.
+- name: Apply config changes now
+  ansible.builtin.meta: flush_handlers
+
+# Creates or recreates the containers when the compose file or the image
+# changed. The job starts its first run right away. The containers start again
+# at boot: the docker role enables Docker at boot, and the compose file sets
+# restart policy unless-stopped.
+- name: Start the database and the reporting job
+  ansible.builtin.command:
+    cmd: docker compose up -d --wait
+    chdir: "{{ hpc_reporting_dir }}"
+  register: hpc_reporting_up
+  changed_when: hpc_reporting_up.stderr is search('Creat|Recreat|Start')
