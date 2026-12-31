@@ -101,10 +101,11 @@ firewall_hosts:
       - service: InfluxDB
         port: 8086
         protocol: tcp
-        sources: [churn-processor01, churn-processor02, churn-collector, brian-processor]
+        sources: [churn-processor01, churn-processor02, churn-collector, brian-processor, hpc-dashboard]
         reason: >-
           The churn processors write metrics, the collector writes root_dns
-          metrics, and Kapacitor writes the BRIAN rates
+          metrics, Kapacitor writes the BRIAN rates, and the HPC reporting job
+          on hpc-dashboard reads round-trip times and backbone traffic
       - service: node exporter
         port: 9100
         protocol: tcp
@@ -180,8 +181,10 @@ firewall_hosts:
       - service: ClickHouse HTTP
         port: 8123
         protocol: tcp
-        sources: [churn-processor01, churn-processor02]
-        reason: The churn processors write metrics
+        sources: [churn-processor01, churn-processor02, hpc-dashboard]
+        reason: >-
+          The churn processors write metrics; the HPC reporting job on
+          hpc-dashboard writes and reads the pSMA measurements
       - service: node exporter
         port: 9100
         protocol: tcp

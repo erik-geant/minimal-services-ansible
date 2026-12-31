@@ -1,0 +1,88 @@
+---
+# What the role writes into config.json and docker-compose.yml on the VM. Edit
+# the settings here, not the files.
+
+hpc_reporting_header: |
+  # Managed by the hpc_reporting role (minimal-services-ansible).
+  # Holds the database password, so only root may read it.
+
+hpc_reporting_config:
+  reporting_db:
+    dsn: "mysql+pymysql://hpc_reporting:{{ hpc_reporting_db_password }}@db/hpc_reporting"
+  alarms_db:
+    dsn: "{{ hpc_reporting_alarms_db_dsn }}"
+    monitoring_start_time: "{{ hpc_reporting_monitoring_start_time }}"
+  hpc_dashboard:
+    urls:
+      - "{{ hpc_reporting_dashboard_url }}"
+    token: "{{ hpc_reporting_dashboard_token }}"
+  inventory_provider:
+    url: "{{ hpc_reporting_inventory_url }}"
+  reporting_provider:
+    url: "{{ hpc_reporting_scid_url }}"
+  # Round-trip times
+  influx:
+    hostname: "{{ hpc_reporting_influx_hostname }}"
+    username: "{{ hpc_reporting_influx_username }}"
+    password: "{{ hpc_reporting_influx_password }}"
+    database: net_availability
+    ssl: false
+  # Backbone traffic
+  brian:
+    hostname: "{{ hpc_reporting_influx_hostname }}"
+    username: "{{ hpc_reporting_influx_username }}"
+    password: "{{ hpc_reporting_influx_password }}"
+    database: brian
+    ssl: false
+  psma:
+    url: "{{ hpc_reporting_psma_url }}"
+    username: "{{ hpc_reporting_psma_username | default(none, true) }}"
+    password: "{{ hpc_reporting_psma_password | default(none, true) }}"
+  clickhouse:
+    host: "{{ hpc_reporting_clickhouse_hostname }}"
+    port: 8123
+    username: "{{ hpc_reporting_clickhouse_username }}"
+    password: "{{ hpc_reporting_clickhouse_password }}"
+    database: eurohpc
+    secure: false
+
+hpc_reporting_compose:
+  name: hpc-reporting
+  services:
+    db:
+      image: "{{ hpc_reporting_db_image }}"
+      container_name: hpc-reporting-db
+      restart: unless-stopped
+      environment:
+        MARIADB_RANDOM_ROOT_PASSWORD: "yes"
+        MARIADB_DATABASE: hpc_reporting
+        MARIADB_USER: hpc_reporting
+        MARIADB_PASSWORD: "{{ hpc_reporting_db_password }}"
+      volumes:
+        - db-data:/var/lib/mysql
+      healthcheck:
+        test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+        interval: 10s
+        timeout: 5s
+        retries: 5
+        start_period: 60s
+    job:
+      image: "{{ hpc_reporting_image }}"
+      container_name: hpc-reporting-job
+      # Built on the VM by the role. Never pulled.
+      pull_policy: never
+      restart: unless-stopped
+      # Passes the stop signal on to run.sh, so a stop does not take 10 seconds.
+      init: true
+      environment:
+        INTERVAL: "{{ hpc_reporting_interval }}"
+        RETRY_INTERVAL: "{{ hpc_reporting_retry_interval }}"
+        PSMA_WINDOW: "{{ hpc_reporting_psma_window }}"
+      volumes:
+        - "{{ hpc_reporting_dir }}/config.json:/config.json:ro"
+        - "{{ hpc_reporting_dir }}/reports:/reports"
+      depends_on:
+        db:
+          condition: service_healthy
+  volumes:
+    db-data: {}

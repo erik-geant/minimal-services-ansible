@@ -116,6 +116,10 @@ geant_argus:
   hosts:
     dashboard:
 
+hpc_reporting:
+  hosts:
+    hpc-dashboard:
+
 monitoring:
   hosts:
     monitoring:

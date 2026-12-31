@@ -34,4 +34,9 @@ influxdb_users:
   # user may do that.
   - name: kapacitor
     admin: true
-  # TODO: read-only users for Grafana / dashboard-manager / reporting
+  # HPC reporting job on hpc-dashboard, read-only
+  - name: hpc_reporting
+    grants:
+      - { database: net_availability, privilege: READ }
+      - { database: brian, privilege: READ }
+  # TODO: read-only users for Grafana / dashboard-manager

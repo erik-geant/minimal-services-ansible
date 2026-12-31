@@ -110,6 +110,13 @@
   roles:
     - hpc_dashboard
 
+# After InfluxDB, ClickHouse and the HPC dashboard, because the job reads all three.
+- name: HPC reporting
+  hosts: hpc_reporting
+  become: true
+  roles:
+    - hpc_reporting
+
 - name: GEANT Argus
   hosts: geant_argus
   become: true

@@ -1,0 +1,52 @@
+---
+# Folder on the VM that holds the compose file, the config and the reports.
+hpc_reporting_dir: /var/opt/hpc-reporting
+
+# Version of the eurohpc-reporting-provider package.
+hpc_reporting_version: "0.9"
+
+# The image is built on the VM from that package. There is no published image.
+# The tag changes when the version changes, which starts a new build.
+hpc_reporting_image: "hpc-reporting-local:{{ hpc_reporting_version }}"
+# User and group id of the app user in the image.
+hpc_reporting_uid: "10001"
+
+# MariaDB, because the package only has a MySQL driver. mysql:8.4 does not
+# start on the CPU type of these VMs.
+hpc_reporting_db_image: mariadb:11.4
+
+# How long the job waits after a run, and after a run that could not update
+# the database. Values that `sleep` accepts, such as 24h or 10m.
+hpc_reporting_interval: 24h
+hpc_reporting_retry_interval: 10m
+
+# How far back each run copies pSMA measurements. Longer than the interval, so
+# a missed run leaves no gap.
+hpc_reporting_psma_window: 48h
+
+# Availability is calculated from this time, such as 2026-05-01T00:00:00Z. The
+# alarms DB must have all alarms since then: time without an alarm counts as
+# 100% available. So there is no default.
+hpc_reporting_monitoring_start_time: ""
+
+# Services that provide the data. inventory/group_vars/hpc_reporting.yml sets them.
+hpc_reporting_dashboard_url: ""
+hpc_reporting_inventory_url: ""
+hpc_reporting_scid_url: ""
+hpc_reporting_influx_hostname: ""
+hpc_reporting_influx_username: hpc_reporting
+hpc_reporting_clickhouse_hostname: ""
+hpc_reporting_clickhouse_username: eurohpc_svc
+
+# Secrets and internal settings. The real values go into the vault. README.md
+# explains each one.
+hpc_reporting_pypi_index: ""
+hpc_reporting_db_password: ""
+hpc_reporting_dashboard_token: ""
+hpc_reporting_alarms_db_dsn: ""
+hpc_reporting_influx_password: ""
+hpc_reporting_clickhouse_password: ""
+hpc_reporting_psma_url: ""
+# Optional. Without them, requests to pSMA have no login.
+hpc_reporting_psma_username: ""
+hpc_reporting_psma_password: ""
