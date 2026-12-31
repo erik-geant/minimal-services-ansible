@@ -33,7 +33,7 @@ Some upstreams have no SURF VM yet. Their processors are listed in `churn_proces
 
 | Variable | Default | What it is |
 |---|---|---|
-| `churn_processor_version` | `0.38` | The `geant-churn` version to install |
+| `churn_processor_version` | `0.40` | The `geant-churn` version to install |
 | `churn_processor_package` | `geant-churn` | The package to install. Set it to a wheel path or URL to install from a file. The version is then ignored. |
 | `churn_processor_disabled_services` | `[]` | Processors to turn off |
 | `churn_processor_environment` | `production` | The Sentry environment tag |
