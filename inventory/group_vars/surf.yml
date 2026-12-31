@@ -23,3 +23,5 @@ surf_authorized_keys:
     key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBnodig83SgR3s2Wv3IWosIIJoFInj7Id9nPBTzwiOTT"
   - description: "dick.visser@geant.org - SURF tmp-infra access"
     key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJBiqTf7RnOamCY8/8JOVL1wySGkz6XrtTqneez5k97z"
+  - description: "Pete - SURF tmp-infra access"
+    key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGTHVDgQbOwOCrSfeKCIcYtIiCST2B3EcCOf8UynGOCt"
