@@ -1,0 +1,31 @@
+---
+# Runs cAdvisor in Docker, so Prometheus can read the container metrics of the
+# VM (port 8080). site.yml applies this role only to the hosts that get Docker,
+# right after the docker role. firewall/ports.yml says who may connect.
+
+- name: Create the cAdvisor folder
+  ansible.builtin.file:
+    path: "{{ cadvisor_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Write the compose file
+  ansible.builtin.copy:
+    content: "{{ cadvisor_header ~ cadvisor_compose | to_nice_yaml(indent=2, sort_keys=false) }}"
+    dest: "{{ cadvisor_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+
+# Creates or recreates the container when the compose file changed. The image
+# has no shell or curl, so there is no healthcheck to wait for. The container
+# starts again at boot; `restart: unless-stopped` is all it needs, so it has
+# no systemd unit of its own.
+- name: Start cAdvisor
+  ansible.builtin.command:
+    cmd: docker compose up -d
+    chdir: "{{ cadvisor_dir }}"
+  register: cadvisor_up
+  changed_when: cadvisor_up.stderr is search('Creat|Recreat|Start')

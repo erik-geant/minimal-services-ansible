@@ -1,0 +1,29 @@
+---
+# Runs prometheus-node-exporter on every VM, so Prometheus can read the state
+# of the machine (port 9100). firewall/ports.yml says who may connect.
+
+- name: Install prometheus-node-exporter
+  ansible.builtin.apt:
+    name: prometheus-node-exporter
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+# Empty ARGS keeps the Debian defaults: all collectors, listening on port 9100
+# on all addresses. A host that needs less sets node_exporter_args, like the
+# churn processors, which collect the systemd units only.
+- name: Write the exporter settings
+  ansible.builtin.copy:
+    dest: /etc/default/prometheus-node-exporter
+    content: |
+      ARGS="{{ node_exporter_args }}"
+    owner: root
+    group: root
+    mode: "0644"
+  register: node_exporter_args_file
+
+- name: Run prometheus-node-exporter
+  ansible.builtin.systemd_service:
+    name: prometheus-node-exporter
+    enabled: true
+    state: "{{ 'restarted' if node_exporter_args_file is changed else 'started' }}"

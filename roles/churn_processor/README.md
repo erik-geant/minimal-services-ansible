@@ -11,14 +11,15 @@ Runs the churn processors on the hosts in the `churn_processor` group. Each proc
 - Writes one systemd unit per processor, then enables and starts it. A processor restarts when its unit, its config file or the `geant-churn` install changed.
 - Stops processors that are turned off and removes their units.
 - Adds a cron job that restarts `churn-cpm-stats-to-influx` every 15 minutes, when that processor is on. This works around a known upstream issue.
-- Installs `prometheus-node-exporter` with only the systemd collector, on port 9100.
+
+The node exporter comes from the `node_exporter` role, which runs on every host. `inventory/group_vars/churn_processor/main.yml` narrows it to the systemd collector, so raven's Prometheus sees the processor units (port 9100).
 
 `vars/main.yml` lists the processors. `vars/configs.yml` builds their config files.
 
 ## What it does not do
 
 - It does not create the RabbitMQ queues, the InfluxDB databases or the ClickHouse tables. The `influxdb` and `clickhouse` roles create the databases and users.
-- It sets up no firewall. The `firewall` role does that. Port 9100 is open to the sources in `firewall/ports.yml` when the VM has the firewall. A VM that never had the firewall lets anyone who can reach it reach the port.
+- It sets up no firewall. The `firewall` role does that. The port of the node exporter is open to the sources in `firewall/ports.yml` when the VM has the firewall. A VM that never had the firewall lets anyone who can reach it reach the port.
 
 ## Turning processors off
 

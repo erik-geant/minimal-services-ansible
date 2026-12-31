@@ -17,7 +17,11 @@
 # roles/firewall/README.md explains each field and how to add a private source.
 
 # Names of sources whose addresses are in firewall/vault.yml, encrypted.
-firewall_private_sources: [fccn-router, inprov-dashboard-servers, argus-users]
+firewall_private_sources: [fccn-router, inprov-dashboard-servers, servicedesk, trusted-subnets]
+
+# Every host runs prometheus-node-exporter (roles/node_exporter) and, with
+# Docker, cAdvisor (roles/cadvisor). Prometheus scrapes both, so those ports
+# are open to trusted-subnets and to nobody else.
 
 firewall_hosts:
   hpc-dashboard:
@@ -28,6 +32,16 @@ firewall_hosts:
         protocol: tcp
         sources: [everyone]
         reason: The GUI is used from the web; the churn processors also read the HPC sites
+      - service: node exporter
+        port: 9100
+        protocol: tcp
+        sources: [trusted-subnets]
+        reason: Prometheus reads the state of the VM
+      - service: cAdvisor
+        port: 8080
+        protocol: tcp
+        sources: [trusted-subnets]
+        reason: Prometheus reads the container metrics
 
   gn-reporting-provider:
     enforce: true
@@ -37,6 +51,16 @@ firewall_hosts:
         protocol: tcp
         sources: [everyone]
         reason: Serves the SCID file over HTTP
+      - service: node exporter
+        port: 9100
+        protocol: tcp
+        sources: [trusted-subnets]
+        reason: Prometheus reads the state of the VM
+      - service: cAdvisor
+        port: 8080
+        protocol: tcp
+        sources: [trusted-subnets]
+        reason: Prometheus reads the container metrics
 
   inprov:
     enforce: true
@@ -59,6 +83,16 @@ firewall_hosts:
           - dashboard
           - inprov-dashboard-servers
         reason: The SURF VMs and the Classifiers hosted on prod-noc-alarms0x.geant.org servers read Inventory Provider over http
+      - service: node exporter
+        port: 9100
+        protocol: tcp
+        sources: [trusted-subnets]
+        reason: Prometheus reads the state of the VM
+      - service: cAdvisor
+        port: 8080
+        protocol: tcp
+        sources: [trusted-subnets]
+        reason: Prometheus reads the container metrics
 
   brian-influx:
     enforce: true
@@ -70,6 +104,16 @@ firewall_hosts:
         reason: >-
           The churn processors write metrics, the collector writes root_dns
           metrics, and Kapacitor writes the BRIAN rates
+      - service: node exporter
+        port: 9100
+        protocol: tcp
+        sources: [trusted-subnets]
+        reason: Prometheus reads the state of the VM
+      - service: cAdvisor
+        port: 8080
+        protocol: tcp
+        sources: [trusted-subnets]
+        reason: Prometheus reads the container metrics
 
   churn-collector:
     enforce: true
@@ -81,6 +125,16 @@ firewall_hosts:
         reason: >-
           FCCN's router dials out and streams telemetry to the collector.
           The router's addresses are the private source fccn-router.
+      - service: node exporter
+        port: 9100
+        protocol: tcp
+        sources: [trusted-subnets]
+        reason: Prometheus reads the state of the VM
+      - service: cAdvisor
+        port: 8080
+        protocol: tcp
+        sources: [trusted-subnets]
+        reason: Prometheus reads the container metrics
 
   churn-processor01:
     enforce: true
@@ -88,7 +142,7 @@ firewall_hosts:
       - service: node exporter
         port: 9100
         protocol: tcp
-        sources: [unknown]
+        sources: [trusted-subnets]
         reason: Prometheus reads the state of the processors
 
   churn-processor02:
@@ -97,7 +151,7 @@ firewall_hosts:
       - service: node exporter
         port: 9100
         protocol: tcp
-        sources: [unknown]
+        sources: [trusted-subnets]
         reason: Prometheus reads the state of the processors
 
   churn-rmq:
@@ -108,6 +162,16 @@ firewall_hosts:
         protocol: tcp
         sources: [churn-processor01, churn-processor02, churn-collector]
         reason: The churn processors read messages; the collector publishes feed data
+      - service: node exporter
+        port: 9100
+        protocol: tcp
+        sources: [trusted-subnets]
+        reason: Prometheus reads the state of the VM
+      - service: cAdvisor
+        port: 8080
+        protocol: tcp
+        sources: [trusted-subnets]
+        reason: Prometheus reads the container metrics
 
   brian-clickhouse:
     enforce: true
@@ -117,6 +181,16 @@ firewall_hosts:
         protocol: tcp
         sources: [churn-processor01, churn-processor02]
         reason: The churn processors write metrics
+      - service: node exporter
+        port: 9100
+        protocol: tcp
+        sources: [trusted-subnets]
+        reason: Prometheus reads the state of the VM
+      - service: cAdvisor
+        port: 8080
+        protocol: tcp
+        sources: [trusted-subnets]
+        reason: Prometheus reads the container metrics
 
   idp:
     enforce: true
@@ -126,6 +200,11 @@ firewall_hosts:
         protocol: tcp
         sources: [everyone]
         reason: Users and service providers log in over HTTPS
+      - service: node exporter
+        port: 9100
+        protocol: tcp
+        sources: [trusted-subnets]
+        reason: Prometheus reads the state of the VM
 
   dashboard:
     enforce: true
@@ -133,10 +212,21 @@ firewall_hosts:
       - service: GEANT Argus (GUI)
         port: 80
         protocol: tcp
-        sources: [argus-users]
+        sources: [servicedesk, trusted-subnets]
         reason: >-
           The NOC, the OC and the service desk use the alarms GUI. The networks
-          are the private source argus-users, the same as the old Puppet setup.
+          are the private sources servicedesk and trusted-subnets, split from
+          the old Puppet setup.
+      - service: node exporter
+        port: 9100
+        protocol: tcp
+        sources: [trusted-subnets]
+        reason: Prometheus reads the state of the VM
+      - service: cAdvisor
+        port: 8080
+        protocol: tcp
+        sources: [trusted-subnets]
+        reason: Prometheus reads the container metrics
 
   brian-processor:
     enforce: true
@@ -146,7 +236,22 @@ firewall_hosts:
         protocol: tcp
         sources: [brian-influx]
         reason: InfluxDB pushes the counters to Kapacitor. The Kapacitor API has no login.
+      - service: node exporter
+        port: 9100
+        protocol: tcp
+        sources: [trusted-subnets]
+        reason: Prometheus reads the state of the VM
+      - service: cAdvisor
+        port: 8080
+        protocol: tcp
+        sources: [trusted-subnets]
+        reason: Prometheus reads the container metrics
 
   saml-proxy:
     enforce: true
-    ports: []
+    ports:
+      - service: node exporter
+        port: 9100
+        protocol: tcp
+        sources: [trusted-subnets]
+        reason: Prometheus reads the state of the VM

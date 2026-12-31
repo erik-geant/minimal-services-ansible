@@ -11,6 +11,11 @@ churn_processor_rabbitmq_brokers:
 churn_processor_rabbitmq_vhost: /churn/prod
 churn_processor_rabbitmq_username: telegraf
 
+# Only the systemd collector: raven's Prometheus reads the state of the
+# processor units (port 9100). Every other host keeps the Debian defaults
+# from the node_exporter role.
+node_exporter_args: "--collector.disable-defaults --collector.systemd"
+
 # The inventory provider on SURF is the inprov_stub role, which serves
 # plain HTTP. Churn verifies TLS certificates, and the VM has no DNS name
 # to get a certificate for, so HTTP it is.

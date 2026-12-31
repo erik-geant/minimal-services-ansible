@@ -13,7 +13,3 @@
 
 - name: Manage processor services
   ansible.builtin.import_tasks: services.yml
-
-- name: Node exporter (systemd collector)
-  ansible.builtin.import_tasks: node_exporter.yml
-  when: churn_processor_node_exporter | bool

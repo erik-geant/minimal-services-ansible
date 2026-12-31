@@ -117,6 +117,3 @@ churn_processor_brian_influx_copy_source_password: ""
 
 # Restart churn-cpm-stats-to-influx every 15 minutes (known upstream issue SWDMON-48).
 churn_processor_cpm_stats_restart_cron: true
-
-# prometheus-node-exporter with only the systemd collector (port 9100).
-churn_processor_node_exporter: true
