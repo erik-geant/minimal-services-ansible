@@ -4,7 +4,7 @@
 #
 # SSH (22/tcp) is not listed here. It is limited through the
 # firewall_ssh_sources variable (inventory/group_vars/surf.yml), which the
-# inventory sets to trusted-subnets.
+# inventory sets to every VM in the project plus trusted-subnets.
 #
 # Service owners: check the ports of your host and add the ones that are missing.
 #
