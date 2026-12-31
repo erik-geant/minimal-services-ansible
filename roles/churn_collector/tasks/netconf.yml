@@ -51,8 +51,6 @@
         (churn_collector_netconf_settings.inventory | default({})).base_urls | default([])
         | select('match', '^https?://[^/@\\s]+(/[^\\s]*)?$') | list | length
         == churn_collector_netconf_settings.inventory.base_urls | length
-      - (churn_collector_netconf_settings.nokia | default({})).username | default('') | length > 0
-      - (churn_collector_netconf_settings.nokia | default({})).password | default('') | length > 0
       - (churn_collector_netconf_settings.juniper | default({})).username | default('') | length > 0
       - (churn_collector_netconf_settings.tnms_alarms | default({})).base_urls | default([]) is sequence
       - (churn_collector_netconf_settings.tnms_alarms | default({})).base_urls | default([]) is not string
@@ -113,7 +111,9 @@
     group: root
     mode: "0600"
   loop:
-    - nokia-ssh-ingress
+    # nokia-ssh-ingress intentionally omitted: Nokia routers do not do
+    # NETCONF; Nokia telemetry comes only via the nokia_gnmi ingress feed.
+    # See NETCONF.md.
     - juniper-ssh-ingress
     - trnbi-ingress
     - tnms-pm-ingress

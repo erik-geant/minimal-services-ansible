@@ -1,6 +1,6 @@
 # Dynamic ingress manager
 
-This runs the Churn ingress manager (`geant-churn==0.39`), not a standalone
+This runs the Churn ingress manager (`geant-churn==0.40`), not a standalone
 data source.
 It discovers Nokia gNMI routers and SNMP uplinks from the inventory provider,
 and ping targets from inventory and the HPC site service. It generates
@@ -20,7 +20,7 @@ churn_collector_ingress_sensu_enabled: false
 churn_collector_ingress_sensu_exclusive_namespace: false
 churn_collector_ingress_settings: {}
 churn_collector_ingress_pip_extra_args: ""
-churn_collector_ingress_package_version: "0.39"
+churn_collector_ingress_package_version: "0.40"
 ```
 
 **Two known open risks accepted when enabling this for this deployment:**
@@ -58,7 +58,20 @@ inventory and check definitions are correct. Do not run two managers against
 the same namespace. Set `churn_collector_ingress_sensu_enabled: true` and
 provide all polling check settings only when Sensu is ready.
 
-`geant-churn==0.39` is published to the GEANT Artifactory and is the pinned
+Churn 0.39 also had a bug that broke Sensu check creation whenever
+`polling_checks.api.api_base` (or `hpc_dashboard.base_urls`) is a bare host
+with no path, e.g. `http://sensu.example.org`: pydantic normalizes that to
+`http://sensu.example.org/`, and the code then appended another leading
+slash, producing a double slash that the Sensu/HPC dashboard APIs 404 on.
+This broke all Sensu-based feeds (Juniper/Nokia NETCONF, TNMS alarms/PM,
+BRIAN bag) and the HPC dashboard ping-target refresh, even though
+`sensuctl`/`ingress-manager` logs showed the checks as "created". 0.40 fixes
+this by stripping the trailing slash before building the request URL; there
+is no Ansible-side config workaround, since the bug is in how the package
+parses its own config regardless of whether the configured URL already ends
+in a slash.
+
+`geant-churn==0.40` is published to the GEANT Artifactory and is the pinned
 default here; it is the real available release, not a placeholder. Set
 `churn_collector_ingress_pip_extra_args` to point `pip` at that index if it
 is not already the default for this host (see `churn_processor_pypi_index`
@@ -175,10 +188,18 @@ The role owns `/var/opt/churn-ingress-manager`, including its `venv` and JSON,
 and `/var/opt/telegraf-{nokia-gnmi,nokia-lab-gnmi,gws-direct-snmp,ping}`.
 Each collector has its own `docker-compose.yml`, `telegraf.conf` and
 `telegraf.d`. The latter is exclusively owned by the manager: it deletes
-unrecognized files there. Root-only directories and `UMask=0077`
-protect generated plaintext credentials; protect backups and Docker access.
-The image runs as root to read these files and perform ping. Dynamic services
-use host networking, like the old setup. Broker traffic is unencrypted.
+unrecognized files there. Root-only directories, `Group={{
+churn_collector_telegraf_gid }}` on the `churn-ingress-manager` service, and
+`UMask=0027` protect generated plaintext credentials (e.g.
+`telegraf.d/amqp_outputs.conf`) while still letting the telegraf containers
+read them; protect backups and Docker access. Despite `user: "0:0"` in each
+collector's compose file, the official `telegraf` image's entrypoint drops
+root to its internal `telegraf` user (`churn_collector_telegraf_uid`/`_gid`,
+999 by default) before running, so these generated files must be readable by
+that group, not just root -- a plain `UMask=0077` with no matching group
+makes every dynamic collector crash-loop with a config file "permission
+denied" error. Dynamic services use host networking, like the old setup.
+Broker traffic is unencrypted.
 gNMI, SNMP and ping are all collector-initiated (dial-out to routers, the
 inventory provider and ping targets), so unlike FCCN's gRPC telemetry
 (`roles/churn_collector/README.md`), none of these need an inbound entry in
