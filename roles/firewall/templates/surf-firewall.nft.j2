@@ -34,7 +34,7 @@ table inet surf_firewall {
 {% set ssh_addresses = namespace(all=[]) %}
 {% for source in firewall_ssh_sources %}
 {% if source in groups['surf'] %}
-{% set ssh_addresses.all = ssh_addresses.all + [hostvars[source].ansible_host, hostvars[source].surf_ipv6] %}
+{% set ssh_addresses.all = ssh_addresses.all + [hostvars[source].surf_ipv4, hostvars[source].surf_ipv6] %}
 {% else %}
 {% set ssh_addresses.all = ssh_addresses.all + firewall_private_addresses[source] %}
 {% endif %}
@@ -54,7 +54,7 @@ table inet surf_firewall {
 {% set addresses = namespace(all=[]) %}
 {% for source in entry.sources %}
 {% if source in groups['surf'] %}
-{% set addresses.all = addresses.all + [hostvars[source].ansible_host, hostvars[source].surf_ipv6] %}
+{% set addresses.all = addresses.all + [hostvars[source].surf_ipv4, hostvars[source].surf_ipv6] %}
 {% else %}
 {% set addresses.all = addresses.all + firewall_private_addresses[source] %}
 {% endif %}

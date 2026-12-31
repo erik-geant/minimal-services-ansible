@@ -29,9 +29,11 @@ geant_argus_bind_address: 0.0.0.0
 geant_argus_http_port: 80
 
 # Names and addresses that users type in the browser. Django refuses any other
-# Host header. Add a DNS name here when the VM gets one.
+# Host header. The DNS name is the main one; the addresses stay so that old
+# IP-based bookmarks keep working.
 geant_argus_hostnames:
   - "{{ ansible_host }}"
+  - "{{ surf_ipv4 }}"
   - "[{{ surf_ipv6 }}]"
 geant_argus_frontend_url: "http://{{ ansible_host }}"
 

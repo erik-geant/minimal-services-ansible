@@ -35,6 +35,31 @@ Each service gets one role. A role brings its service up on a new VM from nothin
 
 Each role has a `README.md` that says what it does.
 
+## SURF infrastructure
+
+The VMs and their addresses come from SURF. We use what SURF gives us and
+cannot manage the addresses ourselves. Every VM has a DNS name in
+`geant.org`, and that name is what Ansible connects to and what the service
+configurations use. The addresses stay in `inventory/surf.yml` only because
+the host firewall needs literal addresses in its nftables rules.
+
+| Inventory name | DNS name | IPv4 | IPv6 |
+|---|---|---|---|
+| `hpc-dashboard` | `hpc-dashboard-s.geant.org` | 194.171.167.70 | 2001:610:1:4975:194:171:167:70 |
+| `gn-reporting-provider` | `gn-reporting-provider-s.geant.org` | 194.171.167.71 | 2001:610:1:4975:194:171:167:71 |
+| `inprov` | `inprov-s.geant.org` | 194.171.167.72 | 2001:610:1:4975:194:171:167:72 |
+| `brian-influx` | `brian-influx-s.geant.org` | 194.171.167.73 | 2001:610:1:4975:194:171:167:73 |
+| `churn-collector` | `churn-collector-s.geant.org` | 194.171.167.74 | 2001:610:1:4975:194:171:167:74 |
+| `churn-processor01` | `churn-processor-s01.geant.org` | 194.171.167.75 | 2001:610:1:4975:194:171:167:75 |
+| `churn-processor02` | `churn-processor-s02.geant.org` | 194.171.167.76 | 2001:610:1:4975:194:171:167:76 |
+| `churn-rmq` | `churn-rmq-s.geant.org` | 194.171.167.77 | 2001:610:1:4975:194:171:167:77 |
+| `brian-clickhouse` | `brian-clickhouse-s.geant.org` | 194.171.167.78 | 2001:610:1:4975:194:171:167:78 |
+| `idp` | `idp-s.geant.org` | 194.171.167.79 | 2001:610:1:4975:194:171:167:79 |
+| `dashboard` | `dashboard-s.geant.org` | 194.171.167.80 | 2001:610:1:4975:194:171:167:80 |
+| `brian-processor` | `brian-processor-s.geant.org` | 194.171.167.81 | 2001:610:1:4975:194:171:167:81 |
+| `saml-proxy` | `saml-proxy-s.geant.org` | 194.171.167.83 | 2001:610:1:4975:194:171:167:83 |
+| `monitoring` | `monitoring-s.geant.org` | 194.171.167.84 | 2001:610:1:4975:194:171:167:84 |
+
 ## Setup
 
 You need Python 3, network access to the VMs, and your own public key in `inventory/group_vars/surf.yml`.
