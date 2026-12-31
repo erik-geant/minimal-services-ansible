@@ -8,7 +8,7 @@ churn_processor_bin_dir: "{{ churn_processor_venv }}/bin"
 churn_processor_config_dir: "{{ churn_processor_home }}/config"
 
 churn_processor_package: geant-churn
-churn_processor_version: "0.38"
+churn_processor_version: "0.40"
 # Python package index that serves geant-churn. Secret: it is an internal URL.
 churn_processor_pypi_index: ""
 churn_processor_pip_extra_args: "{{ ('--extra-index-url ' ~ churn_processor_pypi_index) if churn_processor_pypi_index else '' }}"
