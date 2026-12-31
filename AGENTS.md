@@ -75,7 +75,7 @@ When a role needs a secret, give the variable a clear name and an empty value in
 ### Do not lock anyone out
 
 - Check every change to the SSH server config with `sshd -t` before SSH is reloaded. `roles/common/tasks/main.yml` shows how.
-- The host firewall opens only SSH and the ports in `firewall/ports.yml`. A VM gets it when its entry says `enforce: true`. Set it only after the person you work with says so. SSH (22/tcp) is limited to `firewall_ssh_sources` (the inventory sets it to `trusted-subnets`). Do not list SSH in `firewall/ports.yml`. The `trusted-subnets` ranges in `firewall/vault.yml` must always include the address that Ansible connects from: if they do not, every firewall run fails and rolls back, and only the VM console can fix the rules.
+- The host firewall opens only SSH and the ports in `firewall/ports.yml`. A VM gets it when its entry says `enforce: true`. Set it only after the person you work with says so. SSH (22/tcp) is limited to `firewall_ssh_sources` (the inventory sets it to every VM in the project plus `trusted-subnets`). Do not list SSH in `firewall/ports.yml`. The `trusted-subnets` ranges in `firewall/vault.yml` must always include the address that Ansible connects from: if they do not, every firewall run fails and rolls back, and only the VM console can fix the rules.
 - Load firewall rules only through the `firewall` role. It restores the old rules when a new SSH connection fails. Never write `flush ruleset` in a rules file, because it also deletes Docker's rules.
 - A service that needs an open port gets an entry in `firewall/ports.yml`. Never write an address in that file. Private addresses go into `firewall/vault.yml`, encrypted.
 - Adding a new VM:
