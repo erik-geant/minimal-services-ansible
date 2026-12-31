@@ -38,7 +38,7 @@ firewall_hosts:
         sources: [trusted-subnets]
         reason: Prometheus reads the state of the VM
       - service: cAdvisor
-        port: 8080
+        port: 18080
         protocol: tcp
         sources: [trusted-subnets]
         reason: Prometheus reads the container metrics
@@ -57,7 +57,7 @@ firewall_hosts:
         sources: [trusted-subnets]
         reason: Prometheus reads the state of the VM
       - service: cAdvisor
-        port: 8080
+        port: 18080
         protocol: tcp
         sources: [trusted-subnets]
         reason: Prometheus reads the container metrics
@@ -89,7 +89,7 @@ firewall_hosts:
         sources: [trusted-subnets]
         reason: Prometheus reads the state of the VM
       - service: cAdvisor
-        port: 8080
+        port: 18080
         protocol: tcp
         sources: [trusted-subnets]
         reason: Prometheus reads the container metrics
@@ -110,7 +110,7 @@ firewall_hosts:
         sources: [trusted-subnets]
         reason: Prometheus reads the state of the VM
       - service: cAdvisor
-        port: 8080
+        port: 18080
         protocol: tcp
         sources: [trusted-subnets]
         reason: Prometheus reads the container metrics
@@ -131,7 +131,7 @@ firewall_hosts:
         sources: [trusted-subnets]
         reason: Prometheus reads the state of the VM
       - service: cAdvisor
-        port: 8080
+        port: 18080
         protocol: tcp
         sources: [trusted-subnets]
         reason: Prometheus reads the container metrics
@@ -168,7 +168,7 @@ firewall_hosts:
         sources: [trusted-subnets]
         reason: Prometheus reads the state of the VM
       - service: cAdvisor
-        port: 8080
+        port: 18080
         protocol: tcp
         sources: [trusted-subnets]
         reason: Prometheus reads the container metrics
@@ -187,7 +187,7 @@ firewall_hosts:
         sources: [trusted-subnets]
         reason: Prometheus reads the state of the VM
       - service: cAdvisor
-        port: 8080
+        port: 18080
         protocol: tcp
         sources: [trusted-subnets]
         reason: Prometheus reads the container metrics
@@ -223,7 +223,7 @@ firewall_hosts:
         sources: [trusted-subnets]
         reason: Prometheus reads the state of the VM
       - service: cAdvisor
-        port: 8080
+        port: 18080
         protocol: tcp
         sources: [trusted-subnets]
         reason: Prometheus reads the container metrics
@@ -242,7 +242,7 @@ firewall_hosts:
         sources: [trusted-subnets]
         reason: Prometheus reads the state of the VM
       - service: cAdvisor
-        port: 8080
+        port: 18080
         protocol: tcp
         sources: [trusted-subnets]
         reason: Prometheus reads the container metrics

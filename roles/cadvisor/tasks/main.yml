@@ -1,6 +1,6 @@
 ---
 # Runs cAdvisor in Docker, so Prometheus can read the container metrics of the
-# VM (port 8080). site.yml applies this role only to the hosts that get Docker,
+# VM (port 18080). site.yml applies this role only to the hosts that get Docker,
 # right after the docker role. firewall/ports.yml says who may connect.
 
 - name: Create the cAdvisor folder
