@@ -30,9 +30,9 @@ idp_apt_packages:
 # Apache virtual host. Set idp_apache_server_name to the public hostname of
 # the IdP. The role generates a self-signed certificate when the certificate
 # and key files are both missing.
-idp_apache_server_name: "{{ ansible_fqdn }}"
+idp_apache_server_name: "{{ ansible_facts.fqdn }}"
 idp_apache_server_aliases: []
-idp_apache_hostname: "{{ ansible_hostname }}"
+idp_apache_hostname: "{{ ansible_facts.hostname }}"
 idp_hsts_header: "max-age=63072000; includeSubdomains; preload"
 idp_apache_ssl_cert: /etc/ssl/certs/idp.crt
 idp_apache_ssl_key: /etc/ssl/private/idp.key
@@ -96,7 +96,10 @@ idp_show_errors: false
 idp_debug_validate_xml: false
 idp_logging_level: 'SimpleSAML\Logger::NOTICE'
 idp_logging_handler: syslog
-idp_logging_format: '%date{%Y-%m-%d %H:%M:%S} %process %level %stat[%trackid] %msg'
+# The "{%" starts a Jinja block when Ansible templates this value, so build it
+# with an expression. The rendered default is:
+# %date{%Y-%m-%d %H:%M:%S} %process %level %stat[%trackid] %msg
+idp_logging_format: '%date{{ "{%" }}Y-%m-%d %H:%M:%S} %process %level %stat[%trackid] %msg'
 idp_timezone: Europe/London
 idp_technical_contact_name: AAI Admins
 idp_technical_contact_email: aai@geant.org

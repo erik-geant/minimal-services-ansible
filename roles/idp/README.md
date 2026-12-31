@@ -66,9 +66,9 @@ Optional settings:
 | `idp_config_dir` | `/etc/simplesamlphp` | SimpleSAMLphp config and metadata folder |
 | `idp_log_dir` | `/var/log/simplesamlphp` | SimpleSAMLphp log folder |
 | `idp_cache_dir` | `/var/cache/simplesamlphp` | SimpleSAMLphp cache folder |
-| `idp_apache_server_name` | `{{ ansible_fqdn }}` | Public host name of the IdP |
+| `idp_apache_server_name` | `{{ ansible_facts.fqdn }}` | Public host name of the IdP |
 | `idp_apache_server_aliases` | `[]` | Extra server names for Apache |
-| `idp_apache_hostname` | `{{ ansible_hostname }}` | Value of the `X-Backend` response header |
+| `idp_apache_hostname` | `{{ ansible_facts.hostname }}` | Value of the `X-Backend` response header |
 | `idp_hsts_header` | `max-age=63072000; includeSubdomains; preload` | HSTS response header |
 | `idp_apache_ssl_cert` | `/etc/ssl/certs/idp.crt` | Web TLS certificate or full chain file |
 | `idp_apache_ssl_key` | `/etc/ssl/private/idp.key` | Web TLS private key |

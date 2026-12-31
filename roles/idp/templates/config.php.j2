@@ -707,8 +707,8 @@ $config = array(
    *   'trusted.url.domains' => array('sp.example.com', 'app.example.com'),
    */
   'trusted.url.domains' => [
-    '{{ ansible_fqdn }}',
-{% if idp_apache_server_name != ansible_fqdn %}
+    '{{ ansible_facts.fqdn }}',
+{% if idp_apache_server_name != ansible_facts.fqdn %}
     '{{ idp_apache_server_name }}',
 {% endif %}
 {% for domain in idp_trusted_url_domains %}
