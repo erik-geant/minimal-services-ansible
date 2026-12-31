@@ -1,0 +1,15 @@
+--- wayf/modules/saml/src/Controller/WebBrowserSingleSignOn.php	2023-01-31 13:11:43.000000000 +0100
++++ bridge/modules/saml/src/Controller/WebBrowserSingleSignOn.php	2023-02-23 22:20:32.925877081 +0100
+@@ -129,7 +129,11 @@
+         }
+ 
+         $metadata = Metadata\MetaDataStorageHandler::getMetadataHandler();
+-        $idpEntityId = $metadata->getMetaDataCurrentEntityID('saml20-idp-hosted');
++        if (!empty($_GET['entityID'])) {
++            $idpEntityId = $_GET['entityID'];
++        } else {
++            $idpEntityId = $metadata->getMetaDataCurrentEntityID('saml20-idp-hosted');
++        }
+         $idp = IdP::getById('saml2:' . $idpEntityId);
+ 
+         try {

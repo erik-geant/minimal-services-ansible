@@ -139,3 +139,6 @@ hpc_reporting:
 monitoring:
   hosts:
     monitoring:
+saml_proxy:
+  hosts:
+    saml-proxy:

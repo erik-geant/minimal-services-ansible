@@ -1,0 +1,7 @@
+; {{ ansible_managed }}
+{% for section in saml_proxy_php_ini %}
+[{{ section }}]
+{% for option, value in saml_proxy_php_ini[section].items() %}
+{{ option }} = {{ value }}
+{% endfor %}
+{% endfor %}

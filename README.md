@@ -26,6 +26,7 @@ Each service gets one role. A role brings its service up on a new VM from nothin
 | `roles/brian_processor/` | Kapacitor with the BRIAN poller UDFs, in Docker. Makes the BRIAN rates. |
 | `roles/clickhouse/` | ClickHouse, in Docker |
 | `roles/idp/` | SimpleSAMLphp identity provider on Apache |
+| `roles/saml_proxy/` | SAML SP proxy with three SimpleSAMLphp instances on Apache |
 | `roles/inprov/` | Inventory Provider, Redis and Nginx, in Docker |
 | `roles/geant_argus/` | GEANT Argus alarms GUI, its notifier and database, in Docker |
 | `roles/hpc_reporting/` | EuroHPC reporting job and its database, in Docker |

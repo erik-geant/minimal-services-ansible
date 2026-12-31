@@ -8,3 +8,9 @@ collections:
   # clickhouse_db, clickhouse_role, clickhouse_grants, clickhouse_user
   - name: community.clickhouse
     version: 2.1.0
+  # patch
+  - name: ansible.posix
+    version: 2.2.2
+  # postgresql_db, postgresql_user, postgresql_privs, postgresql_membership, postgresql_query
+  - name: community.postgresql
+    version: 5.1.3

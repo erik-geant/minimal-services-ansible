@@ -1,0 +1,63 @@
+---
+# SAML SP proxy: three SimpleSAMLphp instances on Apache with PHP 8.3, and
+# PostgreSQL for the wayf account linker.
+# roles/saml_proxy/README.md has the details.
+
+- name: Check that required settings and secrets are set
+  ansible.builtin.assert:
+    that:
+      - saml_proxy_fqdns | length > 0
+      - saml_proxy_fqdns[0] | length > 0
+      - saml_proxy_environment in ['acc', 'prod']
+      - saml_proxy_admin_password | length > 0
+      - saml_proxy_wayf_secret_salt | length > 0
+      - saml_proxy_bridge_secret_salt | length > 0
+      - saml_proxy_idp_secret_salt | length > 0
+      - saml_proxy_wayf_server_oldstuff_private_key | length > 0
+      - saml_proxy_wayf_server_private_key | length > 0
+      - saml_proxy_wayf_sp_private_key | length > 0
+      - saml_proxy_bridge_server_private_key | length > 0
+      - saml_proxy_idp_server_private_key | length > 0
+      - saml_proxy_accountlinker_password | length > 0
+      - saml_proxy_sa_ro_password | length > 0
+      - saml_proxy_bridge_google_client_id | length > 0
+      - saml_proxy_bridge_google_client_secret | length > 0
+      - saml_proxy_bridge_linkedin_client_id | length > 0
+      - saml_proxy_bridge_linkedin_client_secret | length > 0
+      - saml_proxy_bridge_bitbucket_client_id | length > 0
+      - saml_proxy_bridge_bitbucket_client_secret | length > 0
+      - saml_proxy_idp_ldap_hostname | length > 0
+      - saml_proxy_idp_ldap_dnpattern | length > 0
+    fail_msg: >-
+      Set the secrets and internal settings listed in
+      roles/saml_proxy/README.md. They go in
+      inventory/host_vars/saml-proxy/vault.yml.
+    quiet: true
+  no_log: true
+
+- name: Install SimpleSAMLphp and tools
+  ansible.builtin.import_tasks: install.yml
+
+- name: Install the Composer modules
+  ansible.builtin.import_tasks: composer.yml
+
+- name: Apply the SimpleSAMLphp patches
+  ansible.builtin.import_tasks: patches.yml
+
+- name: Copy the static config files and write the private keys
+  ansible.builtin.import_tasks: static.yml
+
+- name: Write the runtime folders and config files
+  ansible.builtin.import_tasks: config.yml
+
+- name: Write the SAML metadata
+  ansible.builtin.import_tasks: metadata.yml
+
+- name: Configure PHP
+  ansible.builtin.import_tasks: php.yml
+
+- name: Configure Apache
+  ansible.builtin.import_tasks: apache.yml
+
+- name: Configure PostgreSQL
+  ansible.builtin.import_tasks: database.yml

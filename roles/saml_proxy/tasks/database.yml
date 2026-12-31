@@ -1,0 +1,120 @@
+---
+- name: Install the PostgreSQL packages
+  ansible.builtin.apt:
+    name: "{{ saml_proxy_postgresql_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Keep PostgreSQL running
+  ansible.builtin.service:
+    name: postgresql
+    state: started
+    enabled: true
+
+- name: Create the PostgreSQL config folder
+  ansible.builtin.file:
+    path: "/etc/postgresql/{{ saml_proxy_postgresql_version }}/main/conf.d"
+    state: directory
+    owner: postgres
+    group: postgres
+    mode: "0755"
+
+- name: Write the PostgreSQL host-based authentication config
+  ansible.builtin.template:
+    src: pg_hba.conf.j2
+    dest: "/etc/postgresql/{{ saml_proxy_postgresql_version }}/main/pg_hba.conf"
+    owner: postgres
+    group: postgres
+    mode: "0640"
+  notify: Reload postgresql
+
+- name: Write the PostgreSQL user mapping config
+  ansible.builtin.template:
+    src: pg_ident.conf.j2
+    dest: "/etc/postgresql/{{ saml_proxy_postgresql_version }}/main/pg_ident.conf"
+    owner: postgres
+    group: postgres
+    mode: "0640"
+  notify: Reload postgresql
+
+- name: Write the PostgreSQL custom config
+  ansible.builtin.template:
+    src: custom.conf.j2
+    dest: "/etc/postgresql/{{ saml_proxy_postgresql_version }}/main/conf.d/custom.conf"
+    owner: postgres
+    group: postgres
+    mode: "0640"
+  notify: Restart postgresql
+
+- name: Create the account linker database user
+  become: true
+  become_user: postgres
+  community.postgresql.postgresql_user:
+    name: "{{ saml_proxy_accountlinker_username }}"
+    password: "{{ saml_proxy_accountlinker_password }}"
+    role_attr_flags: CREATEDB,NOINHERIT,NOCREATEROLE,NOSUPERUSER
+    state: present
+  no_log: true
+
+- name: Create the account linker database
+  become: true
+  become_user: postgres
+  community.postgresql.postgresql_db:
+    name: "{{ saml_proxy_accountlinker_dbname }}"
+    owner: "{{ saml_proxy_accountlinker_username }}"
+    encoding: UTF-8
+    lc_collate: C.UTF-8
+    lc_ctype: C.UTF-8
+    template: template0
+    state: present
+
+- name: Create the readonly database role
+  become: true
+  become_user: postgres
+  community.postgresql.postgresql_user:
+    name: readonly
+    role_attr_flags: NOLOGIN
+    state: present
+
+- name: Create the read-only database user
+  become: true
+  become_user: postgres
+  community.postgresql.postgresql_user:
+    name: sa_ro
+    password: "{{ saml_proxy_sa_ro_password }}"
+    state: present
+  no_log: true
+
+- name: Add the read-only user to the readonly role
+  become: true
+  become_user: postgres
+  community.postgresql.postgresql_membership:
+    memberships:
+      - groups:
+          - readonly
+        target_roles:
+          - sa_ro
+    state: present
+
+- name: Check whether the account linker user table exists
+  become: true
+  become_user: postgres
+  community.postgresql.postgresql_query:
+    login_db: "{{ saml_proxy_accountlinker_dbname }}"
+    query: "SELECT to_regclass('public.users_spentityids') AS table_name"
+  register: saml_proxy_accountlinker_table
+  changed_when: false
+
+- name: Grant read-only access on the account linker table
+  become: true
+  become_user: postgres
+  community.postgresql.postgresql_privs:
+    login_db: "{{ saml_proxy_accountlinker_dbname }}"
+    state: present
+    privs: SELECT
+    type: table
+    objs: users_spentityids
+    schema: public
+    roles: readonly
+  when: saml_proxy_accountlinker_table.query_result[0].table_name is not none

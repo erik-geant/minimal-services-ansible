@@ -1,0 +1,41 @@
+# Common config options to use in templates
+#
+  'admin.checkforupdates' => {{ saml_proxy_admin_checkforupdates | bool | lower }},
+  'baseurlpath'           => '{{ saml_proxy_baseurlpath }}',
+  'certdir'               => '{{ saml_proxy_certdir }}',
+  'cachedir'              => '{{ saml_proxy_cachedir }}',
+  'logging.handler'       => '{{ saml_proxy_logging_handler }}',
+  'loggingdir'            => '{{ saml_proxy_loggingdir }}',
+  'logging.level'         => SimpleSAML\Logger::{{ saml_proxy_logging_level }},
+  'datadir'               => '{{ saml_proxy_datadir }}',
+  'tempdir'               => '{{ saml_proxy_tempdir }}',
+  'secretsalt'            => '{{ saml_proxy_secret_salts[saml_proxy_instance.name] | replace("\\", "\\\\") | replace("'", "\\'") }}',
+  'auth.adminpassword'    => '{{ saml_proxy_admin_password | replace("\\", "\\\\") | replace("'", "\\'") }}',
+  'technicalcontact_name' => '{{ saml_proxy_technicalcontact_name | replace("\\", "\\\\") | replace("'", "\\'") }}',
+  'technicalcontact_email'=> '{{ saml_proxy_technicalcontact_email | replace("\\", "\\\\") | replace("'", "\\'") }}',
+  'logging.processname'   => '{{ saml_proxy_logging_processname }}',
+  'errorreporting'        => {{ saml_proxy_errorreporting | bool | lower }},
+  'showerrors'            => {{ saml_proxy_showerrors | bool | lower }},
+    'language.available' => [
+        'en', 'no', 'nn', 'se', 'da', 'de', 'sv', 'fi', 'es', 'ca', 'fr', 'it', 'nl', 'lb',
+        'cs', 'sk', 'sl', 'lt', 'hr', 'hu', 'pl', 'pt', 'pt_BR', 'tr', 'ja', 'zh', 'zh_TW',
+        'ru', 'et', 'he', 'id', 'sr', 'lv', 'ro', 'eu', 'el', 'af', 'zu', 'xh',
+    ],
+    'language.rtl' => ['ar', 'dv', 'fa', 'ur', 'he'],
+    'language.default' => 'en',
+
+    /*
+     * Options to override the default settings for the language parameter
+     */
+    'language.parameter.name' => 'language',
+    'language.parameter.setcookie' => true,
+
+    'headers.security' => [
+        'Content-Security-Policy' => "default-src 'none'; frame-ancestors 'self'; object-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; font-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'",
+        'X-Frame-Options' => 'SAMEORIGIN',
+        'X-Content-Type-Options' => 'nosniff',
+        'Referrer-Policy' => 'origin-when-cross-origin',
+    ],
+{% raw %}
+  'logging.format'        => '%date{c} %srcip %process %level %stat[%trackid] %msg',
+{% endraw %}

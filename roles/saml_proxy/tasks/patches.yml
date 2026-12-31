@@ -1,0 +1,23 @@
+---
+- name: Apply the SimpleSAMLphp patches
+  ansible.posix.patch:
+    src: "patches/{{ item.src }}"
+    basedir: "{{ item.basedir | default(omit) }}"
+    dest: "{{ item.dest | default(omit) }}"
+    strip: "{{ item.strip | default(omit) }}"
+  loop:
+    - src: bridge_SSOService_extra_entityID.patch
+      dest: "{{ saml_proxy_install_dir }}/bridge/modules/saml/src/Controller/WebBrowserSingleSignOn.php"
+    - src: nameid_string.patch
+      basedir: "{{ saml_proxy_install_dir }}/wayf"
+      strip: 1
+    - src: discopower.patch
+      basedir: "{{ saml_proxy_install_dir }}/wayf/modules"
+    - src: dontlogfilterconfig.patch
+      basedir: "{{ saml_proxy_install_dir }}/wayf"
+      strip: 1
+    - src: log_xml_as_json.patch
+      basedir: "{{ saml_proxy_install_dir }}/wayf"
+  loop_control:
+    label: "{{ item.src }}"
+  notify: Restart apache2

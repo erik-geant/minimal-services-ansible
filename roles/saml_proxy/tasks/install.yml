@@ -1,0 +1,97 @@
+---
+- name: Install OS packages
+  ansible.builtin.apt:
+    name: "{{ saml_proxy_apt_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Check whether the SimpleSAMLphp version file exists
+  ansible.builtin.stat:
+    path: "{{ saml_proxy_install_dir }}/.saml-proxy-version"
+  register: saml_proxy_version_file
+
+- name: Read the installed SimpleSAMLphp version
+  ansible.builtin.slurp:
+    src: "{{ saml_proxy_install_dir }}/.saml-proxy-version"
+  register: saml_proxy_version_content
+  when: saml_proxy_version_file.stat.exists
+
+- name: Install the wanted SimpleSAMLphp release
+  when: >-
+    not saml_proxy_version_file.stat.exists
+    or (saml_proxy_version_content.content | default('') | b64decode | trim) != saml_proxy_version
+  block:
+    - name: Download the SimpleSAMLphp release
+      ansible.builtin.get_url:
+        url: >-
+          https://github.com/simplesamlphp/simplesamlphp/releases/download/v{{ saml_proxy_version }}/simplesamlphp-{{ saml_proxy_version }}-full.tar.gz
+        dest: "{{ saml_proxy_src_dir }}/simplesamlphp-{{ saml_proxy_version }}.tgz"
+        checksum: "{{ saml_proxy_version_checksum }}"
+        mode: "0644"
+
+    - name: Remove the old SimpleSAMLphp installation
+      ansible.builtin.file:
+        path: "{{ saml_proxy_install_dir }}"
+        state: absent
+
+    - name: Create the SimpleSAMLphp installation folder
+      ansible.builtin.file:
+        path: "{{ saml_proxy_install_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Create the SimpleSAMLphp instance folders
+      ansible.builtin.file:
+        path: "{{ saml_proxy_install_dir }}/{{ item.name }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+      loop: "{{ saml_proxy_instances }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Extract SimpleSAMLphp for each instance
+      ansible.builtin.unarchive:
+        src: "{{ saml_proxy_src_dir }}/simplesamlphp-{{ saml_proxy_version }}.tgz"
+        dest: "{{ saml_proxy_install_dir }}/{{ item.name }}"
+        remote_src: true
+        creates: "{{ saml_proxy_install_dir }}/{{ item.name }}/LICENSE"
+        extra_opts:
+          - --strip-components=1
+      loop: "{{ saml_proxy_instances }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Mark the installed SimpleSAMLphp version
+      ansible.builtin.copy:
+        dest: "{{ saml_proxy_install_dir }}/.saml-proxy-version"
+        content: "{{ saml_proxy_version }}\n"
+        owner: root
+        group: root
+        mode: "0644"
+
+- name: Link the current SimpleSAMLphp folder
+  ansible.builtin.file:
+    src: "{{ saml_proxy_install_dir }}"
+    dest: "{{ saml_proxy_current_dir }}"
+    state: link
+    force: true
+
+- name: Install the GEANT module
+  ansible.builtin.git:
+    repo: "{{ saml_proxy_wayf_geant_module_repo }}"
+    dest: "{{ saml_proxy_install_dir }}/wayf/modules/geant"
+    version: "{{ saml_proxy_wayf_geant_module_version }}"
+
+- name: Install Composer
+  ansible.builtin.get_url:
+    url: "https://getcomposer.org/download/{{ saml_proxy_composer_version }}/composer.phar"
+    dest: "{{ saml_proxy_composer_path }}"
+    checksum: "{{ saml_proxy_composer_checksum }}"
+    owner: root
+    group: root
+    mode: "0755"

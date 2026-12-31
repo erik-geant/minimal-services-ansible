@@ -1,0 +1,19 @@
+#!/bin/bash
+# {{ ansible_managed }} - do not change
+
+# Test actual output of PHP files.
+# When run from the command line, these should NOT give any output.
+# If they do - then it's an indication of a PHP error, or it might
+# be that there are not PHP opening tags, and code is unparsed.
+# This should be an error as well (because apache is configured to require them).
+
+output=$(php "$1")
+exitcode=$?
+if [ -n "$output" ]; then
+  # There was actual output - this is an error
+  echo "Error: unexpected output. Does '$1' have proper PHP opening tags?"
+  exit 1
+else
+  # Otherwise return the normal exit code
+  exit $exitcode
+fi

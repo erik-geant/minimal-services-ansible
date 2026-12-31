@@ -1,0 +1,93 @@
+---
+- name: Create the SimpleSAMLphp metadata folders
+  ansible.builtin.file:
+    path: "{{ saml_proxy_config_dir }}/{{ item.name }}/metadata"
+    state: directory
+    owner: root
+    group: www-data
+    mode: "0750"
+  loop: "{{ saml_proxy_instances }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Create the SimpleSAMLphp instance metadata folders
+  ansible.builtin.file:
+    path: "{{ saml_proxy_config_dir }}/{{ item.name }}/metadata/sp"
+    state: directory
+    owner: root
+    group: www-data
+    mode: "0750"
+  loop: "{{ saml_proxy_instances }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Create the wayf metarefresh metadata folder
+  ansible.builtin.file:
+    path: "{{ saml_proxy_config_dir }}/wayf/metadata/metarefresh"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Create the wayf metarefresh source folders
+  ansible.builtin.file:
+    path: "{{ saml_proxy_config_dir }}/wayf/metadata/metarefresh/{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop: "{{ saml_proxy_enabled_metarefresh_sources }}"
+
+- name: Install the metadata validation script
+  ansible.builtin.template:
+    src: testphp.sh.j2
+    dest: /usr/local/bin/saml-proxy-testphp.sh
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Find the metadata templates
+  ansible.builtin.find:
+    paths: "{{ role_path }}/templates/metadata"
+    recurse: true
+    file_type: file
+  delegate_to: localhost
+  become: false
+  register: saml_proxy_metadata_templates
+
+- name: Write the SAML metadata
+  ansible.builtin.template:
+    src: "{{ item.path | relpath(role_path ~ '/templates') }}"
+    dest: >-
+      {{ saml_proxy_config_dir }}/{{ saml_proxy_metadata_relative.split('/') | first }}/metadata/{{
+      saml_proxy_metadata_relative.split('/', 1)[1] }}
+    owner: root
+    group: www-data
+    mode: "0640"
+    validate: /usr/local/bin/saml-proxy-testphp.sh %s
+  vars:
+    saml_proxy_metadata_relative: "{{ item.path | relpath(role_path ~ '/templates/metadata') }}"
+  loop: >-
+    {{
+      saml_proxy_metadata_templates.files
+      | selectattr('path', 'match', '.*[.]php$')
+      | rejectattr('path', 'match', '.*/saml20-sp-remote[.]php$')
+      | sort(attribute='path')
+    }}
+  loop_control:
+    label: "{{ item.path | relpath(role_path ~ '/templates/metadata') }}"
+  notify: Restart apache2
+
+- name: Write the combined SP metadata
+  ansible.builtin.template:
+    src: "metadata/{{ saml_proxy_instance.name }}/saml20-sp-remote.php"
+    dest: "{{ saml_proxy_config_dir }}/{{ saml_proxy_instance.name }}/metadata/saml20-sp-remote.php"
+    owner: root
+    group: www-data
+    mode: "0640"
+    validate: /usr/local/bin/saml-proxy-testphp.sh %s
+  loop: "{{ saml_proxy_instances }}"
+  loop_control:
+    loop_var: saml_proxy_instance
+    label: "{{ saml_proxy_instance.name }}"
+  notify: Restart apache2

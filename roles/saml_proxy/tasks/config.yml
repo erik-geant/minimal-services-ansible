@@ -1,0 +1,109 @@
+---
+- name: Create the SimpleSAMLphp runtime base folders
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: www-data
+    group: www-data
+    mode: "0755"
+  loop:
+    - "{{ saml_proxy_log_dir }}"
+    - "{{ saml_proxy_data_dir }}"
+    - "{{ saml_proxy_cache_dir }}"
+
+- name: Create the SimpleSAMLphp log folders
+  ansible.builtin.file:
+    path: "{{ saml_proxy_log_dir }}/{{ item.name }}"
+    state: directory
+    owner: www-data
+    group: www-data
+    mode: "0755"
+  loop: "{{ saml_proxy_instances }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Create the SimpleSAMLphp data folders
+  ansible.builtin.file:
+    path: "{{ saml_proxy_data_dir }}/{{ item.name }}/data"
+    state: directory
+    owner: www-data
+    group: www-data
+    mode: "0755"
+  loop: "{{ saml_proxy_instances }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Create the SimpleSAMLphp cache folders
+  ansible.builtin.file:
+    path: "{{ saml_proxy_cache_dir }}/{{ item.name }}"
+    state: directory
+    owner: www-data
+    group: www-data
+    mode: "0755"
+  loop: "{{ saml_proxy_instances }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Create the SimpleSAMLphp temp folders
+  ansible.builtin.file:
+    path: "{{ saml_proxy_temp_dir }}-{{ item.name }}"
+    state: directory
+    owner: www-data
+    group: www-data
+    mode: "0750"
+  loop: "{{ saml_proxy_instances }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Create the SimpleSAMLphp log files
+  ansible.builtin.file:
+    path: "{{ saml_proxy_log_dir }}/{{ item.name }}/simplesamlphp.log"
+    state: touch
+    owner: www-data
+    group: "{{ 'www-data' if item.name == 'bridge' else saml_proxy_log_group }}"
+    mode: "{{ '0640' if item.name == 'bridge' else '0644' }}"
+    access_time: preserve
+    modification_time: preserve
+  loop: "{{ saml_proxy_instances }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Configure log rotation
+  ansible.builtin.template:
+    src: logrotate.j2
+    dest: "/etc/logrotate.d/saml-proxy-{{ saml_proxy_instance.name }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ saml_proxy_instances }}"
+  loop_control:
+    loop_var: saml_proxy_instance
+    label: "{{ saml_proxy_instance.name }}"
+
+- name: Find the config templates
+  ansible.builtin.find:
+    paths: "{{ role_path }}/templates/config"
+    recurse: true
+    file_type: file
+  delegate_to: localhost
+  become: false
+  register: saml_proxy_config_templates
+
+- name: Write the SimpleSAMLphp config files
+  ansible.builtin.template:
+    src: "{{ item.path | relpath(role_path ~ '/templates') }}"
+    dest: "{{ saml_proxy_config_dir }}/{{ item.path | relpath(role_path ~ '/templates/config') | regex_replace('[.]j2$', '') }}"
+    owner: root
+    group: www-data
+    mode: "0640"
+    validate: php -l %s
+  vars:
+    saml_proxy_config_instance: "{{ item.path | relpath(role_path ~ '/templates/config') | dirname }}"
+    saml_proxy_instance: >-
+      {{ saml_proxy_instances | selectattr('name', 'equalto', saml_proxy_config_instance) | first }}
+  loop: "{{ saml_proxy_config_templates.files | sort(attribute='path') }}"
+  loop_control:
+    label: "{{ item.path | relpath(role_path ~ '/templates/config') }}"
+  no_log: true
+  diff: false
+  notify: Restart apache2

@@ -1,0 +1,28 @@
+---
+- name: Check whether the Composer modules are installed
+  ansible.builtin.command:
+    cmd: "{{ saml_proxy_composer_path }} show {{ item.name }} --no-ansi --no-interaction"
+    chdir: "{{ saml_proxy_install_dir }}/{{ item.instance }}"
+  loop: "{{ saml_proxy_composer_requirements }}"
+  loop_control:
+    label: "{{ item.instance }}: {{ item.name }}"
+  register: saml_proxy_composer_installed
+  changed_when: false
+  failed_when: false
+
+- name: Install the Composer modules
+  community.general.composer:
+    command: require
+    arguments: "--update-no-dev {{ item.item.name }} {{ item.item.version }}"
+    working_dir: "{{ saml_proxy_install_dir }}/{{ item.item.instance }}"
+    composer_executable: "{{ saml_proxy_composer_path }}"
+  environment:
+    COMPOSER_ALLOW_SUPERUSER: "1"
+  loop: "{{ saml_proxy_composer_installed.results }}"
+  when: >-
+    item.rc != 0
+    or (
+      item.item.version not in item.stdout
+      and (item.item.version | regex_replace('^v', '')) not in item.stdout
+    )
+  notify: Restart apache2

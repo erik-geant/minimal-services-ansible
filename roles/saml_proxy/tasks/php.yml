@@ -1,0 +1,9 @@
+---
+- name: Write the PHP Apache settings
+  ansible.builtin.template:
+    src: php.ini.j2
+    dest: /etc/php/8.3/apache2/conf.d/99-saml-proxy.ini
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart apache2

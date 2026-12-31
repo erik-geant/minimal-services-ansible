@@ -1,0 +1,34 @@
+<?php
+
+$config = [
+
+    // This is a authentication source which handles admin authentication.
+    'admin' => [
+        // The default is to use core:AdminPassword, but it can be replaced with
+        // any authentication source.
+        'core:AdminPassword',
+    ],
+
+
+    'terena-ldap' => [
+        'ldap:Ldap',
+        'connection_string' => 'ldap://{{ saml_proxy_idp_ldap_hostname | replace("\\", "\\\\") | replace("'", "\\'") }}',
+        'dnpattern' => '{{ saml_proxy_idp_ldap_dnpattern | replace("\\", "\\\\") | replace("'", "\\'") }}',
+        'search.base' => {{ saml_proxy_idp_ldap_search_base | to_json }},
+        'attributes' => {{ saml_proxy_idp_ldap_attributes | to_json }},
+        'encryption' => 'none',
+        'debug' => true,
+        'search.enable' => false,
+        'search.attributes' => {{ saml_proxy_idp_ldap_search_attributes | to_json }},
+{% if saml_proxy_idp_ldap_search_username | length > 0 %}
+        'search.username' => '{{ saml_proxy_idp_ldap_search_username | replace("\\", "\\\\") | replace("'", "\\'") }}',
+{% else %}
+        'search.username' => null,
+{% endif %}
+{% if saml_proxy_idp_ldap_search_password | length > 0 %}
+        'search.password' => '{{ saml_proxy_idp_ldap_search_password | replace("\\", "\\\\") | replace("'", "\\'") }}',
+{% else %}
+        'search.password' => null,
+{% endif %}
+    ],
+];

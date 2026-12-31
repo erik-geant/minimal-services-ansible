@@ -1,0 +1,13 @@
+--- ../bridge/src/SimpleSAML/Utils/XML.php	2023-09-07 13:08:29.000000000 +0200
++++ src/SimpleSAML/Utils/XML.php	2023-10-26 16:41:53.340497157 +0200
+@@ -135,9 +135,7 @@
+         }
+ 
+         $str = $this->formatXMLString($message);
+-        foreach (explode("\n", $str) as $line) {
+-            Logger::debug($line);
+-        }
++        Logger::notice("JSON " . hash('sha256', $str) . " " . json_encode($str));
+     }
+ 
+ 

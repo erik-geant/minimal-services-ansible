@@ -129,6 +129,12 @@
   roles:
     - monitoring
 
+- name: SAML SP proxy
+  hosts: saml_proxy
+  become: true
+  roles:
+    - saml_proxy
+
 # Keep this play last.
 - name: Report the firewall state
   hosts: surf

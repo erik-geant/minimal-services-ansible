@@ -280,3 +280,8 @@ firewall_hosts:
         protocol: tcp
         sources: [trusted-subnets, monitoring]
         reason: Prometheus reads the container metrics
+      - service: SAML SP proxy
+        port: 443
+        protocol: tcp
+        sources: [everyone]
+        reason: Service providers and users log in over HTTPS

@@ -1,0 +1,155 @@
+<?php
+
+/**
+ * The configuration of SimpleSAMLphp
+ */
+$httpUtils = new \SimpleSAML\Utils\HTTP();
+
+$config = [
+
+{% if saml_proxy_module_enable[saml_proxy_instance.name] is defined %}
+    'module.enable' => [
+{% for module, status in saml_proxy_module_enable[saml_proxy_instance.name].items() %}
+        '{{ module }}' => {{ status | bool | lower }},
+{% endfor %}
+    ],
+{% endif %}
+
+    'application' => [
+    ],
+    'timezone' => null,
+    'admin.protectmetadata' => false,
+    'trusted.url.domains' => {{ saml_proxy_fqdns | to_json }},
+    'trusted.url.regex' => false,
+    'enable.http_post' => false,
+    'assertion.allowed_clock_skew' => 180,
+
+    'debug' => [
+        'saml' => true,
+        'backtraces' => true,
+        'validatexml' => false,
+    ],
+
+    'logging.facility' => defined('LOG_LOCAL5') ? constant('LOG_LOCAL5') : LOG_USER,
+    'logging.logfile' => 'simplesamlphp.log',
+
+    // 'proxy' => null,
+
+    // 'database.dsn' => 'mysql:host=localhost;dbname=saml',
+    // 'database.username' => 'simplesamlphp',
+    // 'database.password' => 'secret',
+    // 'database.options' => [],
+    // 'database.prefix' => '',
+    // 'database.driver_options' => [],
+    // 'database.persistent' => false,
+    // 'database.secondaries' => [
+    // ],
+
+    'enable.saml20-idp' => true,
+    // 'enable.adfs-idp' => false,
+
+    'session.duration' => 8 * (60 * 60), // 8 hours.
+    'session.datastore.timeout' => (4 * 60 * 60), // 4 hours
+    'session.state.timeout' => (60 * 60), // 1 hour
+    'session.cookie.name' => 'SimpleSAMLSessionID',
+    'session.cookie.lifetime' => 0,
+    'session.cookie.path' => '/',
+    'session.cookie.domain' => '',
+    'session.cookie.secure' => true,
+    'session.cookie.samesite' => $httpUtils->canSetSameSiteNone() ? 'None' : null,
+    'session.phpsession.cookiename' => 'SimpleSAML', # FIXME do we need to customise this?
+    'session.phpsession.savepath' => null,
+    'session.phpsession.httponly' => true,
+    'session.authtoken.cookiename' => 'SimpleSAMLAuthToken',
+    'session.rememberme.enable' => false,
+    'session.rememberme.checked' => false,
+    'session.rememberme.lifetime' => (14 * 86400),
+    'memcache_store.servers' => [
+        [
+            ['hostname' => 'localhost'],
+        ],
+    ],
+    'memcache_store.prefix' => '',
+    'memcache_store.expires' => 36 * (60 * 60), // 36 hours.
+
+    'language.cookie.name' => 'language',
+    'language.cookie.domain' => '',
+    'language.cookie.path' => '/',
+    'language.cookie.secure' => true,
+    'language.cookie.httponly' => false,
+    'language.cookie.lifetime' => (60 * 60 * 24 * 900),
+    'language.cookie.samesite' => $httpUtils->canSetSameSiteNone() ? 'None' : null,
+
+    'theme.use' => 'geant:tnc',
+    'theme.controller' => '\SimpleSAML\Module\geant\ThemeTncController',
+
+    'template.auto_reload' => false,
+    'production' => true,
+    'assets' => [
+        'caching' => [
+            'max_age' => 86400,
+            'etag' => false,
+        ],
+    ],
+
+    // 'idpdisco.enableremember' => true,
+    // 'idpdisco.rememberchecked' => true,
+    // 'idpdisco.validate' => true,
+    // 'idpdisco.extDiscoveryStorage' => null,
+    // 'idpdisco.layout' => 'dropdown',
+
+    'authproc.sp' => [
+        90 => 'core:LanguageAdaptor',
+    ],
+
+    'metadata.sources' => [
+        [
+            'type' => 'flatfile',
+            'directory' => '{{ saml_proxy_config_dir }}/{{ saml_proxy_instance.name }}/metadata'
+        ],
+{% for source in saml_proxy_enabled_metarefresh_sources %}
+        [
+            'type' => 'flatfile',
+            'directory' => '{{ saml_proxy_config_dir }}/{{ saml_proxy_instance.name }}/metadata/metarefresh/{{ source }}'
+        ],
+{% endfor %}
+    ],
+    'metadata.sign.enable' => false,
+
+    'metadata.sign.privatekey' => null,
+    'metadata.sign.privatekey_pass' => null,
+    'metadata.sign.certificate' => null,
+
+    // 'store.type'                    => 'phpsession',
+    // 'store.sql.dsn'                 => 'sqlite:/path/to/sqlitedatabase.sq3',
+    // 'store.sql.username' => null,
+    // 'store.sql.password' => null,
+    // 'store.sql.prefix' => 'SimpleSAMLphp',
+    // 'store.sql.options' => [],
+    // 'store.redis.host' => 'localhost',
+    // 'store.redis.port' => 6379,
+    // 'store.redis.username' => '',
+    // 'store.redis.password' => '',
+    // 'store.redis.prefix' => 'SimpleSAMLphp',
+    // 'store.redis.mastergroup' => 'mymaster',
+    // 'store.redis.sentinels' => [],
+
+    /*********************
+     | IdP/SP PROXY MODE |
+     *********************/
+
+    /*
+     * If the IdP in front of SimpleSAMLphp in IdP/SP proxy mode sends
+     * AuthnContextClassRef, decide whether the AuthnContextClassRef will be
+     * processed by the IdP/SP proxy or if it will be passed to the SP behind
+     * the IdP/SP proxy.
+     */
+    'proxymode.passAuthnContextClassRef' => false, # FIXME this looks useful!
+
+    # Configuration items that are common to all instances
+    # We place this all the way at the end, so that any options that are accidentally set
+    # earlier, will be overwritten
+    {% include 'config_common.j2' %}
+
+    'validate.authnrequest' => false
+];

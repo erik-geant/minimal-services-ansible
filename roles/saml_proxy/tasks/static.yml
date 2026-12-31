@@ -1,0 +1,46 @@
+---
+- name: Create the SimpleSAMLphp config folder
+  ansible.builtin.file:
+    path: "{{ saml_proxy_config_dir }}"
+    state: directory
+    owner: root
+    group: www-data
+    mode: "0750"
+
+- name: Create the SimpleSAMLphp instance config folders
+  ansible.builtin.file:
+    path: "{{ saml_proxy_config_dir }}/{{ item.name }}"
+    state: directory
+    owner: root
+    group: www-data
+    mode: "0750"
+  loop: "{{ saml_proxy_instances }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Copy the static SimpleSAMLphp files
+  ansible.builtin.copy:
+    src: "config/{{ item.name }}/"
+    dest: "{{ saml_proxy_config_dir }}/{{ item.name }}/"
+    owner: root
+    group: www-data
+    mode: "0644"
+    directory_mode: "0750"
+  loop: "{{ saml_proxy_instances }}"
+  loop_control:
+    label: "{{ item.name }}"
+  notify: Restart apache2
+
+- name: Write the SimpleSAMLphp signing private keys
+  ansible.builtin.copy:
+    content: "{{ item.content | trim }}\n"
+    dest: "{{ saml_proxy_config_dir }}/{{ item.instance }}/cert/{{ item.file }}"
+    owner: root
+    group: www-data
+    mode: "0640"
+  loop: "{{ saml_proxy_private_key_files }}"
+  loop_control:
+    label: "{{ item.instance }}/{{ item.file }}"
+  no_log: true
+  diff: false
+  notify: Restart apache2

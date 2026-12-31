@@ -1,0 +1,16 @@
+diff -Nru discopower/src/PowerIdPDisco.php discopower-patched/src/PowerIdPDisco.php
+--- discopower/src/PowerIdPDisco.php	2023-01-23 20:14:00.000000000 +0100
++++ discopower-patched/src/PowerIdPDisco.php	2023-03-13 18:41:14.620049218 +0100
+@@ -223,7 +223,11 @@
+         $list = parent::filterList($list);
+ 
+         try {
+-            $spmd = $this->metadata->getMetaData($this->spEntityId, 'saml20-sp-remote');
++            $httpUtils = new Utils\HTTP();
++            $returnState = $httpUtils->parseQueryString(parse_url($_GET['return'], PHP_URL_QUERY));
++            $stateId = Auth\State::parseStateID($returnState['AuthID']);
++            $stateUrl = $httpUtils->parseQueryString(parse_url($stateId['url'], PHP_URL_QUERY));
++            $spmd = $this->metadata->getMetaData($stateUrl['spentityid'], 'saml20-sp-remote');
+         } catch (Exception $e) {
+             if (
+                 $this->discoconfig->getOptionalBoolean('useunsafereturn', false)

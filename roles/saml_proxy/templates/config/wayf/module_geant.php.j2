@@ -1,0 +1,21 @@
+<?php
+/*
+ * Configuration for the geant module.
+ *
+ */
+
+
+$config = [
+
+    # Account linker database related
+    'class' => 'accountLinker:SQLStore',
+    'dsn' => 'pgsql:dbname={{ saml_proxy_accountlinker_dbname }}{% if saml_proxy_accountlinker_hostname | length > 0 %};host={{ saml_proxy_accountlinker_hostname }}{% endif %}',
+    'username' => '{{ saml_proxy_accountlinker_username }}',
+    'password' => '{{ saml_proxy_accountlinker_password | replace("\\", "\\\\") | replace("'", "\\'") }}',
+
+    # Theme related
+    'tnc_pics' => json_decode('{{ saml_proxy_wayf_tnc_pics | to_json | from_json | to_nice_json }}', true),
+    'tncs' => json_decode('{{ saml_proxy_wayf_tncs | to_json | from_json | to_nice_json }}', true),
+
+];
+?>

@@ -1,0 +1,13 @@
+diff -Nru simplesamlphp-2.3.7-patched/src/SimpleSAML/Auth/ProcessingChain.php simplesamlphp-2.3.7/src/SimpleSAML/Auth/ProcessingChain.php
+--- simplesamlphp-2.3.7-patched/src/SimpleSAML/Auth/ProcessingChain.php	2025-03-11 19:01:04.000000000 +0100
++++ simplesamlphp-2.3.7/src/SimpleSAML/Auth/ProcessingChain.php	2025-03-13 11:19:34.366293675 +0100
+@@ -87,9 +87,6 @@
+             $spFilters = self::parseFilterList($spMetadata['authproc']);
+             self::addFilters($this->filters, $spFilters);
+         }
+-
+-        Logger::debug('Filter config for ' . $idpMetadata['entityid'] . '->' .
+-                      $spMetadata['entityid'] . ': ' . str_replace("\n", '', print_r($this->filters, true)));
+     }
+ 
+ 

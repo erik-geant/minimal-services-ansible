@@ -1,0 +1,37 @@
+# Managed by the saml_proxy role (minimal-services-ansible).
+<VirtualHost *:443>
+    ServerName {{ saml_proxy_fqdns[0] }}
+{% for alias in saml_proxy_fqdns[1:] %}
+    ServerAlias {{ alias }}
+{% endfor %}
+
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-XSS-Protection "1; mode=block"
+    Header always set Strict-Transport-Security "{{ saml_proxy_hsts_header }}"
+    Header always set Content-Security-Policy "default-src data: https:; script-src 'self'; style-src https: 'unsafe-inline';"
+
+    SSLEngine on
+    SSLCipherSuite {{ saml_proxy_apache_ssl_cipher }}
+    SSLProtocol {{ saml_proxy_apache_ssl_protocol }}
+    SSLHonorCipherOrder On
+    SSLCompression off
+    SSLCertificateFile {{ saml_proxy_apache_ssl_cert }}
+    SSLCertificateKeyFile {{ saml_proxy_apache_ssl_key }}
+
+    DocumentRoot {{ saml_proxy_apache_docroot }}
+
+{% for saml_proxy_instance in saml_proxy_instances %}
+    # Specific config for '{{ saml_proxy_instance.name }}'
+    Alias /{{ saml_proxy_instance.name }}/ {{ saml_proxy_current_dir }}/{{ saml_proxy_instance.name }}/public/
+    Alias /{{ saml_proxy_instance.name }} {{ saml_proxy_current_dir }}/{{ saml_proxy_instance.name }}/public/
+    <Directory "{{ saml_proxy_current_dir }}/{{ saml_proxy_instance.name }}/public">
+        Options FollowSymLinks
+        AllowOverride None
+        Require all granted
+        SetEnv SIMPLESAMLPHP_CONFIG_DIR "{{ saml_proxy_config_dir }}/{{ saml_proxy_instance.name }}"
+    </Directory>
+{% endfor %}
+
+    ErrorLog ${APACHE_LOG_DIR}/saml-proxy-error.log
+    CustomLog ${APACHE_LOG_DIR}/saml-proxy-access.log combined
+</VirtualHost>

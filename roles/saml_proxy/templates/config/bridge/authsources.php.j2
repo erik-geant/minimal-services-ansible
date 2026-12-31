@@ -1,0 +1,27 @@
+<?php
+
+$config = [
+
+    'admin' => [
+        'core:AdminPassword',
+    ],
+
+    'google' => [
+        'authoauth2:OAuth2',
+        'template' => 'GoogleOIDC',
+        'clientId' => '{{ saml_proxy_bridge_google_client_id | replace("\\", "\\\\") | replace("'", "\\'") }}',
+        'clientSecret' => '{{ saml_proxy_bridge_google_client_secret | replace("\\", "\\\\") | replace("'", "\\'") }}',
+    ],
+
+    'linkedin' => [
+        'authoauth2:LinkedInV2Auth',
+        'clientId' => '{{ saml_proxy_bridge_linkedin_client_id | replace("\\", "\\\\") | replace("'", "\\'") }}',
+        'clientSecret' => '{{ saml_proxy_bridge_linkedin_client_secret | replace("\\", "\\\\") | replace("'", "\\'") }}',
+    ],
+
+    'bitbucket' => [
+        'authoauth2:BitbucketAuth',
+        'clientId' => '{{ saml_proxy_bridge_bitbucket_client_id | replace("\\", "\\\\") | replace("'", "\\'") }}',
+        'clientSecret' => '{{ saml_proxy_bridge_bitbucket_client_secret | replace("\\", "\\\\") | replace("'", "\\'") }}',
+    ],
+];

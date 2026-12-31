@@ -1,0 +1,11 @@
+# {{ ansible_managed }}
+{{ saml_proxy_log_dir }}/{{ saml_proxy_instance.name }}/simplesamlphp.log {
+  daily
+  missingok
+  rotate 3650
+  compress
+  delaycompress
+  notifempty
+  create {{ '640 www-data www-data' if saml_proxy_instance.name == 'bridge' else '644 www-data ' ~ saml_proxy_log_group }}
+  sharedscripts
+}

@@ -1,0 +1,597 @@
+---
+# SimpleSAMLphp installation.
+saml_proxy_version: "2.3.7"
+saml_proxy_version_checksum: "sha256:ef1ceaff766289a8689c139b77dc64acf48ebc3f07788fd11410144130c67773"
+saml_proxy_src_dir: /usr/src
+saml_proxy_base_dir: /opt/simplesamlphp
+saml_proxy_install_dir: "{{ saml_proxy_base_dir }}/simplesamlphp-{{ saml_proxy_version }}"
+saml_proxy_current_dir: "{{ saml_proxy_base_dir }}/current"
+saml_proxy_config_dir: /etc/simplesamlphp
+saml_proxy_log_dir: /var/log/simplesamlphp
+saml_proxy_data_dir: /var/lib/simplesamlphp
+saml_proxy_cache_dir: /var/cache/simplesamlphp
+saml_proxy_temp_dir: /tmp/simplesaml
+
+# The three SimpleSAMLphp instances on the host.
+saml_proxy_instances:
+  - name: wayf
+  - name: bridge
+  - name: idp
+
+# Public names of the host. The first name is the main name. Extra names
+# become Apache ServerAlias entries and are sent as trusted URL domains.
+saml_proxy_fqdns:
+  - "{{ ansible_fqdn }}"
+
+# Set to prod on the production host. The default is the acceptance one.
+saml_proxy_environment: acc
+saml_proxy_guestidp_entity_id: >-
+  {{
+    'https://guestidp.aai.geant.org/idp/'
+    if saml_proxy_environment == 'prod'
+    else 'https://guestidp.acc.aai.geant.org/idp/'
+  }}
+saml_proxy_enabled_metarefresh_sources:
+  - edugain
+  - bilateral
+
+# SimpleSAMLphp module switches per instance.
+saml_proxy_module_enable:
+  wayf:
+    admin: true
+    core: true
+    saml: true
+    modinfo: true
+    discopower: true
+    geant: true
+    ldap: true
+  bridge:
+    admin: true
+    core: true
+    saml: true
+    modinfo: true
+    authoauth2: true
+    authtwitter: true
+  idp:
+    admin: true
+    core: true
+    saml: true
+    modinfo: true
+    ldap: true
+
+# Composer and the modules installed with it.
+saml_proxy_composer_version: "2.6.5"
+saml_proxy_composer_checksum: "sha256:9a18e1a3aadbcb94c1bafd6c4a98ff931f4b43a456ef48575130466e19f05dd6"
+saml_proxy_composer_path: /usr/local/bin/composer
+saml_proxy_composer_requirements:
+  - instance: wayf
+    name: simplesamlphp/simplesamlphp-module-discopower
+    version: v1.4.1
+  - instance: bridge
+    name: cirrusidentity/simplesamlphp-module-authoauth2
+    version: v4.0.0
+  - instance: idp
+    name: simplesamlphp/simplesamlphp-module-ldap
+    version: v2.4.3
+
+# GEANT module, installed with git into the wayf instance.
+saml_proxy_wayf_geant_module_repo: https://github.com/GEANT/simplesaml-module-geant.git
+saml_proxy_wayf_geant_module_version: v2.3.0
+
+# Packages needed by Apache, PHP 8.3, SimpleSAMLphp and the composer modules.
+saml_proxy_apt_packages:
+  - acl
+  - apache2
+  - ca-certificates
+  - git
+  - libapache2-mod-php8.3
+  - logrotate
+  - openssl
+  - patch
+  - php8.3-cli
+  - php8.3-common
+  - php8.3-curl
+  - php8.3-intl
+  - php8.3-ldap
+  - php8.3-mbstring
+  - php8.3-pgsql
+  - php8.3-sqlite3
+  - php-twig
+  - php8.3-xml
+  - php8.3-yaml
+  - php8.3-zip
+  - rsyslog
+  - unzip
+  - zlib1g
+
+# Common SimpleSAMLphp settings. The instance name is the loop variable in
+# the templates.
+saml_proxy_admin_checkforupdates: false
+saml_proxy_baseurlpath: "{{ saml_proxy_instance.name }}/"
+saml_proxy_certdir: "{{ saml_proxy_config_dir }}/{{ saml_proxy_instance.name }}/cert/"
+saml_proxy_logging_handler: file
+saml_proxy_logging_level: NOTICE
+saml_proxy_loggingdir: "{{ saml_proxy_log_dir }}/{{ saml_proxy_instance.name }}/"
+saml_proxy_datadir: "{{ saml_proxy_data_dir }}/{{ saml_proxy_instance.name }}/data/"
+saml_proxy_cachedir: "{{ saml_proxy_cache_dir }}/{{ saml_proxy_instance.name }}/"
+saml_proxy_tempdir: "{{ saml_proxy_temp_dir }}-{{ saml_proxy_instance.name }}"
+saml_proxy_technicalcontact_name: "GÉANT AAI team"
+saml_proxy_technicalcontact_email: "mailto:aai@geant.org"
+saml_proxy_logging_processname: "simplesamlphp.{{ saml_proxy_instance.name }}"
+saml_proxy_errorreporting: false
+saml_proxy_showerrors: true
+saml_proxy_log_group: adm
+
+# Wayf account linker database connection.
+saml_proxy_accountlinker_dbname: account_linker_dev1
+saml_proxy_accountlinker_hostname: localhost
+saml_proxy_accountlinker_username: ssp
+
+# Wayf discovery and metadata snippets.
+saml_proxy_wayf_acs:
+  - index: 0
+    Binding: urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST
+    Location: "https://{{ saml_proxy_fqdns[0] }}/wayf/module.php/saml/sp/saml2-acs.php/default-sp"
+  - index: 1
+    Binding: urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Artifact
+    Location: "https://{{ saml_proxy_fqdns[0] }}/wayf/module.php/saml/sp/saml2-acs.php/default-sp"
+  - index: 2
+    Binding: urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST
+    Location: https://proxy.aai.geant.org/geant/acs/post
+  - index: 3
+    Binding: urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST
+    Location: https://proxy.acc.aai.geant.org/geant/acs/post
+
+saml_proxy_wayf_smartattrs: |
+  // Start of included smartattrs template
+  20 => [
+      'class' => 'geant:SmartAttrs',
+  ],
+  // End of included template
+
+saml_proxy_wayf_sp_snippet_1: |
+  // Start of included sp_snippet_1 template
+  'discopower.filter' => [
+      'entities.exclude' => [
+          '{{ saml_proxy_guestidp_entity_id }}',
+      ],
+  ],
+  // End of included sp_snippet_1 template
+
+# IdP LDAP authentication source.
+saml_proxy_idp_ldap_search_base:
+  - dc=terena,dc=org
+saml_proxy_idp_ldap_attributes:
+  - mail
+  - uid
+  - sn
+  - givenName
+  - cn
+  - entryDN
+saml_proxy_idp_ldap_search_attributes:
+  - uid
+  - mail
+
+# PHP settings for the Apache module.
+saml_proxy_php_ini:
+  PHP:
+    memory_limit: 2G
+    error_log: "{{ saml_proxy_log_dir }}/php_err.log"
+    error_reporting: E_ALL
+  "mail function":
+    mail.force_extra_parameters: -faai@geant.org
+  opcache:
+    opcache.memory_consumption: 1024
+
+# Apache virtual host. The role generates a self-signed certificate when the
+# certificate and key files are both missing.
+saml_proxy_apache_docroot: /var/www/html
+saml_proxy_hsts_header: "max-age=31536000"
+saml_proxy_apache_ssl_cert: /etc/ssl/certs/saml-proxy.crt
+saml_proxy_apache_ssl_key: /etc/ssl/private/saml-proxy.key
+saml_proxy_apache_ssl_cipher: >-
+  ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:DHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES256-GCM-SHA384
+saml_proxy_apache_ssl_protocol: "all -SSLv3 -TLSv1 -TLSv1.1"
+
+# PostgreSQL for the wayf account linker. Network clients are listed as
+# networks (for example 192.0.2.0/24). Keep real networks out of this public
+# repository; put them in the encrypted vault file when they are needed.
+saml_proxy_postgresql_version: "16"
+saml_proxy_postgresql_packages:
+  - postgresql
+  - postgresql-contrib
+  - python3-psycopg2
+saml_proxy_trusted_networks: []
+
+# Secrets and internal settings. Leave them empty here. The real values go
+# into inventory/host_vars/saml-proxy/vault.yml, encrypted with ansible-vault.
+saml_proxy_admin_password: ""
+saml_proxy_wayf_secret_salt: ""
+saml_proxy_bridge_secret_salt: ""
+saml_proxy_idp_secret_salt: ""
+saml_proxy_secret_salts:
+  wayf: "{{ saml_proxy_wayf_secret_salt }}"
+  bridge: "{{ saml_proxy_bridge_secret_salt }}"
+  idp: "{{ saml_proxy_idp_secret_salt }}"
+
+saml_proxy_wayf_server_oldstuff_private_key: ""
+saml_proxy_wayf_server_private_key: ""
+saml_proxy_wayf_sp_private_key: ""
+saml_proxy_bridge_server_private_key: ""
+saml_proxy_idp_server_private_key: ""
+saml_proxy_private_key_files:
+  - instance: wayf
+    file: server_oldstuff.key
+    content: "{{ saml_proxy_wayf_server_oldstuff_private_key }}"
+  - instance: wayf
+    file: server.key
+    content: "{{ saml_proxy_wayf_server_private_key }}"
+  - instance: wayf
+    file: sp.key
+    content: "{{ saml_proxy_wayf_sp_private_key }}"
+  - instance: bridge
+    file: server.key
+    content: "{{ saml_proxy_bridge_server_private_key }}"
+  - instance: idp
+    file: server.key
+    content: "{{ saml_proxy_idp_server_private_key }}"
+
+saml_proxy_accountlinker_password: ""
+saml_proxy_sa_ro_password: ""
+
+saml_proxy_bridge_google_client_id: ""
+saml_proxy_bridge_google_client_secret: ""
+saml_proxy_bridge_linkedin_client_id: ""
+saml_proxy_bridge_linkedin_client_secret: ""
+saml_proxy_bridge_bitbucket_client_id: ""
+saml_proxy_bridge_bitbucket_client_secret: ""
+
+saml_proxy_idp_ldap_hostname: ""
+saml_proxy_idp_ldap_dnpattern: ""
+saml_proxy_idp_ldap_search_username: ""
+saml_proxy_idp_ldap_search_password: ""
+
+saml_proxy_wayf_tncs:
+  1998:
+    location: Dresden
+    url: https://web.archive.org/web/19981206233229/http://www.terena.nl/conf/tnc98/
+  1999:
+    location: Lund
+    url:
+  2000:
+    location: Lisbon
+    url: https://web.archive.org/web/20060813121452/http://tnc2000.terena.nl/
+  2001:
+    location: Antalya
+    url: https://web.archive.org/web/20060813110802/http://tnc2001.terena.nl/
+  2002:
+    location: Limerick
+    url: https://web.archive.org/web/20060813082501/http://tnc2002.terena.nl/
+  2003:
+    location: Zagreb
+    url: https://web.archive.org/web/20060813143742/http://tnc2003.terena.nl/
+  2004:
+    location: Rhodes
+    url: https://web.archive.org/web/20060621221640/http://tnc2004.terena.nl/
+  2005:
+    location: Poznań
+    url: https://web.archive.org/web/20060813121537/http://tnc2005.terena.nl/
+  2006:
+    location: Catania
+    url: https://web.archive.org/web/20110705135332/http://www.terena.org/events/tnc2006/
+  2007:
+    location: Lyngby
+    url: https://web.archive.org/web/20070416162506/http://tnc2007.terena.org/
+  2008:
+    location: Bruges
+    url: https://web.archive.org/web/20080609083002/http://tnc2008.terena.org/
+  2009:
+    location: Málaga
+    url: https://web.archive.org/web/20090713122818/http://tnc2009.terena.org/
+  2010:
+    location: Vilnius
+    url: https://web.archive.org/web/20100629004844/http://tnc2010.terena.org/
+  2011:
+    location: Prague
+    url: https://web.archive.org/web/20110725061609/https://tnc2011.terena.org/
+  2012:
+    location: Reykjavík
+    url: https://web.archive.org/web/20120813075030/https://tnc2012.terena.org/
+  2013:
+    location: Maastricht
+    url: https://web.archive.org/web/20130805230709/https://tnc2013.terena.org/
+  2014:
+    location: Dublin
+    url: https://web.archive.org/web/20140703120410/tnc2014.terena.org
+  2015:
+    location: Porto
+    url: https://web.archive.org/web/20150922143716/https://tnc15.terena.org/
+  2016:
+    location: Prague
+    url: https://web.archive.org/web/20161109230206/https://tnc16.geant.org/
+  2017:
+    location: Linz
+    url: https://tnc17.geant.org/
+  2018:
+    location: Trondheim
+    url: https://tnc18.geant.org/
+  2019:
+    location: Tallinn
+    url: https://tnc19.geant.org/
+  2022:
+    location: Trieste
+    url: https://tnc22.geant.org/
+  2023:
+    location: Tirana
+    url: https://tnc23.geant.org/
+
+saml_proxy_wayf_tnc_pics:
+  - filename: tnc2004_1.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2004/m605.jpg
+  - filename: tnc2004_2.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2004/m578.jpg
+
+  - filename: tnc2005_1.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2005/sunday/x776.jpg
+  - filename: tnc2005_2.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2005/sunday/x779.jpg
+  - filename: tnc2005_3.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2005/wednesday/x1058.jpg
+  - filename: tnc2005_4.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2005/wednesday/x1070.jpg
+  - filename: tnc2005_5.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2005/thursday/x1094.jpg
+
+  - filename: tnc2006_1.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2006/x218.jpg
+  - filename: tnc2006_2.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2006/monday/x200.jpg
+  - filename: tnc2006_3.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2006/monday/x271.jpg
+  - filename: tnc2006_4.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2006/wednesday/x391.jpg
+  - filename: tnc2006_5.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2006/wednesday/x508.jpg
+
+  - filename: tnc2007_1.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2007/monday/tIMG_1357.jpg
+  - filename: tnc2007_2.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2007/wednesday/tIMG_1417.jpg
+  - filename: tnc2007_3.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2007/wednesday/tIMG_1414.jpg
+  - filename: tnc2007_4.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2007/wednesday/tIMG_1416x.jpg
+
+  - filename: tnc2008_1.jpg
+    copyright: GÉANT
+    original_url: https://geant.app.box.com/file/51141568189
+  - filename: tnc2008_2.jpg
+    copyright: GÉANT
+    original_url: https://geant.app.box.com/file/51140792249
+  - filename: tnc2008_3.jpg
+    copyright: GÉANT
+    original_url: https://geant.app.box.com/file/51140799185
+
+  - filename: tnc2009_1.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2009/AC_Hotels_Malaga_Palacio_Roof_2.jpg
+  - filename: tnc2009_2.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2009/monday/tIMG_3637.jpg
+  - filename: tnc2009_3.jpg
+    copyright: GÉANT
+    original_url: https://geant.app.box.com/file/51140280789
+  - filename: tnc2009_4.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2009/tuesday/tIMG_3785.jpg
+  - filename: tnc2009_5.jpg
+    copyright: iNET.HAW-Hamburg
+    original_url: https://inet.haw-hamburg.de/gallery/tnc09/P1000200.JPG
+
+  - filename: tnc2010_1.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2010/tuesday/tIMG_0491.jpg
+  - filename: tnc2010_2.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2010/tuesday/tIMG_0502.jpg
+  - filename: tnc2010_3.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2010/wednesday/tIMG_5640.jpg
+  - filename: tnc2010_4.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2010/wednesday/tIMX_5648.jpg
+  - filename: tnc2010_5.jpg
+    copyright: GÉANT
+    original_url: https://geant.app.box.com/file/1408474917065
+  - filename: tnc2010_6.jpg
+    copyright: GÉANT
+    original_url: https://geant.app.box.com/file/1408468976584
+  - filename: tnc2010_7.jpg
+    copyright: GÉANT
+    original_url: https://geant.app.box.com/file/1408476903681
+  - filename: tnc2010_8.jpg
+    copyright: GÉANT
+    original_url: https://geant.app.box.com/file/1408476633301
+
+  - filename: tnc2011_1.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2011/monday/IMG_1724.JPG
+  - filename: tnc2011_2.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2011/tuesday/IMG_1753.JPG
+  - filename: tnc2011_3.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2011/tuesday/IMG_1823.JPG
+  - filename: tnc2011_4.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2011/tuesday/IMG_1840.JPG
+  - filename: tnc2011_5.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2011/wednesday/IMG_1912.JPG
+  - filename: tnc2011_6.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2011/wednesday/IMG_1924.JPG
+
+  - filename: tnc2012_1.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2012/sunday/IMG_2259.JPG
+  - filename: tnc2012_2.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2012/wednesday/IMG_5821.JPG
+  - filename: tnc2012_3.jpg
+    copyright: GÉANT
+    original_url: https://geant.app.box.com/file/1408480802108
+  - filename: tnc2012_4.jpg
+    copyright: GÉANT
+    original_url: https://geant.app.box.com/file/1408477329500
+  - filename: tnc2012_5.jpg
+    copyright: GÉANT
+    original_url: https://geant.app.box.com/file/1408472840851
+  - filename: tnc2012_6.jpg
+    copyright: GÉANT
+    original_url: https://geant.app.box.com/file/1408470421490
+  - filename: tnc2012_7.jpg
+    copyright: GÉANT
+    original_url: https://geant.app.box.com/file/1408479474231
+  - filename: tnc2012_8.jpg
+    copyright: GÉANT
+    original_url: https://geant.app.box.com/file/1408477863657
+  - filename: tnc2012_9.jpg
+    copyright: GÉANT
+    original_url: https://geant.app.box.com/file/1408473774263
+  - filename: tnc2012_10.jpg
+    copyright: GÉANT
+    original_url: https://geant.app.box.com/file/1408480127780
+
+  - filename: tnc2013_1.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2013/sunday/IMG_1548.JPG
+  - filename: tnc2013_2.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2013/tuesday/IMG_1632.JPG
+  - filename: tnc2013_3.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2013/tuesday/IMG_1686.JPG
+  - filename: tnc2013_4.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2013/wednesday/IMG_1829.JPG
+  - filename: tnc2013_5.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2013/wednesday/IMG_1837.JPG
+
+  - filename: tnc2014_1.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2014/satsun/IMG_4660.JPG
+  - filename: tnc2014_2.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2014/satsun/IMG_4682.JPG
+  - filename: tnc2014_3.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc2014/wednesday/IMG_4951.JPG
+
+  - filename: tnc2015_1.jpg
+    copyright: GÉANT
+    original_url: https://geant.app.box.com/file/1408486060794
+  - filename: tnc2015_2.jpg
+    copyright: GÉANT
+    original_url: https://geant.app.box.com/file/1408475613174
+  - filename: tnc2015_3.jpg
+    copyright: GÉANT
+    original_url: https://geant.app.box.com/file/1408466730970
+  - filename: tnc2015_4.jpg
+    copyright: GÉANT
+    original_url: https://geant.app.box.com/file/1408474665430
+
+  - filename: tnc2016_1.jpg
+    copyright: GÉANT
+    original_url: https://geant.app.box.com/file/1408472029558
+  - filename: tnc2016_2.jpg
+    copyright: GÉANT
+    original_url: https://geant.app.box.com/file/1408477425055
+
+  - filename: tnc2017_1.jpg
+    copyright: GÉANT
+    original_url: https://geant.app.box.com/file/1408480100863
+  - filename: tnc2017_2.jpg
+    copyright: GÉANT
+    original_url: https://geant.app.box.com/file/1408482424071
+
+  - filename: tnc2018_1.jpg
+    copyright: GÉANT
+    original_url: https://geant.app.box.com/file/1408497558025
+  - filename: tnc2018_2.jpg
+    copyright: GÉANT
+    original_url: https://geant.app.box.com/file/1408497640074
+  - filename: tnc2018_3.jpg
+    copyright: GÉANT
+    original_url: https://geant.app.box.com/file/1408493065876
+  - filename: tnc2018_4.jpg
+    copyright: GÉANT
+    original_url: https://geant.app.box.com/file/1408495504369
+
+  - filename: tnc2019_1.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc19/monday/IMG_2904.JPG
+  - filename: tnc2019_2.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc19/monday/IMG_2912.JPG
+  - filename: tnc2019_3.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc19/sunday/IMG_2813.JPG
+  - filename: tnc2019_4.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc19/tuesday/IMG_3253.JPG
+  - filename: tnc2019_5.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc19/tuesday/IMG_3216.JPG
+  - filename: tnc2019_6.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc19/tuesday/IMG_3133.JPG
+  - filename: tnc2019_7.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc19/sunday/IMG_2832.JPG
+
+  - filename: tnc2022_1.jpg
+    copyright: GÉANT
+    original_url: https://geant.app.box.com/file/980572986191
+  - filename: tnc2022_2.jpg
+    copyright: GÉANT
+    original_url: https://geant.app.box.com/file/980564234582
+  - filename: tnc2022_3.jpg
+    copyright: GÉANT
+    original_url: https://www.flickr.com/photos/geant/52167954250/in/album-72177720300021207/
+  - filename: tnc2022_4.jpg
+    copyright: GÉANT
+    original_url: https://www.flickr.com/photos/geant/52193673395/in/album-72177720300307988/
+  - filename: tnc2022_5.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc22/trieste-view.jpg
+
+  - filename: tnc2023_1.jpg
+    copyright: GÉANT
+    original_url: https://geant.app.box.com/file/1408507598332
+  - filename: tnc2023_2.jpg
+    copyright: GÉANT
+    original_url: https://geant.app.box.com/file/1408511082237
+  - filename: tnc2023_3.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc23/pano.jpg
+  - filename: tnc2023_4.jpg
+    copyright: Martin Bech
+    original_url: http://bech.deic.dk/tnc23/thursday/IMG_5493.JPG
