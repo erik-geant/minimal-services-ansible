@@ -6,7 +6,7 @@ A VM gets the firewall only when its entry in `firewall/ports.yml` says `enforce
 
 ## The mapping
 
-`firewall/ports.yml` lists the open ports of each host. SSH is not in it, because the role opens 22/tcp to whoever `firewall_ssh_sources` lists (by default everyone; the inventory sets it to `trusted-subnets`). Each host has these fields.
+`firewall/ports.yml` lists the open ports of each host. SSH is not in it, because the role opens 22/tcp to whoever `firewall_ssh_sources` lists (by default everyone; the inventory sets it to every VM in the project plus `trusted-subnets`). Each host has these fields.
 
 | Field | What it is |
 |---|---|
@@ -126,7 +126,7 @@ sudo systemctl disable --now surf-firewall
 |---|---|---|
 | `firewall_mapping_file` | `firewall/ports.yml` | The mapping |
 | `firewall_vault_file` | `firewall/vault.yml` | The addresses of the private sources |
-| `firewall_ssh_sources` | `[everyone]` | Who may open an SSH connection. The inventory sets it to `[trusted-subnets]`. Its list must include the address that Ansible connects from. |
+| `firewall_ssh_sources` | `[everyone]` | Who may open an SSH connection. The inventory sets it to every VM in the project plus `[trusted-subnets]`. Its list must include the address that Ansible connects from. |
 | `firewall_rollback_seconds` | `60` | When the VM restores its previous rules |
 | `firewall_connect_seconds` | `25` | How long to try the new SSH connection. Keep it well below the value above. |
 | `firewall_tracking_seconds` | `60` | How long to track connections before the first load |
