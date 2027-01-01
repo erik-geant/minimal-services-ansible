@@ -35,10 +35,11 @@
     group: root
     mode: "0644"
 
-# The file holds the RabbitMQ password, so only root may read it.
+# The file holds the RabbitMQ password, so only root may read it. No
+# comment header: the service parses it as JSON, and JSON has no comments.
 - name: Write the service config
   ansible.builtin.copy:
-    content: "{{ dashboard_health_header ~ dashboard_health_config | to_nice_json(indent=2) }}\n"
+    content: "{{ dashboard_health_config | to_nice_json(indent=2) }}\n"
     dest: "{{ dashboard_health_dir }}/health.json"
     owner: root
     group: root
