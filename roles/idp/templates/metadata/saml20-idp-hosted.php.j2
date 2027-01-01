@@ -131,16 +131,62 @@ $metadata[$neutral_entityid] = array(
      */
     'signature.algorithm' => 'http://www.w3.org/2001/04/xmldsig-more#rsa-sha256',
     'attributes.NameFormat' => 'urn:oasis:names:tc:SAML:2.0:attrname-format:uri',
-    'userid.attribute' => 'sAMAccountName',
+    'userid.attribute' => 'uid',
 
     'authproc' => array(
 
+        // Rename Entra claim URIs to the attribute names the hosted IdP releases.
         20 => array(
-            'class' => 'ldap:AttributeAddUsersGroups',
-            'authsource' => '{{ idp_auth_source | replace("\\", "\\\\") | replace("'", "\\'") }}',
-            'ldap.debug' => TRUE,
-            'ldap.product' => 'ActiveDirectory',
-            'ldap.timeout' => {{ idp_ldap_timeout | int }},
+            'class' => 'core:AttributeMap',
+{% for claim, attribute in idp_entra_claim_map.items() %}
+            '{{ claim | replace("\\", "\\\\") | replace("'", "\\'") }}' => '{{ attribute | replace("\\", "\\\\") | replace("'", "\\'") }}',
+{% endfor %}
+        ),
+
+        // Fill attributes that Entra may leave out, and keep groups and
+        // memberOf in sync. This runs before the SP authproc rules at 24/25.
+        22 => array(
+            'class' => 'core:PHP',
+            'code' => '
+            if (empty($attributes["sAMAccountName"])) {
+                $source = null;
+                if (!empty($attributes["userPrincipalName"][0])) {
+                    $source = $attributes["userPrincipalName"][0];
+                } elseif (!empty($attributes["mail"][0])) {
+                    $source = $attributes["mail"][0];
+                }
+                if ($source !== null) {
+                    $username = explode("@", $source, 2)[0];
+                    if ($username !== "") {
+                        $attributes["sAMAccountName"] = array($username);
+                    }
+                }
+            }
+            if (empty($attributes["userPrincipalName"]) && !empty($attributes["mail"][0])) {
+                $attributes["userPrincipalName"] = array($attributes["mail"][0]);
+            }
+            if (empty($attributes["mail"]) && !empty($attributes["userPrincipalName"][0])) {
+                $attributes["mail"] = array($attributes["userPrincipalName"][0]);
+            }
+            if (empty($attributes["displayName"])) {
+                if (!empty($attributes["entraName"][0])) {
+                    $attributes["displayName"] = array($attributes["entraName"][0]);
+                } elseif (!empty($attributes["givenName"][0]) && !empty($attributes["sn"][0])) {
+                    $attributes["displayName"] = array(
+                        $attributes["givenName"][0] . " " . $attributes["sn"][0],
+                    );
+                }
+            }
+            if (empty($attributes["entraObjectId"]) && !empty($attributes["entraNameID"][0])) {
+                $attributes["entraObjectId"] = array($attributes["entraNameID"][0]);
+            }
+            if (empty($attributes["groups"]) && !empty($attributes["memberOf"])) {
+                $attributes["groups"] = $attributes["memberOf"];
+            }
+            if (empty($attributes["memberOf"]) && !empty($attributes["groups"])) {
+                $attributes["memberOf"] = $attributes["groups"];
+            }
+            ',
         ),
 
         30 => array(

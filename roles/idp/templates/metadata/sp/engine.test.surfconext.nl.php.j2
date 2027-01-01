@@ -21,7 +21,7 @@ $metadata['https://engine.test.surfconext.nl/authentication/sp/metadata'] = arra
 
     ),
 
-{% if idp_eduvpn_admin_group_dn | length > 0 %}
+{% if idp_eduvpn_admin_group_id | length > 0 %}
     # Needed for eduVPN
     # TODO: move tcs:personal-user here, based on AD group - but there is no memberOf for all staf....
     79 => array(
@@ -31,7 +31,7 @@ $metadata['https://engine.test.surfconext.nl/authentication/sp/metadata'] = arra
       '%keep',
       'values' => array(
         'urn:mace:surfnet.nl:surfconext.nl:surfnet.nl:eduvpn:admin' => array(
-          '{{ idp_eduvpn_admin_group_dn | replace("\\", "\\\\") | replace("'", "\\'") }}',
+          '{{ idp_eduvpn_admin_group_id | replace("\\", "\\\\") | replace("'", "\\'") }}',
         ),
       ),
     ),
@@ -69,7 +69,6 @@ $metadata['https://engine.test.surfconext.nl/authentication/sp/metadata'] = arra
     90 => array(
         'class' => 'core:AttributeMap',
         'name2urn',
-        'sAMAccountName' => 'uid',
       ),
   ),
 
