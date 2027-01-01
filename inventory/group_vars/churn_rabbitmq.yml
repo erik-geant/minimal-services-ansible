@@ -15,3 +15,8 @@ churn_rabbitmq_extra_users:
   - name: raven
     password: "{{ churn_rabbitmq_raven_password }}"
     read_only: true
+    exchanges:
+      - availability
+      - counters
+      - nmi.nokia.ip-filter
+      - nmi.nokia.twamp_light

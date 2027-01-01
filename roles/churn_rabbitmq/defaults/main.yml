@@ -20,6 +20,7 @@ churn_rabbitmq_extra_users: []
 # - name: raven
 #   password: "{{ churn_rabbitmq_raven_password }}"
 #   read_only: true
+#   exchanges: [counters]  # the exchanges a read-only user may declare
 
 # Vhosts the definitions file creates at boot.
 # inventory/group_vars/churn_rabbitmq.yml sets them.
