@@ -3,6 +3,9 @@ $metadata['box.net'] = [
     'entityID' => 'box.net',
     'authproc' => [
 
+        /*
+         * Temporarily disable SFO (2FA with SURFconext) for Box.
+         *
         // Prepare SFO attribute
         24 => $sfo_step1,
 
@@ -37,6 +40,7 @@ $metadata['box.net'] = [
         // We do not need step3 (the forwarding of the AuthnContextClassRef), because
         // this SP does not need/use this information.
         // 26 => $sfo_step3,
+         */
 
         80 => [
             'class' => 'core:PHP',

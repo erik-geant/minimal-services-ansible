@@ -14,6 +14,9 @@ $metadata['https://geant.slack.com'] = array(
   // https://get.slack.help/hc/en-us/articles/205168057
   'authproc' => array(
 
+    /*
+     * Temporarily disable SFO (2FA with SURFconext) for Slack.
+     *
     // Prepare SFO attribute
     24 => $sfo_step1,
 
@@ -43,6 +46,7 @@ $metadata['https://geant.slack.com'] = array(
             $sfo_step2,
         ]
     ],
+     */
 
     80 => array(
       'class' => 'core:PHP',
