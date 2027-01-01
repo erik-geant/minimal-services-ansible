@@ -75,8 +75,9 @@ raven_influx_password: ""
 raven_clickhouse_password: ""
 raven_rmq_password: ""
 # The raven app requires a firefly URL in its config even with the fireflies
-# family disabled. The collector is not part of this infrastructure, so the
-# URL of the old one goes here, into the vault.
-raven_firefly_base_url: ""
+# family disabled. The collector is not part of this infrastructure; the old
+# production hostname is publicly known, and a developer approved publishing
+# it in plain text (see AGENTS.md, "The repo is public").
+raven_firefly_base_url: "https://prod-firefly-collector01.geant.org:9600"
 # Read-only API token from the HPC dashboard (make one under /admin/users).
 raven_hpc_site_apikey: ""

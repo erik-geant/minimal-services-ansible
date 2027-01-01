@@ -64,7 +64,10 @@ Never write any of these into it:
 
 - secrets, private keys or passwords in plain text
 - the vault password
-- internal hostnames, IPs or URLs that are not already in `inventory/surf.yml`
+- internal hostnames, IPs or URLs that are not already in `inventory/surf.yml`.
+  These go into the vault by default. A developer may say one is fine to
+  publish in plain text, for example because the hostname is publicly known;
+  when one is, write the approval in a comment next to the value.
 - values copied from the old Puppet or Hiera setup, unless they are plainly not sensitive, such as a package name
 - names of colleagues
 

@@ -11,7 +11,7 @@ inprov and the site API on hpc-dashboard.
 
 The fireflies family is not deployed: it polls a logstash collector that is
 not part of this infrastructure. (The raven app still requires a firefly URL
-in its config, so an unused one is set from the vault.)
+in its config, so an unused one is set in `defaults/main.yml`.)
 
 `site.yml` applies this role to the monitoring host, before the monitoring
 play: this role also downloads the Prometheus rule files and creates the
@@ -93,9 +93,12 @@ README has the steps.
   on brian-clickhouse
 - `raven_rmq_password`, must match `churn_rabbitmq_raven_password` on
   churn-rmq
-- `raven_firefly_base_url`, the URL of the firefly collector; unused while
-  the fireflies family is not deployed, but the config needs a value
 - `raven_hpc_site_apikey`, the HPC dashboard API token
+
+`raven_firefly_base_url` is not a secret: it holds the URL of the old
+firefly collector, which is publicly known. It sits in `defaults/main.yml`
+with the developer approval noted next to it (AGENTS.md, "The repo is
+public").
 
 ## Logs
 
@@ -117,6 +120,7 @@ sudo docker logs raven-brian
 | `raven_families` | the seven families | Which containers to run, with debug port and scrape interval |
 | `raven_debug_bind_address` | `127.0.0.1` | The address the debug ports are published on |
 | `raven_db_user` | `raven` | The user name on InfluxDB, ClickHouse and RabbitMQ |
+| `raven_firefly_base_url` | old collector URL | Firefly collector URL; required by the app, unused here |
 
 ## Secrets (set in the vault, never here)
 
@@ -125,5 +129,4 @@ sudo docker logs raven-brian
 | `raven_influx_password` | Password of the `raven` user on brian-influx |
 | `raven_clickhouse_password` | Password of the `raven` user on brian-clickhouse |
 | `raven_rmq_password` | Password of the `raven` user on churn-rmq |
-| `raven_firefly_base_url` | Firefly collector URL; required by the app, unused here |
 | `raven_hpc_site_apikey` | HPC dashboard API token |
