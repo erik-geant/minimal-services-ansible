@@ -13,7 +13,9 @@ the compose file, the same way the old Puppet `churn_rmq` module did:
   user has no tags, so it can only log in over AMQP, not into the management
   UI. Both get full rights inside every vhost, like the original deployment.
   Extra read-only consumers (see `churn_rabbitmq_extra_users`) get no tags
-  and may only read.
+  and cannot publish. Churn clients declare an exchange before they read it,
+  so list the exchanges a consumer reads under `exchanges`. RabbitMQ refuses
+  the others.
 
 The import runs at every start, so the files are the source of truth: a change
 made in the management UI is undone on the next restart. To change a password,
@@ -48,7 +50,7 @@ the switch. The task does nothing once the user is gone. The admin user is now
 | `churn_rabbitmq_vhosts` | `[]` | Vhosts the definitions file creates; the churn collector publishes to the first one |
 | `churn_rabbitmq_user` | | The application user, `telegraf` |
 | `churn_rabbitmq_admin_user` | `admin` | The admin user the role logs in as |
-| `churn_rabbitmq_extra_users` | `[]` | Extra users, each with `name`, `password` and `read_only`; read-only users may only read |
+| `churn_rabbitmq_extra_users` | `[]` | Extra users, each with `name`, `password` and `read_only`; a read-only user also needs `exchanges`, the exchanges it reads |
 
 ## Secrets
 

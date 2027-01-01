@@ -1,5 +1,7 @@
-{%- set read_only_users = churn_rabbitmq_extra_users | selectattr('read_only') | map(attribute='name') | list %}
-{%- set all_users = [churn_rabbitmq_admin_user, churn_rabbitmq_user] + (churn_rabbitmq_extra_users | map(attribute='name') | list) %}
+{#- Churn clients declare an exchange before they read it, and read through a
+    temporary queue of their own, named churn-<host>-... A read-only user needs
+    the configure right for both, and the write right on its own queues. #}
+{%- set all_users = [{'name': churn_rabbitmq_admin_user}, {'name': churn_rabbitmq_user}] + churn_rabbitmq_extra_users %}
 {
   "rabbit_version": {{ churn_rabbitmq_image | regex_replace('^rabbitmq:', '') | regex_replace('-management$', '') | to_json }},
   "vhosts": [
@@ -33,12 +35,14 @@
   "permissions": [
 {%- for vhost in churn_rabbitmq_vhosts %}
 {%- set vhost_loop = loop %}
-{%- for name in all_users %}
+{%- for user in all_users %}
+{%- set read_only = user.read_only | default(false) %}
+{%- set own = ['churn-.*'] + (user.exchanges | default([]) | map('regex_escape') | list) %}
     {
-      "configure": {{ ('^$' if name in read_only_users else '.*') | to_json }},
+      "configure": {{ ('^(' ~ (own | join('|')) ~ ')$' if read_only else '.*') | to_json }},
       "read": ".*",
-      "write": {{ ('^$' if name in read_only_users else '.*') | to_json }},
-      "user": {{ name | to_json }},
+      "write": {{ ('^churn-.*' if read_only else '.*') | to_json }},
+      "user": {{ user.name | to_json }},
       "vhost": {{ vhost | to_json }}
     }{{ "," if not (loop.last and vhost_loop.last) }}
 {%- endfor %}
