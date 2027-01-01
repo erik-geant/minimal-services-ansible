@@ -77,7 +77,7 @@ The notifier and HAProxy connect out to the noc-alarms hosts:
 
 The Puppet firewall of those hosts must let this VM in. This repo does not manage that. Without it, Argus starts but shows no alarms, the notifier logs connection errors, and saving a comment or ticket fails.
 
-The status widget calls `geant_argus_status_checker_health_url` and the Inventory Provider on the SURF VM `inprov`.
+The status widget calls the dashboard health service on the monitoring host (`roles/dashboard_health`) and the Inventory Provider on the SURF VM `inprov`.
 
 ## What it does not do
 
@@ -109,7 +109,6 @@ These variables are secrets or internal settings. They are empty in `defaults/ma
 | `geant_argus_alarmsdb` | `mysql`, `galera_cluster_nodes` | `name`, `username`, `password`, and `nodes` with `name`, `address` (IPv4), `port` |
 | `geant_argus_ticket_url_base` | `tts_otrs_ticket_ref_url` | Ticket link prefix |
 | `geant_argus_short_lived_alarms_url` | `short_lived_alarms_url` | Link to the short-lived alarms page |
-| `geant_argus_status_checker_health_url` | `argus_status_checker.health` | Health API of the dashboard services |
 | `geant_argus_neurons_url_base` | `neurons_url_base` | Optional. Neurons ticket lookup. |
 | `geant_argus_neurons_api_key` | `neurons_api_key` | Optional. Neurons API key. |
 
@@ -131,6 +130,7 @@ These variables are secrets or internal settings. They are empty in `defaults/ma
 | `geant_argus_hostnames` | VM IPv4 and IPv6 | Host names that Argus accepts |
 | `geant_argus_frontend_url` | `http://<VM IPv4>` | Argus' own URL |
 | `geant_argus_status_checker_inprov_url` | `http://<inprov IPv4>` | Inventory Provider for the status widget |
+| `geant_argus_status_checker_health_url` | `http://<monitoring IPv4>:8000/api/health` | Dashboard health API for the status widget (roles/dashboard_health) |
 | `geant_argus_users` | five users, see above | Local users, their groups and rights |
 | `geant_argus_alarmsdb_check_user` | `haproxy` | Galera user for the HAProxy health check |
 | `geant_argus_default_from_email` | `noreply@geant.org` | Sender address in the app config |

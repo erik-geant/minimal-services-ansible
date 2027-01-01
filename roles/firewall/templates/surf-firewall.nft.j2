@@ -25,9 +25,27 @@ table inet surf_firewall {
 
     icmp type { destination-unreachable, time-exceeded, parameter-problem, echo-request } accept
 
-{# SSH is always open, so no mapping can lock anyone out. #}
+{# SSH comes from firewall_ssh_sources, not from the ports file. Whatever it #}
+{# lists, it must include the address that Ansible connects from. #}
     # SSH
+{% if firewall_ssh_sources == ['everyone'] %}
     tcp dport 22 accept
+{% else %}
+{% set ssh_addresses = namespace(all=[]) %}
+{% for source in firewall_ssh_sources %}
+{% if source in groups['surf'] %}
+{% set ssh_addresses.all = ssh_addresses.all + [hostvars[source].surf_ipv4, hostvars[source].surf_ipv6] %}
+{% else %}
+{% set ssh_addresses.all = ssh_addresses.all + firewall_private_addresses[source] %}
+{% endif %}
+{% endfor %}
+{% for address in ssh_addresses.all | unique | reject('search', ':') %}
+    ip saddr {{ address }} tcp dport 22 accept
+{% endfor %}
+{% for address in ssh_addresses.all | unique | select('search', ':') %}
+    ip6 saddr {{ address }} tcp dport 22 accept
+{% endfor %}
+{% endif %}
 {% for entry in firewall_hosts[inventory_hostname].ports if entry.sources != ['unknown'] %}
     # {{ entry.service }}
 {% if entry.sources == ['everyone'] %}
@@ -36,7 +54,7 @@ table inet surf_firewall {
 {% set addresses = namespace(all=[]) %}
 {% for source in entry.sources %}
 {% if source in groups['surf'] %}
-{% set addresses.all = addresses.all + [hostvars[source].ansible_host, hostvars[source].surf_ipv6] %}
+{% set addresses.all = addresses.all + [hostvars[source].surf_ipv4, hostvars[source].surf_ipv6] %}
 {% else %}
 {% set addresses.all = addresses.all + firewall_private_addresses[source] %}
 {% endif %}

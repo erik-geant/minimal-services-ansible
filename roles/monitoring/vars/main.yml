@@ -37,6 +37,11 @@ monitoring_compose:
       image: "{{ monitoring_image }}"
       container_name: prometheus
       restart: unless-stopped
+      # Without --web.config.file Prometheus ignores web.yml and serves the
+      # UI without basic auth.
+      command:
+        - --config.file=/etc/prometheus/prometheus.yml
+        - --web.config.file=/etc/prometheus/web.yml
       ports:
         - "{{ monitoring_bind_address }}:{{ monitoring_port }}:9090"
       volumes:

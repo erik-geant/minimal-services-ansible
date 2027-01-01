@@ -4,8 +4,8 @@
     file: "{{ firewall_vault_file }}"
   no_log: true
   when: >-
-    firewall_hosts[inventory_hostname].ports | map(attribute='sources') | flatten
-    | intersect(firewall_private_sources) | length > 0
+    (firewall_hosts[inventory_hostname].ports | map(attribute='sources') | flatten
+    + firewall_ssh_sources) | intersect(firewall_private_sources) | length > 0
 
 # A /0 network would open a port to everyone without saying so.
 - name: Check that each source on this host has plain IP addresses
@@ -15,15 +15,15 @@
       - firewall_source_addresses | reject('match', '^([0-9.]+|[0-9A-Fa-f:]*:[0-9A-Fa-f:.]*)(/[1-9][0-9]*)?\Z') | list | length == 0
     fail_msg: >-
       The source '{{ item }}' has no address, or one that is not a plain IP
-      address or network. For a host, check ansible_host and surf_ipv6 in the
+      address or network. For a host, check surf_ipv4 and surf_ipv6 in the
       inventory. For a private source, check firewall/vault.yml.
     quiet: true
   loop: >-
-    {{ firewall_hosts[inventory_hostname].ports | map(attribute='sources') | flatten
-    | difference(['everyone', 'unknown']) | unique }}
+    {{ (firewall_hosts[inventory_hostname].ports | map(attribute='sources') | flatten
+    + firewall_ssh_sources) | difference(['everyone', 'unknown']) | unique }}
   vars:
     firewall_source_addresses: >-
-      {{ [hostvars[item].ansible_host | default(''), hostvars[item].surf_ipv6 | default('')]
+      {{ [hostvars[item].surf_ipv4 | default(''), hostvars[item].surf_ipv6 | default('')]
       if item in groups['surf'] else firewall_private_addresses[item] | default([]) }}
 
 - name: Install nftables

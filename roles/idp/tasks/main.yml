@@ -5,18 +5,17 @@
 - name: Check that required settings and secrets are set
   ansible.builtin.assert:
     that:
-      - idp_ldap_host | length > 0
-      - idp_ldap_search_base | length > 0
-      - idp_ldap_search_user | length > 0
-      - idp_ldap_search_password | length > 0
+      - idp_sp_entity_id | length > 0
+      - idp_entra_idp_entity_id | length > 0
+      - idp_entra_sso_url | length > 0
+      - idp_entra_signing_cert | length > 0
       - idp_admin_password | length > 0
       - idp_secret_salt | length > 0
       - idp_saml_private_key | length > 0
-      - idp_ldap_encryption in ['ssl', 'tls', 'none']
       - idp_session_store in ['phpsession', 'redis']
       - idp_session_store != 'redis' or idp_redis_host | length > 0
     fail_msg: >-
-      Set the LDAP settings and the secrets listed in roles/idp/README.md.
+      Set the Entra SAML settings and the secrets listed in roles/idp/README.md.
       They go in inventory/host_vars/idp/vault.yml.
     quiet: true
 

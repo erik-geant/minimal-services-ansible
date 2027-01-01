@@ -29,14 +29,16 @@
     group: root
     mode: "0644"
 
-# The file holds the basic auth password hash, so only root may read it.
+# The file holds the basic auth password hash, so only root may read it on
+# the host. The container runs as UID 65534 (nobody), so the file is also
+# readable by group 65534, which no login user is in.
 - name: Write the basic auth config
   ansible.builtin.copy:
     content: "{{ monitoring_header ~ monitoring_web_config | to_nice_yaml(indent=2, sort_keys=false) }}"
     dest: "{{ monitoring_dir }}/web.yml"
     owner: root
-    group: root
-    mode: "0600"
+    group: "65534"
+    mode: "0640"
   diff: false
   no_log: true
 

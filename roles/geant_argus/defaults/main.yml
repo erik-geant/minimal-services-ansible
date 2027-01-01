@@ -29,14 +29,21 @@ geant_argus_bind_address: 0.0.0.0
 geant_argus_http_port: 80
 
 # Names and addresses that users type in the browser. Django refuses any other
-# Host header. Add a DNS name here when the VM gets one.
+# Host header. The DNS name is the main one; the addresses stay so that old
+# IP-based bookmarks keep working.
 geant_argus_hostnames:
   - "{{ ansible_host }}"
+  - "{{ surf_ipv4 }}"
   - "[{{ surf_ipv6 }}]"
 geant_argus_frontend_url: "http://{{ ansible_host }}"
 
 # The status widget links to the Inventory Provider and can ask it to update.
 geant_argus_status_checker_inprov_url: "http://{{ hostvars['inprov'].ansible_host }}"
+
+# The status widget reads the service health from the dashboard health service
+# on the monitoring host (roles/dashboard_health). Keep the port the same as
+# dashboard_health_port there.
+geant_argus_status_checker_health_url: "http://{{ hostvars['monitoring'].ansible_host }}:8000/api/health"
 
 # Local users. OIDC is off. The groups admin, noc and servicedesk may change
 # alarms, blacklists and filters. Every other user may only look. The
@@ -73,7 +80,6 @@ geant_argus_rmq: {}
 geant_argus_alarmsdb: {}
 geant_argus_ticket_url_base: ""
 geant_argus_short_lived_alarms_url: ""
-geant_argus_status_checker_health_url: ""
 # Optional. Argus looks up Neurons tickets when both are set.
 geant_argus_neurons_url_base: ""
 geant_argus_neurons_api_key: ""

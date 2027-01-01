@@ -1,10 +1,15 @@
 ---
 # Galaxy collections the roles need. Install them with:
 #   ansible-galaxy collection install -r requirements.yml
+#
+# NOTE: https://forum.ansible.com/t/galaxy-ansible-com-is-in-limited-functionality-mode/47041/7
+#
 collections:
   # influxdb_database, influxdb_user, influxdb_retention_policy
-  - name: community.general
+  - name: https://github.com/ansible-collections/community.general.git
+    type: git
     version: 11.4.0
   # clickhouse_db, clickhouse_role, clickhouse_grants, clickhouse_user
-  - name: community.clickhouse
+  - name: https://github.com/ansible-collections/community.clickhouse.git
+    type: git
     version: 2.1.0

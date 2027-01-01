@@ -15,7 +15,7 @@
     group: www-data
     mode: "0750"
 
-- name: Write the LDAP authentication source
+- name: Write the SAML authentication source
   ansible.builtin.template:
     src: authsources.php.j2
     dest: "{{ idp_config_dir }}/authsources.php"
@@ -71,6 +71,17 @@
     owner: root
     group: www-data
     mode: "0640"
+  notify: Restart apache2
+
+- name: Write the remote IdP metadata
+  ansible.builtin.template:
+    src: metadata/saml20-idp-remote.php.j2
+    dest: "{{ idp_config_dir }}/metadata/saml20-idp-remote.php"
+    owner: root
+    group: www-data
+    mode: "0640"
+  no_log: true
+  diff: false
   notify: Restart apache2
 
 - name: Write the SURFconext test SP metadata

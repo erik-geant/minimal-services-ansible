@@ -8,7 +8,7 @@ services:
     restart: unless-stopped
     ports:
       - "{{ churn_rabbitmq_bind_address }}:{{ churn_rabbitmq_amqp_port }}:5672"
-      - "127.0.0.1:{{ churn_rabbitmq_management_port }}:{{ churn_rabbitmq_management_port }}"
+      - "{{ churn_rabbitmq_management_bind_address }}:{{ churn_rabbitmq_management_port }}:{{ churn_rabbitmq_management_port }}"
     volumes:
       - ./rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
       - ./definitions.json:/etc/rabbitmq/definitions.json:ro

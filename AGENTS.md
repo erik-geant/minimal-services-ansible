@@ -75,10 +75,14 @@ When a role needs a secret, give the variable a clear name and an empty value in
 ### Do not lock anyone out
 
 - Check every change to the SSH server config with `sshd -t` before SSH is reloaded. `roles/common/tasks/main.yml` shows how.
-- The host firewall opens only SSH and the ports in `firewall/ports.yml`. A VM gets it when its entry says `enforce: true`. Set it only after the person you work with says so. The role always opens 22/tcp to everyone. Do not limit it, and do not list it in that file.
+- The host firewall opens only SSH and the ports in `firewall/ports.yml`. A VM gets it when its entry says `enforce: true`. Set it only after the person you work with says so. SSH (22/tcp) is limited to `firewall_ssh_sources` (the inventory sets it to every VM in the project plus `trusted-subnets`). Do not list SSH in `firewall/ports.yml`. The `trusted-subnets` ranges in `firewall/vault.yml` must always include the address that Ansible connects from: if they do not, every firewall run fails and rolls back, and only the VM console can fix the rules.
 - Load firewall rules only through the `firewall` role. It restores the old rules when a new SSH connection fails. Never write `flush ruleset` in a rules file, because it also deletes Docker's rules.
 - A service that needs an open port gets an entry in `firewall/ports.yml`. Never write an address in that file. Private addresses go into `firewall/vault.yml`, encrypted.
-- A new VM needs `ansible_host` and `surf_ipv6` in `inventory/surf.yml`, and an entry in `firewall/ports.yml`. Without the entry it gets no firewall. Without `surf_ipv6`, the firewall run stops on every host that lists the VM as a source.
+- Adding a new VM:
+  1. Give it `ansible_host` (the DNS name), `surf_ipv4` and `surf_ipv6` in `inventory/surf.yml`, and add it to the address table in `README.md`.
+  2. Add an entry for it under `firewall_hosts` in `firewall/ports.yml`, with the ports it serves and `enforce: true`. Without that entry, reapplying Ansible puts no firewall on the VM.
+  3. Without `surf_ipv4` or `surf_ipv6`, the firewall run stops on every host that lists the VM as a source.
+  4. Reapplying `site.yml` then puts the firewall on the new VM and keeps it in step with the mapping.
 - Docker publishes container ports past `ufw` and the `INPUT` chain. The host firewall covers them, but only on a VM with `enforce: true`. `roles/docker/README.md` explains the default that guards the other VMs, and where it does not apply.
 - Do not change what the `authorized_keys` role does, the name `surf_authorized_keys`, or the text it writes into `authorized_keys`.
 

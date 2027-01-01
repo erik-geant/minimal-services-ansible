@@ -1,10 +1,12 @@
 ---
-# The management API is bound to localhost; AMQP is used by other VMs.
+# AMQP is used by other VMs; the management GUI is used from the trusted
+# networks, which firewall/ports.yml restricts.
 churn_rabbitmq_image: rabbitmq:4.2.9-management
 churn_rabbitmq_dir: /var/opt/churn-rabbitmq
 churn_rabbitmq_bind_address: 127.0.0.1
 churn_rabbitmq_amqp_port: 5672
 churn_rabbitmq_management_port: 15672
+churn_rabbitmq_management_bind_address: 127.0.0.1
 
 # Vhosts the definitions file creates at boot.
 # inventory/group_vars/churn_rabbitmq.yml sets them.
