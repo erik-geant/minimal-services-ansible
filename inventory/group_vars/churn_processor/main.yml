@@ -55,8 +55,6 @@ churn_processor_zrplus_metrics_to_clickhouse_enabled: true
 # Processors whose upstream has no SURF VM yet. Remove a name when its
 # upstream is back and its settings are filled in.
 churn_processor_disabled_services:
-  - churn-eurohpc-root-dns-check             # dashboard RabbitMQ
-  - churn-eurohpc-dashboard-availability     # dashboard RabbitMQ
   - churn-availability-to-influx             # availability redis sentinels
   - churn-cpm-stats-to-influx                # SWD monitoring
   - churn-cpm-stats-to-clickhouse            # SWD monitoring
