@@ -1,0 +1,7 @@
+# Managed by the dashboard_health role (minimal-services-ansible).
+# Read by gunicorn in the dashboard-health container.
+capture_output = False
+workers = 4
+bind = '0.0.0.0:8000'
+raw_env = [ 'CONFIG_FILENAME=/health.json' ]
+wsgi_app = "dashboard.health:create_app()"

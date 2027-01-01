@@ -1,0 +1,35 @@
+---
+# The dashboard health service, the same one that the old noc-alarms-monitoring
+# host ran. It watches the heartbeats of the noc-alarms pipeline in RabbitMQ
+# and serves /api/health, which the status widget of Argus shows.
+
+# The image from the old Puppet production setup. The artifactory repository
+# allowed anonymous pulls there; if the VM cannot pull, a registry login is
+# needed.
+dashboard_health_image: "artifactory.software.geant.org/geant-swd-docker/dashboard-v3-python:0.242.dev5117"
+dashboard_health_redis_image: "redis:8.2.3-bookworm"
+
+# Folder on the VM that holds the config and the compose file. Separate from
+# the Prometheus folder (roles/monitoring), so the two compose configs on this
+# host cannot touch one another.
+dashboard_health_dir: /var/opt/dashboard-health
+
+# Users reach the API from other networks, so the port is published on all
+# addresses. firewall/ports.yml says who may connect.
+dashboard_health_bind_address: 0.0.0.0
+dashboard_health_port: 8000
+
+# The redis database index that the service keeps its state in. It only caches
+# check results, so the container stores nothing on disk.
+dashboard_health_redis_database: 4
+
+# Check thresholds, copied from the old Puppet production setup.
+dashboard_health_trap_warning_threshold_s: 60
+dashboard_health_trap_error_threshold_s: 120
+dashboard_health_expected_classifier_nodes: 3
+dashboard_health_inventory_pending_error_threshold_s: 300
+dashboard_health_polling_frequency_s: 10
+
+# The noc-alarms RabbitMQ that the service reads. Set it in
+# inventory/host_vars/monitoring/vault.yml. README.md lists the keys.
+dashboard_health_rmq: {}

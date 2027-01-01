@@ -1,0 +1,81 @@
+---
+dashboard_health_header: "# Managed by the dashboard_health role (minimal-services-ansible).\n"
+
+# What the role writes onto the VM. Edit the settings here, not the files:
+# Ansible writes them out, so a typo here cannot leave a broken file behind.
+
+# The service config. The schema lives in the image, in
+# dashboard/health/config.py. The RMQ settings come from the vault.
+dashboard_health_config:
+  rmq:
+    brokers: "{{ dashboard_health_rmq.hostnames }}"
+    username: "{{ dashboard_health_rmq.username }}"
+    password: "{{ dashboard_health_rmq.password }}"
+    vhost: "{{ dashboard_health_rmq.vhost }}"
+  health-checks:
+    trap_health_warning_threshold_s: "{{ dashboard_health_trap_warning_threshold_s }}"
+    trap_health_error_threshold_s: "{{ dashboard_health_trap_error_threshold_s }}"
+    expected_num_classifier_nodes: "{{ dashboard_health_expected_classifier_nodes }}"
+    inventory_pending_error_threshold_s: "{{ dashboard_health_inventory_pending_error_threshold_s }}"
+    polling_frequency_s: "{{ dashboard_health_polling_frequency_s }}"
+  inventory-version-uris:
+    # The Inventory Provider on the SURF VM. firewall/ports.yml opens its
+    # port 80 for this host.
+    - "http://{{ hostvars['inprov'].ansible_host }}/version"
+  redis:
+    hostname: redis
+    port: 6379
+    socket_timeout: 2.5
+    database: "{{ dashboard_health_redis_database }}"
+
+dashboard_health_compose:
+  services:
+    redis:
+      image: "{{ dashboard_health_redis_image }}"
+      container_name: dashboard-health-redis
+      restart: unless-stopped
+      networks:
+        # No route out and no published port. Only the service talks to it.
+        - backend
+      healthcheck:
+        test: ["CMD", "redis-cli", "ping"]
+        interval: 15s
+        timeout: 5s
+        retries: 5
+        start_period: 10s
+
+    dashboard-health:
+      image: "{{ dashboard_health_image }}"
+      container_name: dashboard-health
+      restart: unless-stopped
+      command: gunicorn -c /gunicorn.conf
+      ports:
+        # 0.0.0.0 on purpose. daemon.json binds published ports to 127.0.0.1,
+        # and Argus connects from the dashboard host. roles/docker/README.md
+        # explains.
+        - "{{ dashboard_health_bind_address }}:{{ dashboard_health_port }}:8000"
+      volumes:
+        - ./health.json:/health.json:ro
+        - ./gunicorn.conf:/gunicorn.conf:ro
+      networks:
+        # frontend has a route out, for RabbitMQ and the Inventory Provider.
+        - frontend
+        - backend
+      depends_on:
+        redis:
+          condition: service_healthy
+      healthcheck:
+        test:
+          - CMD
+          - python
+          - -c
+          - "import socket; socket.create_connection(('127.0.0.1', 8000), 5)"
+        interval: 15s
+        timeout: 10s
+        retries: 5
+        start_period: 30s
+
+  networks:
+    frontend:
+    backend:
+      internal: true

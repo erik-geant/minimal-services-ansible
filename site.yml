@@ -129,6 +129,13 @@
   roles:
     - monitoring
 
+# Same host as Prometheus, but its own compose config in its own folder.
+- name: Dashboard health
+  hosts: monitoring
+  become: true
+  roles:
+    - dashboard_health
+
 # Keep this play last.
 - name: Report the firewall state
   hosts: surf
