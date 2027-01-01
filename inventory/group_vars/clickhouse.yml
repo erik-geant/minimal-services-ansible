@@ -66,6 +66,9 @@ clickhouse_users:
   - { name: brian_svc, role: brian_reader }
   - { name: dashboard, role: dashboard_reader }
   - { name: brian_ch_reporting_ro, role: brian_reader }
+  # Shared read-only user for developers. InfluxDB has the same user, with the
+  # same password. tools/brian-local uses it.
+  - { name: brian_dev_ro, role: brian_reader }
   - { name: eurohpc_svc, role: eurohpc_writer }
   - { name: netdiag_svc, role: netdiag_writer }
   - { name: rate_job, role: rate_job_writer }

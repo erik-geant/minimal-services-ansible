@@ -15,6 +15,7 @@ Runs ClickHouse in a Docker container on the hosts in the `clickhouse` group, as
 - Starts the container with `docker compose up -d --wait` and waits until it is healthy. The container is recreated when the compose file changes, and starts again at boot.
 - Installs `clickhouse-driver` into its own virtualenv at `/opt/ansible-clickhouse`, for the `community.clickhouse` modules.
 - Creates the databases, roles, grants and users from `clickhouse_databases`, `clickhouse_roles` and `clickhouse_users`. A role ends up with exactly the grants that are listed.
+- Changes the password of an existing user when it is different from the one in the vault. It tries to log in as each user to find that out.
 - Creates and updates the tables, when `clickhouse_migrations_version` is set. See "Tables" below.
 
 The data is in the Docker volume `clickhouse_clickhouse-data`, the server logs in `clickhouse_clickhouse-logs`. Both stay when the container is recreated.
@@ -23,7 +24,6 @@ It uses `community.clickhouse`. `requirements.yml` pins its version.
 
 ## What it does not do
 
-- It does not change the password of a user that already exists.
 - It does not delete databases, roles or users that are no longer listed.
 - It sets up no TLS. The churn processors connect without TLS.
 
