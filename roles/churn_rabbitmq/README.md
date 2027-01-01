@@ -37,7 +37,8 @@ the switch. The task does nothing once the user is gone. The admin user is now
 | `churn_rabbitmq_dir` | `/var/opt/churn-rabbitmq` | Folder for the config and compose files |
 | `churn_rabbitmq_bind_address` | `127.0.0.1` | Address the AMQP port is published on |
 | `churn_rabbitmq_amqp_port` | `5672` | The AMQP port on the VM |
-| `churn_rabbitmq_management_port` | `15672` | The management API port, always on localhost |
+| `churn_rabbitmq_management_port` | `15672` | The management API port |
+| `churn_rabbitmq_management_bind_address` | `127.0.0.1` | Address the management port is published on |
 | `churn_rabbitmq_vhosts` | `[]` | Vhosts the definitions file creates; the churn collector publishes to the first one |
 | `churn_rabbitmq_user` | | The application user, `telegraf` |
 | `churn_rabbitmq_admin_user` | `admin` | The admin user the role logs in as |
@@ -62,6 +63,7 @@ processors and `churn-collector` as the only allowed sources for `churn-rmq`,
 with `enforce: true`. Docker ports can bypass host firewall rules the role
 itself does not set, so keep that mapping current if the set of callers
 changes — a host with `enforce: false` still lets anyone who can reach it
-reach the port. The management port stays on `127.0.0.1`. RabbitMQ's volume
+reach the port. The management port is also published on `0.0.0.0`, and
+`firewall/ports.yml` restricts it to the trusted networks. RabbitMQ's volume
 survives container recreation, but a single node is not a backup and does not
 guarantee end-to-end delivery.

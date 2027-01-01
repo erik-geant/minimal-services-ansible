@@ -170,6 +170,11 @@ firewall_hosts:
         protocol: tcp
         sources: [churn-processor01, churn-processor02, churn-collector]
         reason: The churn processors read messages; the collector publishes feed data
+      - service: RabbitMQ management GUI
+        port: 15672
+        protocol: tcp
+        sources: [trusted-subnets]
+        reason: The queue admin UI is used from the trusted networks
       - service: node exporter
         port: 9100
         protocol: tcp
