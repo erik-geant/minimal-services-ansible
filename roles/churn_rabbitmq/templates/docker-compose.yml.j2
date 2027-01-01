@@ -9,9 +9,11 @@ services:
     ports:
       - "{{ churn_rabbitmq_bind_address }}:{{ churn_rabbitmq_amqp_port }}:5672"
       - "{{ churn_rabbitmq_management_bind_address }}:{{ churn_rabbitmq_management_port }}:{{ churn_rabbitmq_management_port }}"
+      - "{{ churn_rabbitmq_metrics_bind_address }}:{{ churn_rabbitmq_metrics_port }}:{{ churn_rabbitmq_metrics_port }}"
     volumes:
       - ./rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
       - ./definitions.json:/etc/rabbitmq/definitions.json:ro
+      - ./enabled_plugins:/etc/rabbitmq/enabled_plugins:ro
       - rabbitmq-data:/var/lib/rabbitmq
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]

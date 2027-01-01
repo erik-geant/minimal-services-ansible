@@ -16,6 +16,10 @@ monitoring_basic_auth_hash: >-
 monitoring_prometheus_config:
   global:
     scrape_interval: "{{ monitoring_scrape_interval }}"
+  # The raven role downloads the alert rules into the folder this compose
+  # file mounts at /etc/prometheus/rules.
+  rule_files:
+    - /etc/prometheus/rules/*.yml
   scrape_configs:
     - job_name: node_exporter
       static_configs:
@@ -27,6 +31,67 @@ monitoring_prometheus_config:
         - targets: >-
             {{ groups['docker'] | map('extract', hostvars, 'ansible_host')
                | map('regex_replace', '$', ':18080') | list }}
+    # The raven metric providers are containers on this same host
+    # (roles/raven), scraped over the shared docker network, not through the
+    # published ports. The intervals follow the old deployment. The job
+    # names must keep the raven- prefix: the alert rules match on it.
+    - job_name: raven-brian
+      metrics_path: /metrics/
+      scrape_interval: 15s
+      scrape_timeout: 10s
+      static_configs:
+        - targets:
+            - raven-brian:80
+    - job_name: raven-eurohpc
+      metrics_path: /metrics/
+      scrape_interval: 15s
+      scrape_timeout: 10s
+      static_configs:
+        - targets:
+            - raven-eurohpc:80
+    - job_name: raven-availability
+      metrics_path: /metrics/
+      scrape_interval: 30s
+      scrape_timeout: 20s
+      static_configs:
+        - targets:
+            - raven-availability:80
+    - job_name: raven-availability-counts
+      metrics_path: /metrics/
+      scrape_interval: 15s
+      scrape_timeout: 10s
+      static_configs:
+        - targets:
+            - raven-availability-counts:80
+    - job_name: raven-utilization
+      metrics_path: /metrics/
+      scrape_interval: 15s
+      scrape_timeout: 10s
+      static_configs:
+        - targets:
+            - raven-utilization:80
+    - job_name: raven-monitoring
+      metrics_path: /metrics/
+      scrape_interval: 15s
+      scrape_timeout: 10s
+      static_configs:
+        - targets:
+            - raven-monitoring:80
+    - job_name: raven-ip-filters
+      metrics_path: /metrics/
+      scrape_interval: 300s
+      scrape_timeout: 30s
+      static_configs:
+        - targets:
+            - raven-ip-filters:80
+    # RabbitMQ publishes per-object metrics for the ChurnRmq alert rules
+    # (roles/churn_rabbitmq enables the plugin and firewall/ports.yml opens
+    # the port to this host).
+    - job_name: rabbitmq
+      metrics_path: /metrics/per-object
+      static_configs:
+        - targets:
+            - "{{ hostvars['churn-rmq'].ansible_host }}:15692"
 
 monitoring_web_config:
   basic_auth_users: "{{ {monitoring_basic_auth_user: monitoring_basic_auth_hash} }}"
@@ -47,6 +112,13 @@ monitoring_compose:
       volumes:
         - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
         - ./web.yml:/etc/prometheus/web.yml:ro
+        - "{{ monitoring_rules_dir }}:/etc/prometheus/rules:ro"
         - prometheus-data:/prometheus
+      networks:
+        - raven-network
   volumes:
     prometheus-data:
+  # The network the raven containers are on (roles/raven creates it).
+  networks:
+    raven-network:
+      external: true

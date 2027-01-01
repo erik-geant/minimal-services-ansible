@@ -7,3 +7,11 @@ churn_rabbitmq_vhosts:
   - /churn/prod
   - /
 churn_rabbitmq_user: telegraf
+
+# raven on the monitoring host (roles/raven) consumes the feeds read-only
+# over AMQP. The password must match raven_rmq_password in
+# inventory/host_vars/monitoring/vault.yml.
+churn_rabbitmq_extra_users:
+  - name: raven
+    password: "{{ churn_rabbitmq_raven_password }}"
+    read_only: true

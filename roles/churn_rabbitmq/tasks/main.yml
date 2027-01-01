@@ -8,9 +8,16 @@
       - churn_rabbitmq_user != churn_rabbitmq_admin_user
       - churn_rabbitmq_password | length > 0
       - churn_rabbitmq_admin_password | length > 0
+      - churn_rabbitmq_extra_users | selectattr('name', 'match', '^[a-zA-Z0-9_.-]+$') | list | length == churn_rabbitmq_extra_users | length
+      - churn_rabbitmq_extra_users | map(attribute='name') | list | intersect([churn_rabbitmq_user, churn_rabbitmq_admin_user]) | length == 0
+      - churn_rabbitmq_extra_users | selectattr('password', 'defined') | map(attribute='password') | select('equalto', '') | list | length == 0
+      - churn_rabbitmq_extra_users | rejectattr('password', 'defined') | list | length == 0
+      - churn_rabbitmq_extra_users | rejectattr('read_only', 'defined') | list | length == 0
     fail_msg: >-
       Set the RabbitMQ vhost list, distinct application and admin users, and
-      both passwords. See roles/churn_rabbitmq/README.md.
+      both passwords. Every entry in churn_rabbitmq_extra_users needs a
+      name (different from the other users), a password and read_only.
+      See roles/churn_rabbitmq/README.md.
     quiet: true
 
 - name: Create the RabbitMQ folder
@@ -28,6 +35,17 @@
   ansible.builtin.template:
     src: rabbitmq.conf.j2
     dest: "{{ churn_rabbitmq_dir }}/rabbitmq.conf"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Recreate RabbitMQ
+
+# The enabled plugins file: the management plugin (which the image enables
+# by default) and the Prometheus metrics endpoint.
+- name: Write the enabled plugins file
+  ansible.builtin.copy:
+    content: "[rabbitmq_management,rabbitmq_prometheus].\n"
+    dest: "{{ churn_rabbitmq_dir }}/enabled_plugins"
     owner: root
     group: root
     mode: "0644"

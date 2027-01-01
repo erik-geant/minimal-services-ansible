@@ -1,0 +1,37 @@
+# Managed by the raven role (minimal-services-ansible). The containers are
+# scraped by Prometheus over the shared docker network; the published ports
+# are loopback-only, for debugging from this VM, and can be removed without
+# touching anything else (roles/raven/README.md).
+services:
+{% for family in raven_families %}
+{% set name = 'raven-' ~ (family.name | replace('_', '-')) %}
+  {{ name }}:
+    image: {{ raven_image }}
+    container_name: {{ name }}
+    restart: unless-stopped
+    networks:
+      - {{ raven_network }}
+{% if family.debug_port %}
+    ports:
+      - "{{ raven_debug_bind_address }}:{{ family.debug_port }}:80"
+{% endif %}
+    command:
+      - geant_raven.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "80"
+    environment:
+      SETTINGS_FILENAME: /config.json
+    volumes:
+      - ./{{ name }}-config.json:/config.json:ro
+    healthcheck:
+      test: [CMD, curl, -fsS, http://localhost:80/version]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+{% endfor %}
+networks:
+  {{ raven_network }}:
+    external: true

@@ -70,3 +70,7 @@ clickhouse_users:
   - { name: netdiag_svc, role: netdiag_writer }
   - { name: rate_job, role: rate_job_writer }
   - { name: churn_brian, role: churn_brian_writer }
+  # raven on the monitoring host (roles/raven) reads the data-flow counts
+  # and the EuroHPC freshness. The password must match
+  # raven_clickhouse_password in inventory/host_vars/monitoring/vault.yml.
+  - { name: raven, role: brian_reader }

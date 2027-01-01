@@ -16,6 +16,11 @@ monitoring_retention_time: 30d
 monitoring_retention_size: 80GB
 monitoring_scrape_interval: 30s
 
+# The folder the raven role (same host) downloads the Prometheus rule files
+# into, mounted into the container read-only. Must match raven_rules_dir in
+# roles/raven/defaults/main.yml.
+monitoring_rules_dir: /var/opt/raven/prometheus-rules
+
 monitoring_basic_auth_user: swd
 # The real value goes into inventory/host_vars/monitoring/vault.yml,
 # encrypted with ansible-vault. See the README.
