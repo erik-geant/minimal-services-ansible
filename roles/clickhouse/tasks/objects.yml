@@ -35,20 +35,36 @@
   loop_control:
     label: "{{ item.name }}"
 
+# ClickHouse answers 403 when the password is wrong or the user does not exist.
+- name: Check which users can log in with their password
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ clickhouse_http_port }}/?query=SELECT%201"
+    url_username: "{{ item.name }}"
+    url_password: "{{ clickhouse_user_passwords[item.name] }}"
+    force_basic_auth: true
+    status_code: [200, 403]
+  loop: "{{ clickhouse_users }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: clickhouse_user_logins
+  check_mode: false
+  no_log: true
+
+# "always" sets the password on every run, so use it only when it is different.
 - name: Ensure users
   community.clickhouse.clickhouse_user:
     login_host: 127.0.0.1
     login_port: "{{ clickhouse_tcp_port }}"
     login_user: "{{ clickhouse_admin_user }}"
     login_password: "{{ clickhouse_admin_password }}"
-    name: "{{ item.name }}"
-    password: "{{ clickhouse_user_passwords[item.name] }}"
+    name: "{{ item.item.name }}"
+    password: "{{ clickhouse_user_passwords[item.item.name] }}"
     type_password: sha256_password
-    update_password: on_create
-    roles: ["{{ item.role }}"]
-    default_roles: ["{{ item.role }}"]
+    update_password: "{{ 'always' if item.status == 403 else 'on_create' }}"
+    roles: ["{{ item.item.role }}"]
+    default_roles: ["{{ item.item.role }}"]
     state: present
-  loop: "{{ clickhouse_users }}"
+  loop: "{{ clickhouse_user_logins.results }}"
   loop_control:
-    label: "{{ item.name }}"
+    label: "{{ item.item.name }}"
   no_log: true

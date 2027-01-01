@@ -47,4 +47,8 @@ influxdb_users:
       - { database: brian, privilege: READ }
       - { database: brian_counters, privilege: READ }
       - { database: net_availability, privilege: READ }
-  # TODO: read-only users for Grafana / dashboard-manager
+  # Shared read-only user for developers. ClickHouse has the same user, with
+  # the same password. tools/brian-local uses it.
+  - name: brian_dev_ro
+    grants:
+      - { database: brian, privilege: READ }
