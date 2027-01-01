@@ -3,6 +3,9 @@ $metadata['https://geant.zoom.us'] = array (
     'entityid' => 'https://geant.zoom.us',
     'authproc' => array(
 
+        /*
+         * Temporarily disable SFO (2FA with SURFconext) for Zoom.
+         *
         // Prepare SFO attribute
         24 => $sfo_step1,
 
@@ -32,6 +35,7 @@ $metadata['https://geant.zoom.us'] = array (
                 $sfo_step2,
             ]
         ],
+         */
 
         85 => array(
             'class' => 'core:AttributeLimit',
