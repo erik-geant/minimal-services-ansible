@@ -2,6 +2,7 @@
 # The churn collector publishes to the first vhost in the list; see
 # inventory/group_vars/churn_collector.yml.
 churn_rabbitmq_bind_address: 0.0.0.0
+churn_rabbitmq_management_bind_address: 0.0.0.0
 churn_rabbitmq_vhosts:
   - /churn/prod
   - /

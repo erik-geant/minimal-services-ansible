@@ -1,0 +1,66 @@
+---
+# Runs the dashboard health service in Docker. It watches the heartbeats of
+# the noc-alarms pipeline in RabbitMQ and serves /api/health, which the status
+# widget of Argus (roles/geant_argus) shows. It shares the monitoring host
+# with Prometheus (roles/monitoring) but has its own compose config in its own
+# folder, so the two cannot interfere.
+
+- name: Check that the RabbitMQ settings are set
+  ansible.builtin.assert:
+    that:
+      - dashboard_health_rmq.hostnames | default([]) | length > 0
+      - dashboard_health_rmq.username | default('') | length > 0
+      - dashboard_health_rmq.password | default('') | length > 0
+      - dashboard_health_rmq.vhost | default('') | length > 0
+    fail_msg: >-
+      Set dashboard_health_rmq
+      (inventory/host_vars/monitoring/vault.yml).
+      roles/dashboard_health/README.md lists the keys.
+    quiet: true
+  no_log: true
+
+- name: Create the dashboard health folder
+  ansible.builtin.file:
+    path: "{{ dashboard_health_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Write the gunicorn config
+  ansible.builtin.template:
+    src: gunicorn.conf.j2
+    dest: "{{ dashboard_health_dir }}/gunicorn.conf"
+    owner: root
+    group: root
+    mode: "0644"
+
+# The file holds the RabbitMQ password, so only root may read it. No
+# comment header: the service parses it as JSON, and JSON has no comments.
+- name: Write the service config
+  ansible.builtin.copy:
+    content: "{{ dashboard_health_config | to_nice_json(indent=2) }}\n"
+    dest: "{{ dashboard_health_dir }}/health.json"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  diff: false
+
+- name: Write the compose file
+  ansible.builtin.copy:
+    content: "{{ dashboard_health_header ~ dashboard_health_compose | to_nice_yaml(indent=2, sort_keys=false) }}"
+    dest: "{{ dashboard_health_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+
+# Creates or recreates the containers when a file changed, and waits until
+# they run and are healthy. The containers start again at boot;
+# `restart: unless-stopped` is all it needs, so it has no systemd unit.
+- name: Start the dashboard health service
+  ansible.builtin.command:
+    cmd: docker compose up -d --wait
+    chdir: "{{ dashboard_health_dir }}"
+  register: dashboard_health_up
+  changed_when: dashboard_health_up.stderr is search('Creat|Recreat|Start')

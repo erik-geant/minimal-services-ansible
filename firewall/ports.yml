@@ -71,21 +71,25 @@ firewall_hosts:
       - service: Inventory provider
         port: 80
         protocol: tcp
+        # The VMs that read the Inventory Provider over http, plus the trusted
+        # networks and the Classifiers on the prod-noc-alarms servers. When a
+        # new VM that reads the Inventory Provider is added to
+        # inventory/surf.yml, add it to this list too - the firewall check
+        # does not accept group names, so the hosts are listed one by one.
         sources:
-          - hpc-dashboard
+          - trusted-subnets
           - gn-reporting-provider
-          - inprov
-          - brian-influx
           - churn-collector
           - churn-processor01
           - churn-processor02
-          - churn-rmq
-          - brian-clickhouse
           - brian-processor
-          - idp
+          - hpc-dashboard
           - dashboard
+          - monitoring
           - inprov-dashboard-servers
-        reason: The SURF VMs and the Classifiers hosted on prod-noc-alarms0x.geant.org servers read Inventory Provider over http
+        reason: >-
+          The VMs that read the Inventory Provider over http, the trusted
+          networks, and the Classifiers hosted on the prod-noc-alarms servers
       - service: node exporter
         port: 9100
         protocol: tcp
@@ -166,6 +170,11 @@ firewall_hosts:
         protocol: tcp
         sources: [churn-processor01, churn-processor02, churn-collector]
         reason: The churn processors read messages; the collector publishes feed data
+      - service: RabbitMQ management GUI
+        port: 15672
+        protocol: tcp
+        sources: [trusted-subnets]
+        reason: The queue admin UI is used from the trusted networks
       - service: node exporter
         port: 9100
         protocol: tcp
@@ -270,6 +279,13 @@ firewall_hosts:
         protocol: tcp
         sources: [trusted-subnets]
         reason: The monitoring web UI is used from the trusted networks
+      - service: dashboard health API
+        port: 8000
+        protocol: tcp
+        sources: [dashboard, trusted-subnets]
+        reason: >-
+          Argus on the dashboard host reads the status widget data
+          (roles/dashboard_health); the trusted networks read it directly
       - service: node exporter
         port: 9100
         protocol: tcp
