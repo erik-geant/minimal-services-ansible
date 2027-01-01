@@ -89,7 +89,7 @@
     owner: root
     group: root
     mode: "0600"
-    diff: false
+  diff: false
   loop: "{{ raven_families }}"
   loop_control:
     label: "{{ item.name }}"
