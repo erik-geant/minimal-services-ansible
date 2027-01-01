@@ -6,6 +6,15 @@
     update_cache: true
     cache_valid_time: 3600
 
+- name: Ensure composer is available
+  ansible.builtin.get_url:
+    url: "https://getcomposer.org/download/{{ composer_version }}/composer.phar"
+    dest: "{{ composer_bin_path }}"
+    mode: 0755
+    owner: root
+    group: root
+  tags: composer
+
 - name: Check whether the SimpleSAMLphp version file exists
   ansible.builtin.stat:
     path: "{{ idp_install_dir }}/.idp-version"
