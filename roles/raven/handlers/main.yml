@@ -1,0 +1,19 @@
+---
+# The config JSON files are bind-mounted into the containers one file at a
+# time, so a rewritten file needs new containers; a restart would keep the
+# old mount.
+- name: Recreate raven
+  ansible.builtin.command:
+    cmd: docker compose up -d --force-recreate
+    chdir: "{{ raven_dir }}"
+  register: raven_recreated
+  changed_when: raven_recreated.stderr is search('Creat|Recreat|Start')
+
+# Prometheus re-reads its rule files only on reload. On the first run this
+# may fire before Prometheus exists - the monitoring play then starts it
+# with the rules already in place, so the missed reload does not matter.
+- name: Reload Prometheus
+  ansible.builtin.command:
+    cmd: docker exec prometheus kill -HUP 1
+  changed_when: true
+  failed_when: false

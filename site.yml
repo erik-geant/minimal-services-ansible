@@ -123,6 +123,14 @@
   roles:
     - geant_argus
 
+# Before the Monitoring play: the raven role downloads the Prometheus rule
+# files and creates the docker network that Prometheus joins.
+- name: Raven metric providers
+  hosts: monitoring
+  become: true
+  roles:
+    - raven
+
 - name: Monitoring
   hosts: monitoring
   become: true

@@ -7,3 +7,7 @@ log.console = true
 
 management.load_definitions = /etc/rabbitmq/definitions.json
 management.tcp.port = {{ churn_rabbitmq_management_port }}
+
+# Prometheus scrapes per-object queue metrics on the metrics port
+# (roles/monitoring, job rabbitmq).
+prometheus.return_per_object_metrics = true

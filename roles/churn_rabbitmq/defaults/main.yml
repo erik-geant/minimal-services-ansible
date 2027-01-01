@@ -8,6 +8,19 @@ churn_rabbitmq_amqp_port: 5672
 churn_rabbitmq_management_port: 15672
 churn_rabbitmq_management_bind_address: 127.0.0.1
 
+# The Prometheus metrics endpoint (rabbitmq_prometheus plugin). Prometheus
+# on the monitoring host scrapes it; firewall/ports.yml restricts it.
+churn_rabbitmq_metrics_bind_address: 0.0.0.0
+churn_rabbitmq_metrics_port: 15692
+
+# Extra application users besides churn_rabbitmq_user, e.g. read-only
+# consumers. Each entry needs a name, a password and a read_only flag.
+# The passwords are secrets: set them in inventory/host_vars/churn-rmq/vault.yml.
+churn_rabbitmq_extra_users: []
+# - name: raven
+#   password: "{{ churn_rabbitmq_raven_password }}"
+#   read_only: true
+
 # Vhosts the definitions file creates at boot.
 # inventory/group_vars/churn_rabbitmq.yml sets them.
 churn_rabbitmq_vhosts: []

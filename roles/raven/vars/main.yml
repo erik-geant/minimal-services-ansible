@@ -1,0 +1,66 @@
+---
+raven_header: "# Managed by the raven role (minimal-services-ansible).\n"
+
+# The hosts raven polls, from the inventory.
+raven_influx_hostname: "{{ hostvars['brian-influx'].ansible_host }}"
+raven_clickhouse_hostname: "{{ hostvars['brian-clickhouse'].ansible_host }}"
+raven_rmq_brokers: ["{{ hostvars['churn-rmq'].ansible_host }}"]
+raven_inventory_provider_url: "http://{{ hostvars['inprov'].ansible_host }}"
+raven_hpc_site_base_urls: ["http://{{ hostvars['hpc-dashboard'].ansible_host }}"]
+
+# The connection settings every family container gets. They mirror the
+# baseline config of the old Puppet raven::family_service, without sentry
+# and without the rules export (the rules are downloaded by this role). The
+# raven app requires every section in the config, even the ones the enabled
+# family does not use - firefly is a required field in its schema.
+# The influx config needs ssl: false: the new InfluxDB serves plain HTTP
+# (firewall/ports.yml says who may connect), and ClickHouse plain HTTP on
+# 8123 for the same reason.
+raven_baseline_config:
+  brian:
+    database: brian
+    influx:
+      hostname: "{{ raven_influx_hostname }}"
+      port: 8086
+      ssl: false
+      username: "{{ raven_db_user }}"
+      password: "{{ raven_influx_password }}"
+  brian_rates: {}
+  brian_counters:
+    database: brian_counters
+    influx:
+      hostname: "{{ raven_influx_hostname }}"
+      port: 8086
+      ssl: false
+      username: "{{ raven_db_user }}"
+      password: "{{ raven_influx_password }}"
+  availability:
+    database: net_availability
+    influx:
+      hostname: "{{ raven_influx_hostname }}"
+      port: 8086
+      ssl: false
+      username: "{{ raven_db_user }}"
+      password: "{{ raven_influx_password }}"
+  rmq:
+    brokers: "{{ raven_rmq_brokers }}"
+    vhost: /churn/prod
+    username: "{{ raven_db_user }}"
+    password: "{{ raven_rmq_password }}"
+  influx_counts: {}
+  clickhouse:
+    database: brian
+    clickhouse:
+      hostname: "{{ raven_clickhouse_hostname }}"
+      port: 8123
+      ssl: false
+      username: "{{ raven_db_user }}"
+      password: "{{ raven_clickhouse_password }}"
+  clickhouse_counts: {}
+  hpc_site_service:
+    base_urls: "{{ raven_hpc_site_base_urls }}"
+    api_key: "{{ raven_hpc_site_apikey }}"
+  inventory_provider:
+    url: "{{ raven_inventory_provider_url }}"
+  firefly:
+    base_url: "{{ raven_firefly_base_url }}"

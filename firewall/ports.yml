@@ -107,11 +107,12 @@ firewall_hosts:
       - service: InfluxDB
         port: 8086
         protocol: tcp
-        sources: [churn-processor01, churn-processor02, churn-collector, brian-processor, hpc-dashboard]
+        sources: [churn-processor01, churn-processor02, churn-collector, brian-processor, hpc-dashboard, monitoring]
         reason: >-
           The churn processors write metrics, the collector writes root_dns
           metrics, Kapacitor writes the BRIAN rates, and the HPC reporting job
-          on hpc-dashboard reads round-trip times and backbone traffic
+          on hpc-dashboard reads round-trip times and backbone traffic; raven
+          (roles/raven) reads the BRIAN and availability databases
       - service: node exporter
         port: 9100
         protocol: tcp
@@ -168,8 +169,17 @@ firewall_hosts:
       - service: RabbitMQ
         port: 5672
         protocol: tcp
-        sources: [churn-processor01, churn-processor02, churn-collector]
-        reason: The churn processors read messages; the collector publishes feed data
+        sources: [churn-processor01, churn-processor02, churn-collector, monitoring]
+        reason: >-
+          The churn processors read messages; the collector publishes feed
+          data; raven (roles/raven) consumes the feeds read-only
+      - service: RabbitMQ metrics
+        port: 15692
+        protocol: tcp
+        sources: [monitoring]
+        reason: >-
+          Prometheus reads the per-object queue metrics that the ChurnRmq
+          alert rules need (roles/churn_rabbitmq enables the plugin)
       - service: RabbitMQ management GUI
         port: 15672
         protocol: tcp
@@ -192,10 +202,11 @@ firewall_hosts:
       - service: ClickHouse HTTP
         port: 8123
         protocol: tcp
-        sources: [churn-processor01, churn-processor02, hpc-dashboard]
+        sources: [churn-processor01, churn-processor02, hpc-dashboard, monitoring]
         reason: >-
           The churn processors write metrics; the HPC reporting job on
-          hpc-dashboard writes and reads the pSMA measurements
+          hpc-dashboard writes and reads the pSMA measurements; raven
+          (roles/raven) reads the data-flow counts and the EuroHPC freshness
       - service: node exporter
         port: 9100
         protocol: tcp

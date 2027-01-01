@@ -1,0 +1,82 @@
+---
+# The image to run. The releases live in the SWD Artifactory Docker
+# repository; the old Puppet deployment pinned 0.11 in production.
+raven_image: artifactory.software.geant.org/geant-swd-docker/geant-raven:0.11
+raven_dir: /var/opt/raven
+
+# The alert rules are downloaded from the raven repository at every run, so
+# they follow the develop branch.
+raven_rules_base_url: https://gitlab.software.geant.org/geant-swd/churn/raven/-/raw/develop/geant_raven/prometheus/rules
+raven_rule_files:
+  - brian-data-freshness.yml
+  - brian-data-freshness-clickhouse.yml
+  - churn-infra.yml
+  - eurohpc.yml
+# The monitoring role mounts this folder into Prometheus read-only.
+raven_rules_dir: /var/opt/raven/prometheus-rules
+
+# Alerts to drop from the downloaded rules after the download. See README.md
+# for why these are removed and when to restore them.
+raven_removed_alerts:
+  - ChurnRmqClusterDegraded
+
+# The docker network shared with the Prometheus container (roles/monitoring).
+# The raven role creates it; Prometheus joins it to scrape the containers by
+# name, without going through the published ports.
+raven_network: raven-network
+
+# One container per metric family. The scrape intervals are the ones the old
+# deployment used; roles/monitoring sets the same per job.
+raven_families:
+  - name: brian
+    debug_port: 10001
+    scrape_interval: 15s
+    scrape_timeout: 10s
+  - name: eurohpc
+    debug_port: 10002
+    scrape_interval: 15s
+    scrape_timeout: 10s
+  - name: availability
+    debug_port: 10003
+    scrape_interval: 30s
+    scrape_timeout: 20s
+  - name: availability_counts
+    debug_port: 10004
+    scrape_interval: 15s
+    scrape_timeout: 10s
+  - name: utilization
+    debug_port: 10005
+    scrape_interval: 15s
+    scrape_timeout: 10s
+  - name: monitoring
+    debug_port: 10006
+    scrape_interval: 15s
+    scrape_timeout: 10s
+  - name: ip_filters
+    debug_port: 10007
+    scrape_interval: 300s
+    scrape_timeout: 30s
+
+# The published ports are for debugging from this VM only (curl on the
+# host). They are published on the loopback address, so nothing outside the
+# VM can reach them and no firewall entry is needed. To remove them, set
+# debug_port to null for the family and run the playbook again; Prometheus
+# scrapes over the docker network and is not affected.
+raven_debug_bind_address: 127.0.0.1
+
+# Users this deployment creates for raven on the systems it polls. The
+# matching users are declared in the group_vars of brian-influx,
+# brian-clickhouse and churn-rabbitmq.
+raven_db_user: raven
+
+# Secrets: set these in inventory/host_vars/monitoring/vault.yml, encrypted
+# with ansible-vault. See the README.
+raven_influx_password: ""
+raven_clickhouse_password: ""
+raven_rmq_password: ""
+# The raven app requires a firefly URL in its config even with the fireflies
+# family disabled. The collector is not part of this infrastructure, so the
+# URL of the old one goes here, into the vault.
+raven_firefly_base_url: ""
+# Read-only API token from the HPC dashboard (make one under /admin/users).
+raven_hpc_site_apikey: ""

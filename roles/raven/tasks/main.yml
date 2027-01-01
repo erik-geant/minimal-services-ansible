@@ -1,0 +1,121 @@
+---
+# Runs the raven metric providers in Docker on the monitoring host, one
+# container per metric family, next to Prometheus. Prometheus scrapes them
+# over the shared docker network (roles/monitoring). The containers start
+# again at boot; `restart: unless-stopped` is all they need, so they have no
+# systemd unit of their own.
+
+- name: Check that required secrets are set
+  ansible.builtin.assert:
+    that:
+      - raven_influx_password | length > 0
+      - raven_clickhouse_password | length > 0
+      - raven_rmq_password | length > 0
+      - raven_firefly_base_url | length > 0
+      - raven_hpc_site_apikey | length > 0
+    fail_msg: >-
+      Set raven_influx_password, raven_clickhouse_password,
+      raven_rmq_password, raven_firefly_base_url and raven_hpc_site_apikey
+      (inventory/host_vars/monitoring/vault.yml). See roles/raven/README.md.
+    quiet: true
+
+- name: Install PyYAML for the rules filter
+  ansible.builtin.apt:
+    name: python3-yaml
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Create the raven folder
+  ansible.builtin.file:
+    path: "{{ raven_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
+
+# Readable by everyone on the VM, so the Prometheus container (which runs as
+# another user) can read the rules through the bind mount.
+- name: Create the Prometheus rules folder
+  ansible.builtin.file:
+    path: "{{ raven_rules_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Check the shared docker network
+  ansible.builtin.command:
+    cmd: docker network inspect "{{ raven_network }}"
+  register: raven_network_check
+  changed_when: false
+  failed_when: false
+
+- name: Create the shared docker network
+  ansible.builtin.command:
+    cmd: docker network create "{{ raven_network }}"
+  when: raven_network_check.rc != 0
+  changed_when: true
+
+- name: Download the Prometheus rule files
+  ansible.builtin.get_url:
+    url: "{{ raven_rules_base_url }}/{{ item }}"
+    dest: "{{ raven_rules_dir }}/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ raven_rule_files }}"
+  notify: Reload Prometheus
+
+# Runs after the download: drops the alerts that cannot work in this
+# environment, so Prometheus does not load rules that fire all the time.
+- name: Remove the alerts that do not fit this environment
+  ansible.builtin.script:
+    cmd: filter_rules.py {{ raven_rules_dir }} {{ raven_removed_alerts | join(' ') }}
+  register: raven_rules_filtered
+  changed_when: "'updated' in raven_rules_filtered.stdout"
+  # The script module ignores --check, so skip it there.
+  when: not ansible_check_mode
+  notify: Reload Prometheus
+
+# The files hold passwords, so only root may read them. The containers read
+# them through bind mounts.
+- name: Write the family configs
+  ansible.builtin.copy:
+    content: >-
+      {{ raven_baseline_config
+         | combine({'enabled_metric_families': [item.name]})
+         | to_nice_json }}
+    dest: "{{ raven_dir }}/raven-{{ item.name | replace('_', '-') }}-config.json"
+    owner: root
+    group: root
+    mode: "0600"
+    diff: false
+  loop: "{{ raven_families }}"
+  loop_control:
+    label: "{{ item.name }}"
+  no_log: true
+  notify: Recreate raven
+
+- name: Write the compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ raven_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Recreate raven
+
+# Run the recreate handler now, before the task below, so a changed config
+# takes effect in the same run.
+- name: Apply the new config files
+  ansible.builtin.meta: flush_handlers
+
+# Creates or recreates the containers when a file changed, and waits until
+# they are healthy. The containers start again at boot.
+- name: Start raven
+  ansible.builtin.command:
+    cmd: docker compose up -d --wait
+    chdir: "{{ raven_dir }}"
+  register: raven_up
+  changed_when: raven_up.stderr is search('Creat|Recreat|Start')

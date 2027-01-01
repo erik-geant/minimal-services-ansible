@@ -39,4 +39,12 @@ influxdb_users:
     grants:
       - { database: net_availability, privilege: READ }
       - { database: brian, privilege: READ }
+  # raven on the monitoring host (roles/raven) reads all three, read-only.
+  # The password must match raven_influx_password in
+  # inventory/host_vars/monitoring/vault.yml.
+  - name: raven
+    grants:
+      - { database: brian, privilege: READ }
+      - { database: brian_counters, privilege: READ }
+      - { database: net_availability, privilege: READ }
   # TODO: read-only users for Grafana / dashboard-manager
