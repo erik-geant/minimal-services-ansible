@@ -1,6 +1,10 @@
 ---
+# Composer related
+composer_bin_path: /usr/local/bin/composer
+composer_version: 2.11.4
+
 # SimpleSAMLphp installation.
-idp_version: "2.3.5"
+idp_version: "2.5.6"
 idp_install_dir: /usr/share/simplesamlphp
 idp_config_dir: /etc/simplesamlphp
 idp_log_dir: /var/log/simplesamlphp
@@ -9,18 +13,18 @@ idp_cache_dir: /var/cache/simplesamlphp
 # Packages needed by Apache, PHP 8.3 and SimpleSAMLphp.
 idp_apt_packages:
   - apache2
-  - composer
-  - libapache2-mod-php8.3
+  - libapache2-mod-php
   - logrotate
   - openssl
-  - php8.3-cli
-  - php8.3-common
-  - php8.3-curl
-  - php8.3-intl
-  - php8.3-mbstring
-  - php8.3-sqlite3
-  - php8.3-xml
-  - php8.3-yaml
+  - php-cli
+  - php-common
+  - php-curl
+  - php-intl
+  - php-mbstring
+  - php-sqlite3
+  - php-xml
+  - php-yaml
+  - php-bcmath
   - rsyslog
   - sudo
   - unzip
@@ -148,7 +152,7 @@ idp_redis_port: 6379
 # SimpleSAMLphp modules and Composer dependency.
 idp_stepupsfo_version: "2.0.0"
 idp_cirrusgeneral_version: "3.0.0-alpha.3"
-idp_predis_version: "2.4.1"
+idp_predis_version: "3.9.0"
 
 # Usernames and SP entity IDs that skip MFA. Each entry has 'sps' and
 # 'usernames' lists. Keep real entries out of the public repo; put them in

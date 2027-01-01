@@ -212,6 +212,7 @@
   register: idp_predis_installed
   changed_when: false
   failed_when: false
+  tags: composer
 
 - name: Install predis with Composer
   ansible.builtin.command:
@@ -225,3 +226,4 @@
     or idp_predis_version not in idp_predis_installed.stdout
   changed_when: true
   notify: Restart apache2
+  tags: composer
