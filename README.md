@@ -68,7 +68,8 @@ You need Python 3, network access to the VMs, and your own public key in `invent
 python3 -m venv ~/.virtualenvs/minimal-services-ansible
 source ~/.virtualenvs/minimal-services-ansible/bin/activate
 pip install -r requirements.txt
-ansible-galaxy collection install -r requirements.yml
+ANSIBLE_COLLECTIONS_PATH=$(python3 -c "import site; print(site.getsitepackages()[0])") \
+  ansible-galaxy collection install -r requirements.yml
 ```
 
 Any folder works for the virtualenv. Check that you can reach the VMs:
